@@ -1619,6 +1619,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** batch worker B (Phase 2: T7-T12) at HEAD 8df5fe6 - dispatched 2026-12-01 - returned 2026-12-01 blocked before T7; no commits by batch B.
 **Settled mid-build:** Fix de tipagem autorizado pelo usuario apos o bloqueio do batch B: commit 917ec64 `fix(tests): restore admin build typecheck` - `tsc --noEmit` limpo, lint sem erros (2 warnings preexistentes), 474 testes verdes e `next build` compilado.
 **Dispatched:** batch worker B2 (Phase 2: T7-T12) at HEAD 917ec64 - dispatched 2026-12-01 - interrupted by the subagent usage limit after T8; inline execution completed the batch on 2026-12-01. Commits: T7 3344755, T8 b13ba18, T9 9bd3aaa, T10 0f846dd, T11 d8e9e2b, T12 e9e10cf. Build/lint gates green and 484 tests passed; walk skeleton not run because port 3005 had no server.
+**Inline:** Batch C (Phase 3: T13-T16) completed on 2026-12-01 after the subagent limit. Commits: T13 45d3cb1, T14 9b5c3f8, T15 099f8d4, T16 329246e. Build/lint green and 495 tests passed.
 **Blocked:** the Build gate is red at HEAD 8df5fe6 before any batch B change. `npm run build` and `npm run lint` fail on `src/modules/ui/__tests__/admin-primitives.test.ts:54,73` (`react/no-children-prop`, from T6 commit a120f08); `npx tsc --noEmit` reports 13 errors, 7 of them in `src/modules/ui/__tests__/kit.test.ts` (from T2 commit 0073d4c). `npm test` is green (65 files, 474 tests). T7-T12 stay open until the test-only fixes land at HEAD.
 
 ---
