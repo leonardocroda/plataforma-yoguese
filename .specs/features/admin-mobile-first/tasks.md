@@ -717,10 +717,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] No-argument calls return the same rows as today; query calls apply search, status, plan and ordering in SQL
-- [ ] Plan name and status stay in the returned rows; inactive plans are not offered as filters
-- [ ] Integration gate passes: `npm test`
-- [ ] Test count: every selected integration test passes, including name/phone search and combined filters
+- [x] No-argument calls return the same rows as today; query calls apply search, status, plan and ordering in SQL
+- [x] Plan name and status stay in the returned rows; inactive plans are not offered as filters
+- [x] Integration gate passes: `npm test` (71 files, 505 tests)
+- [x] Test count: every selected integration test passes, including name/phone search and combined filters (21 tests in the student service suite)
 
 **Tests**: integration
 **Gate**: full

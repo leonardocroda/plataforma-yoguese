@@ -2,8 +2,18 @@
 // agregado do detalhe (STUD-08). As regras de vaga continuam no modulo de
 // bookings; aqui vive o cadastro e a leitura agregada.
 
-import { asc, eq, or } from "drizzle-orm";
-import { and, gt, isNull } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  ilike,
+  isNull,
+  like,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import {
   classSlots,
   classTypes,
@@ -24,6 +34,8 @@ import {
   type StudentStatus,
 } from "../domain/validators";
 import { countActiveEnrollments } from "./enrollments";
+import type { StudentListQuery } from "../domain/list";
+import { normalizePhone } from "../../experimentals/domain/phone";
 
 export type { DbClient, StudentStatus };
 
@@ -320,11 +332,41 @@ export type StudentWithPlan = Student & {
   planStatus: Plan["status"] | null;
 };
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 /** Todas as alunas com o nome do plano - listagem da tela /alunos. */
 export async function listStudents(
   db: DbClient,
+  query?: StudentListQuery,
 ): Promise<StudentWithPlan[]> {
-  const rows = await db
+  const conditions: SQL[] = [];
+  const search = query?.search?.trim();
+  if (search) {
+    const searchConditions: SQL[] = [
+      ilike(students.name, `%${escapeLikePattern(search)}%`),
+    ];
+    const phoneSearch = search.includes("@") ? "" : normalizePhone(search);
+    if (phoneSearch) {
+      const digits = sql`regexp_replace(${students.phone}, '[^0-9]', '', 'g')`;
+      const normalizedStoredPhone = sql`case when left(${digits}, 2) = '55' and char_length(${digits}) in (12, 13) then substring(${digits} from 3) else ${digits} end`;
+      searchConditions.push(
+        like(normalizedStoredPhone, `%${escapeLikePattern(phoneSearch)}%`),
+      );
+    }
+    if (search.includes("@")) {
+      searchConditions.push(
+        ilike(students.email, `%${escapeLikePattern(search)}%`),
+      );
+    }
+    const searchCondition = or(...searchConditions);
+    if (searchCondition) conditions.push(searchCondition);
+  }
+  if (query?.status) conditions.push(eq(students.status, query.status));
+  if (query?.planId) conditions.push(eq(students.planId, query.planId));
+
+  const selection = db
     .select({
       student: students,
       planName: plans.name,
@@ -332,7 +374,15 @@ export async function listStudents(
     })
     .from(students)
     .leftJoin(plans, eq(students.planId, plans.id))
-    .orderBy(asc(students.name));
+    .where(conditions.length > 0 ? and(...conditions) : undefined);
+
+  // Chamadas legadas sem query conservam exatamente a ordem usada pela Agenda.
+  const rows = query
+    ? await selection.orderBy(
+        sql`case ${students.status} when 'ATIVO' then 0 when 'AGUARDANDO_MATRICULA' then 1 when 'EXPERIMENTAL' then 2 when 'INATIVO' then 3 else 4 end`,
+        asc(students.name),
+      )
+    : await selection.orderBy(asc(students.name));
 
   return rows.map((row) => ({
     ...row.student,

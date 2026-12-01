@@ -383,6 +383,120 @@ describe("students services", () => {
     expect(withoutPlan?.planName).toBeNull();
   });
 
+  it("filtra por nome ou telefone, combina filtros e ordena por status na consulta", async () => {
+    const activePlan = await createTestPlan({ name: "Mensal ativo" });
+    const otherPlan = await createTestPlan({ name: "Mensal outro" });
+    const inactivePlan = await createTestPlan({
+      name: "Mensal inativo",
+      status: "INATIVO",
+    });
+
+    const fixtures = [
+      studentInput({
+        name: "Zuleica Ativa",
+        phone: "11911111111",
+        status: "ATIVO",
+        planId: activePlan.id,
+      }),
+      studentInput({
+        name: "Bruno Pendente",
+        status: "AGUARDANDO_MATRICULA",
+        planId: activePlan.id,
+      }),
+      studentInput({
+        name: "Carla Experimental",
+        status: "EXPERIMENTAL",
+        planId: inactivePlan.id,
+      }),
+      studentInput({ name: "Ana Inativa", status: "INATIVO" }),
+      studentInput({
+        name: "Ana Ativa",
+        phone: "+55 (11) 98765-4321",
+        email: "ana.ativa@yoguese.com",
+        status: "ATIVO",
+        planId: activePlan.id,
+      }),
+      studentInput({
+        name: "Beatriz Ativa",
+        status: "ATIVO",
+        planId: otherPlan.id,
+      }),
+      studentInput({
+        name: "Alberto Pendente",
+        status: "AGUARDANDO_MATRICULA",
+      }),
+    ];
+    for (const fixture of fixtures) {
+      const created = await createStudent(pg.db, fixture);
+      expect(created.ok).toBe(true);
+    }
+
+    const byName = await listStudents(pg.db, { search: "  aNa aTiVa  " });
+    expect(byName.map((row) => row.name)).toEqual(["Ana Ativa"]);
+    expect(byName[0]?.planName).toBe("Mensal ativo");
+    expect(byName[0]?.status).toBe("ATIVO");
+
+    const byPhone = await listStudents(pg.db, {
+      search: "(11) 98765-4321",
+    });
+    expect(byPhone.map((row) => row.name)).toEqual(["Ana Ativa"]);
+
+    const byEmailFallback = await listStudents(pg.db, {
+      search: "ANA.ATIVA@yoguese.com",
+    });
+    expect(byEmailFallback.map((row) => row.name)).toEqual(["Ana Ativa"]);
+
+    const combined = await listStudents(pg.db, {
+      status: "ATIVO",
+      planId: activePlan.id,
+    });
+    expect(combined.map((row) => row.name)).toEqual([
+      "Ana Ativa",
+      "Zuleica Ativa",
+    ]);
+
+    const ordered = await listStudents(pg.db, {});
+    expect(ordered.map((row) => row.name)).toEqual([
+      "Ana Ativa",
+      "Beatriz Ativa",
+      "Zuleica Ativa",
+      "Alberto Pendente",
+      "Bruno Pendente",
+      "Carla Experimental",
+      "Ana Inativa",
+    ]);
+    expect(ordered.find((row) => row.name === "Carla Experimental")?.planStatus)
+      .toBe("INATIVO");
+  });
+
+  it("mantem a consulta sem argumentos na ordem alfabetica usada pela Agenda", async () => {
+    const plan = await createTestPlan();
+    for (const fixture of [
+      studentInput({
+        name: "Zuleica Ativa",
+        status: "ATIVO",
+        planId: plan.id,
+      }),
+      studentInput({
+        name: "Ana Pendente",
+        status: "AGUARDANDO_MATRICULA",
+      }),
+    ]) {
+      const created = await createStudent(pg.db, fixture);
+      expect(created.ok).toBe(true);
+    }
+
+    const listed = await listStudents(pg.db);
+    expect(listed.map((row) => row.name)).toEqual([
+      "Ana Pendente",
+      "Zuleica Ativa",
+    ]);
+    expect(listed.map((row) => row.status)).toEqual([
+      "AGUARDANDO_MATRICULA",
+      "ATIVO",
+    ]);
+  });
+
   it("perfil agrega fixos, creditos e historico (STUD-08)", async () => {
     const plan = await createTestPlan();
     const created = await createStudent(
