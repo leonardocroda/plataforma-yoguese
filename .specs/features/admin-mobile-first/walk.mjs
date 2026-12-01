@@ -1,0 +1,112 @@
+// Walk do admin mobile-first. Este arquivo cresce com as tasks de rota e e
+// concluido na T57. Requer o dev server em ADMIN_WALK_BASE_URL (padrao 3005),
+// o Postgres de desenvolvimento e o Edge/Chromium instalado.
+import { mkdirSync } from "node:fs";
+import { chromium } from "file:///C:/Users/leona/projects/plataforma-yoguese/node_modules/playwright-core/index.mjs";
+
+const BASE = process.env.ADMIN_WALK_BASE_URL ?? "http://localhost:3005";
+const OUT = ".specs/features/admin-mobile-first/captures";
+const ADMIN = {
+  email: "admin@yoguese.com",
+  password: "Admin!Yogue2026",
+};
+
+mkdirSync(OUT, { recursive: true });
+
+const results = [];
+const pageErrors = [];
+function check(name, ok, detail = "") {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
+}
+
+const browser = await chromium.launch({ headless: true, channel: "msedge" });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+context.setDefaultNavigationTimeout(90000);
+context.setDefaultTimeout(45000);
+const page = await context.newPage();
+page.on("pageerror", (error) => pageErrors.push(String(error)));
+
+async function openGrade(width) {
+  await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
+  await page.goto(`${BASE}/grade`, { waitUntil: "load" });
+  await page.locator("main").waitFor();
+}
+
+try {
+  await page.goto(`${BASE}/login`, { waitUntil: "load" });
+  await page.getByLabel("E-mail").fill(ADMIN.email);
+  await page.getByLabel("Senha").fill(ADMIN.password);
+  await Promise.all([
+    page.waitForURL(/\/grade/),
+    page.getByRole("button", { name: "Entrar" }).click(),
+  ]);
+
+  for (const width of [390, 768, 1280]) {
+    await openGrade(width);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    check(`shell sem overflow a ${width}px`, overflow);
+
+    const mobile = await page.locator('[data-admin-mobile-header="true"]').isVisible();
+    const bottom = page.locator('nav[aria-label="Navegação principal"]');
+    const sidebar = page.locator('aside[aria-label="Navegação administrativa"]');
+    if (width < 1024) {
+      check(`header compacto visivel a ${width}px`, mobile);
+      check(`bottom bar visivel a ${width}px`, await bottom.isVisible());
+      check(
+        `quatro destinos na bottom bar a ${width}px`,
+        (await bottom.locator("[data-admin-nav]").count()) === 4,
+      );
+      check(`sidebar oculta a ${width}px`, !(await sidebar.isVisible()));
+
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const clearance = await page.evaluate(() => {
+        const bar = document.querySelector('nav[aria-label="Navegação principal"]');
+        const controls = [...document.querySelectorAll("main a, main button, main input, main select, main textarea")]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+          });
+        if (!bar || controls.length === 0) return true;
+        const lastBottom = Math.max(...controls.map((element) => element.getBoundingClientRect().bottom));
+        return lastBottom <= bar.getBoundingClientRect().top + 1;
+      });
+      check(`ultimo controle livre da bottom bar a ${width}px`, clearance);
+    } else {
+      check(`sidebar visivel a ${width}px`, await sidebar.isVisible());
+      check(`bottom bar oculta a ${width}px`, !(await bottom.isVisible()));
+      check(
+        "sidebar conserva os sete destinos",
+        (await sidebar.locator("a").count()) === 7,
+      );
+    }
+  }
+
+  await openGrade(390);
+  const moreTrigger = page.getByRole("button", { name: "Mais", exact: true });
+  await moreTrigger.click();
+  const dialog = page.locator("#admin-more-menu");
+  await dialog.waitFor({ state: "visible" });
+  const dialogText = await dialog.innerText();
+  for (const label of ["Créditos", "Turmas e modalidades", "Planos", "Feriados e recessos", "Sair"]) {
+    check(`Mais contem ${label}`, dialogText.includes(label));
+  }
+  await page.screenshot({ path: `${OUT}/more-mobile.running.png`, fullPage: false });
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  check(
+    "Escape fecha Mais e devolve foco ao gatilho",
+    await moreTrigger.evaluate((element) => element === document.activeElement),
+  );
+} catch (error) {
+  check("walk do shell sem excecao", false, String(error));
+} finally {
+  check("shell sem pageerror", pageErrors.length === 0, pageErrors.join(" | "));
+  await browser.close();
+}
+
+const failed = results.filter((result) => !result.ok);
+console.log(`shell walk: ${results.length - failed.length}/${results.length} assertions passed`);
+if (failed.length > 0) process.exitCode = 1;

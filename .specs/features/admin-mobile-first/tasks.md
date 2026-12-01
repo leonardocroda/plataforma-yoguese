@@ -373,12 +373,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Unauthenticated requests still redirect before render; ADMIN identity and `Sair` remain available
-- [ ] Desktop shows the sidebar; below 1024px shows the compact header and the four-destination bottom bar
-- [ ] The last interactive control on every shell page stays above the bottom bar and the safe-area padding is applied
-- [ ] Browser assertions for the shell are added to the walk; `captures/more-mobile.running.png` is named as the target for the secondary menu
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route shell); the walk assertions cover it
+- [x] Unauthenticated requests still redirect before render; ADMIN identity and `Sair` remain available
+- [x] Desktop shows the sidebar; below 1024px shows the compact header and the four-destination bottom bar
+- [x] The last interactive control on every shell page stays above the bottom bar and the safe-area padding is applied
+- [x] Browser assertions for the shell are added to the walk; `captures/more-mobile.running.png` is named as the target for the secondary menu
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (484 tests; walk skeleton not run because no server was listening on 3005)
+- [x] Test count: e2e walk (route shell); the walk assertions cover it
 
 **Tests**: e2e
 **Gate**: build

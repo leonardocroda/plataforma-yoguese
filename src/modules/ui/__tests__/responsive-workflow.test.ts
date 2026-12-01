@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { ResponsiveWorkflow } from "../components/responsive-workflow";
 
+function withChildren<const T extends object, C>(props: T, children: C) {
+  return { ...props, children };
+}
+
 // Contrato: T9 e AMF-51. O mesmo DOM vira painel lateral no desktop e corpo de
 // pagina no mobile; quem decide e o breakpoint de 1024px no CSS, nunca uma
 // segunda copia da tela. O fechar/voltar e um link explicito para a URL de
@@ -16,13 +20,18 @@ const source = readFileSync(
 
 function render(): string {
   return renderToStaticMarkup(
-    createElement(ResponsiveWorkflow, {
-      title: "Editar aluna",
-      closeHref: "/alunos?busca=ana&status=ATIVO",
-      aside: createElement("p", null, "Resumo da aluna"),
-      overview: createElement("p", null, "Lista de alunas"),
-      children: createElement("p", null, "Formulário de edição"),
-    }),
+    createElement(
+      ResponsiveWorkflow,
+      withChildren(
+        {
+          title: "Editar aluna",
+          closeHref: "/alunos?busca=ana&status=ATIVO",
+          aside: createElement("p", null, "Resumo da aluna"),
+          overview: createElement("p", null, "Lista de alunas"),
+        },
+        createElement("p", null, "Formulário de edição"),
+      ),
+    ),
   );
 }
 
@@ -91,11 +100,13 @@ describe("ResponsiveWorkflow", () => {
     const html = renderToStaticMarkup(
       createElement(
         ResponsiveWorkflow,
-        {
-          title: "Novo plano",
-          closeHref: "/planos",
-        },
-        createElement("p", null, "Formulário de plano"),
+        withChildren(
+          {
+            title: "Novo plano",
+            closeHref: "/planos",
+          },
+          createElement("p", null, "Formulário de plano"),
+        ),
       ),
     );
 

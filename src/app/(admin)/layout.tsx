@@ -1,36 +1,20 @@
-import Link from "next/link";
 import { eq } from "drizzle-orm";
+
+import { users } from "../../db/schema";
 import { logoutAction } from "../../modules/auth/actions";
 import { requireAdminSession } from "../../modules/auth/services/session";
-import { users } from "../../db/schema";
-import { Button } from "../../modules/ui/components/kit";
-
-const NAV_LINKS = [
-  { href: "/grade", label: "Grade" },
-  { href: "/turmas", label: "Turmas" },
-  { href: "/alunos", label: "Alunos" },
-  { href: "/experimentais", label: "Experimentais" },
-  { href: "/planos", label: "Planos" },
-  { href: "/creditos", label: "Créditos" },
-  { href: "/feriados", label: "Feriados" },
-];
+import { AdminNavigation } from "../../modules/ui/components/admin-navigation";
 
 /**
- * Shell da area logada (AUTH-01, SHELL-01, SHELL-02): nenhuma rota do grupo
- * responde sem sessao - o guard vive aqui, antes do render. A administradora
- * logada e identificada pelo nome e o "Sair" encerra a sessao.
- *
- * A pele e a do guia (tela "Admin: calendário e turma"): superfícies pena sobre
- * o papel, bordas pretas de 2px, ações em pílula, navegação sóbria e sem
- * mascote. Desktop-first: a linha única do topo só quebra em telas estreitas.
+ * Shell da area logada (AUTH-01, SHELL-01, SHELL-02): o guard continua antes
+ * do render. A navegacao muda de sidebar para bottom bar no breakpoint unico
+ * de 1024px; o conteudo reserva a altura da barra e da safe area no mobile.
  */
 export default async function AdminLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Guard do grupo inteiro (AUTH-01, AUTH-09): sem sessão de ADMIN a rota
-  // não responde - o papel e verificado junto com a sessao, nao so a presenca
   const session = await requireAdminSession();
 
   // O client so e necessario em tempo de execucao: o build roda sem
@@ -40,45 +24,38 @@ export default async function AdminLayout({
     .select({ name: users.name })
     .from(users)
     .where(eq(users.id, session.userId));
+  const adminName = admin?.name ?? "Admin";
+  const initials = adminName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b-2 border-b-[var(--preto)] bg-[var(--pena)] px-5 py-3.5 sm:px-8">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-8 gap-y-3">
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
-            <span className="text-[17px] font-extrabold tracking-[-0.03em]">
-              Yogue-se
-            </span>
-            <nav
-              aria-label="Rotas da área administrativa"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[14.5px] font-semibold text-[color:var(--grafite)]"
-            >
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="rounded-[var(--r-sm)] hover:underline hover:decoration-2 hover:underline-offset-4"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-3.5">
-            <span className="text-[13.5px] text-[color:var(--cinza)]">
-              {admin?.name ?? "Admin"}
-            </span>
-            <form action={logoutAction}>
-              <Button type="submit" variant="sec" small>
-                Sair
-              </Button>
-            </form>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[var(--papel)] lg:flex">
+      <AdminNavigation adminName={adminName} logoutAction={logoutAction} />
 
-      <div className="mx-auto max-w-[1440px] px-5 py-7 sm:px-8">
-        {children}
+      <div className="min-w-0 flex-1">
+        <header
+          data-admin-mobile-header="true"
+          className="flex h-[60px] items-center justify-between border-b border-[var(--linha)] bg-[var(--pena)] px-4 lg:hidden"
+        >
+          <span className="text-[18px] font-extrabold tracking-[-0.03em]">
+            Yogue-se
+          </span>
+          <span
+            aria-label={`Administradora: ${adminName}`}
+            className="flex h-9 w-9 items-center justify-center rounded-[var(--r-pill)] border-2 border-[var(--preto)] text-[12px] font-bold"
+          >
+            {initials}
+          </span>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1440px] px-4 pb-[calc(72px+env(safe-area-inset-bottom)+24px)] pt-6 sm:px-8 lg:px-10 lg:pb-10 lg:pt-8">
+          {children}
+        </main>
       </div>
     </div>
   );
