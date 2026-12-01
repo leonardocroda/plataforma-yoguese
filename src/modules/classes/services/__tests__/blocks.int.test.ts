@@ -199,6 +199,7 @@ describe("blocks", () => {
       type: "FIXED",
     });
     expect(booked.ok).toBe(true);
+    if (!booked.ok) throw new Error(booked.error);
 
     const created = await createHoliday(pg.db, { date, name: "Feriado Municipal" });
     expect(created.ok).toBe(true);
@@ -253,6 +254,7 @@ describe("blocks", () => {
       type: "FIXED",
     });
     expect(booked.ok).toBe(true);
+    if (!booked.ok) throw new Error(booked.error);
 
     const created = await createStudioClosure(pg.db, {
       startDate,
@@ -301,6 +303,7 @@ describe("blocks", () => {
       type: "EXPERIMENTAL",
     });
     expect(experimental.ok).toBe(true);
+    if (!experimental.ok) throw new Error(experimental.error);
 
     // O feriado bloqueia a primeira ocorrencia: nenhum credito novo
     const created = await createHoliday(pg.db, { date, name: "Feriado Municipal" });

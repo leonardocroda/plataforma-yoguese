@@ -140,7 +140,7 @@ describe("participants", () => {
       date: DATE,
       enrollments: [],
       bookings: [],
-      nameById: names(),
+      nameById: names([]),
       approvedExperimentals: [
         { id: "experimental-1", name: "Ana Convidada" },
       ],

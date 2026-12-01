@@ -3,6 +3,7 @@ import {
   isDateCoveredByBlocks,
   isOccurrenceCoveredByBlocks,
   resolveBlockTransition,
+  type BlockDate,
 } from "../blocks";
 
 // Regras do spec: FER-01 (coberta e AGENDADA vira BLOQUEADA), FER-06 (efeito
@@ -134,9 +135,9 @@ describe("occurrence block coverage", () => {
   });
 
   it("does not spread a class-slot block to another slot on the same date", () => {
-    const blocks = [
+    const blocks: BlockDate[] = [
       { kind: "classSlot", classSlotId: OTHER_SLOT_ID, date: DATE },
-    ] as const;
+    ];
 
     expect(isOccurrenceCoveredByBlocks(DATE, SLOT_ID, blocks)).toBe(false);
     expect(isOccurrenceCoveredByBlocks(DATE, OTHER_SLOT_ID, blocks)).toBe(true);

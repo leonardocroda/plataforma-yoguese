@@ -22,6 +22,10 @@ function renderButton(props: Record<string, unknown>, label: string) {
   );
 }
 
+function withChildren<const T extends object, C>(props: T, children: C) {
+  return { ...props, children };
+}
+
 describe("Button", () => {
   it("renders the pill with the guide focus ring and the 48px minimum height", () => {
     const html = renderButton(
@@ -90,8 +94,10 @@ describe("Field", () => {
     const ok = renderToStaticMarkup(
       createElement(
         Field,
-        { label: "Seu nome", id: "nome", help: "Como a professora vai te chamar." },
-        createElement("input", { id: "nome", type: "text" }),
+        withChildren(
+          { label: "Seu nome", id: "nome", help: "Como a professora vai te chamar." },
+          createElement("input", { id: "nome", type: "text" }),
+        ),
       ),
     );
     expect(ok).toContain("campo");
@@ -100,12 +106,14 @@ describe("Field", () => {
     const erro = renderToStaticMarkup(
       createElement(
         Field,
-        {
-          label: "Telefone",
-          id: "tel",
-          error: "Telefone incompleto. Use DDD e número, por exemplo 11 91234-5678.",
-        },
-        createElement("input", { id: "tel", type: "tel" }),
+        withChildren(
+          {
+            label: "Telefone",
+            id: "tel",
+            error: "Telefone incompleto. Use DDD e número, por exemplo 11 91234-5678.",
+          },
+          createElement("input", { id: "tel", type: "tel" }),
+        ),
       ),
     );
     expect(erro).toContain("campo erro");
@@ -123,12 +131,14 @@ describe("Field", () => {
     const html = renderToStaticMarkup(
       createElement(
         Field,
-        { label: "Telefone", id: "tel", error: message },
-        createElement("input", {
-          id: "tel",
-          type: "tel",
-          "aria-describedby": "ajuda-contato",
-        }),
+        withChildren(
+          { label: "Telefone", id: "tel", error: message },
+          createElement("input", {
+            id: "tel",
+            type: "tel",
+            "aria-describedby": "ajuda-contato",
+          }),
+        ),
       ),
     );
 
@@ -149,8 +159,10 @@ describe("Field", () => {
     const ajuda = renderToStaticMarkup(
       createElement(
         Field,
-        { label: "Telefone", id: "tel", help: "Use DDD e número." },
-        createElement("input", { id: "tel", type: "tel" }),
+        withChildren(
+          { label: "Telefone", id: "tel", help: "Use DDD e número." },
+          createElement("input", { id: "tel", type: "tel" }),
+        ),
       ),
     );
     expect(ajuda).toContain('aria-describedby="tel-message"');
@@ -162,15 +174,15 @@ describe("Field", () => {
 describe("Chip", () => {
   it("renders the four guide variants with the 1.5px black border", () => {
     const chip = renderToStaticMarkup(
-      createElement(Chip, { variant: "pes" }, "Aguardando aprovação"),
+      createElement(Chip, withChildren({ variant: "pes" }, "Aguardando aprovação")),
     );
     expect(chip).toContain("chip pes");
     const claro = renderToStaticMarkup(
-      createElement(Chip, { variant: "cl" }, "Aprovada"),
+      createElement(Chip, withChildren({ variant: "cl" }, "Aprovada")),
     );
     expect(claro).toContain("chip cl");
     const erro = renderToStaticMarkup(
-      createElement(Chip, { variant: "erro" }, "Vence em 3 dias"),
+      createElement(Chip, withChildren({ variant: "erro" }, "Vence em 3 dias")),
     );
     expect(erro).toContain("chip erro");
     const base = renderToStaticMarkup(

@@ -9,6 +9,10 @@ import {
 } from "../components/admin-primitives";
 import { Button } from "../components/kit";
 
+function withChildren<const T extends object, C>(props: T, children: C) {
+  return { ...props, children };
+}
+
 // Contrato: T6 e AMF-51, AMF-56 e AMF-57. Cada primitiva e presentacional e
 // cada estado de leitura tem forma e copia proprias - falha nunca se parece
 // com uma lista vazia.
@@ -51,14 +55,17 @@ describe("page header", () => {
 describe("filter bar", () => {
   it("is a GET form that submits to the current route by default", () => {
     const html = renderToStaticMarkup(
-      createElement(FilterBar, {
-        activeCount: 2,
-        children: createElement("input", {
-          type: "search",
-          name: "busca",
-          "aria-label": "Buscar por nome ou telefone",
-        }),
-      }),
+      createElement(
+        FilterBar,
+        withChildren(
+          { activeCount: 2 },
+          createElement("input", {
+            type: "search",
+            name: "busca",
+            "aria-label": "Buscar por nome ou telefone",
+          }),
+        ),
+      ),
     );
 
     expect(html).toContain('method="get"');
@@ -70,12 +77,17 @@ describe("filter bar", () => {
 
   it("uses the singular count and the explicit route when provided", () => {
     const html = renderToStaticMarkup(
-      createElement(FilterBar, {
-        action: "/alunos",
-        activeCount: 1,
-        clearHref: "/alunos",
-        children: createElement("input", { type: "search", name: "busca" }),
-      }),
+      createElement(
+        FilterBar,
+        withChildren(
+          {
+            action: "/alunos",
+            activeCount: 1,
+            clearHref: "/alunos",
+          },
+          createElement("input", { type: "search", name: "busca" }),
+        ),
+      ),
     );
 
     expect(html).toContain('action="/alunos"');

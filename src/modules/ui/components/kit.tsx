@@ -1,5 +1,6 @@
 import {
   cloneElement,
+  type AriaAttributes,
   type ButtonHTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -35,10 +36,11 @@ export function Button({
   );
 }
 
-type FieldControlProps = {
+type FieldControlProps = Pick<
+  AriaAttributes,
+  "aria-describedby" | "aria-invalid"
+> & {
   id?: string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: boolean | "true" | "false";
 };
 
 export function Field({
