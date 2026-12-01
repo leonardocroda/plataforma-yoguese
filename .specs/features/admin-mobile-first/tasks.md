@@ -977,12 +977,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Request data appears before actions; conversion and history remain available only where allowed
-- [ ] Duplicate attempts show their canonical request and a read-only explanation
-- [ ] Back returns to the exact list URL
-- [ ] Browser assertions for detail order and duplicate target are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk verifies it
+- [x] Request data appears before actions; conversion and history remain available only where allowed
+- [x] Duplicate attempts show their canonical request and a read-only explanation
+- [x] Back returns to the exact list URL
+- [x] Browser assertions for detail order and duplicate target are added to the walk (all 5 detail assertions pass; overall 86/88 with only the 2 known forced-error failures)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (75 files, 517 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk (route); the walk verifies it
 
 **Tests**: e2e
 **Gate**: build

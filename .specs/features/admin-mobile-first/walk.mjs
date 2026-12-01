@@ -368,7 +368,42 @@ try {
     new URL(page.url()).pathname.startsWith("/experimentais/") &&
       new URL(page.url()).searchParams.get("from") === phoneListUrl,
   );
-  await page.goBack({ waitUntil: "load" });
+  const duplicateSections = await page.locator("[data-detail-section]").evaluateAll(
+    (sections) => sections.map((section) => section.getAttribute("data-detail-section")),
+  );
+  check(
+    "detalhe da duplicada coloca dados status ações e histórico em ordem",
+    ["summary", "status", "actions", "history"].every((section, index, expected) =>
+      duplicateSections.indexOf(section) >= 0 &&
+      (index === 0 || duplicateSections.indexOf(expected[index - 1]) < duplicateSections.indexOf(section)),
+    ),
+    duplicateSections.join(","),
+  );
+  const canonicalLink = page.getByRole("link", { name: "Abrir solicitação canônica", exact: true });
+  const canonicalHref = new URL(await canonicalLink.getAttribute("href") ?? "", BASE);
+  check(
+    "duplicada é somente leitura e aponta para a canônica",
+    await page.locator('[data-read-only="true"]').isVisible() &&
+      (await page.locator("main form").count()) === 0 &&
+      canonicalHref.pathname.startsWith("/experimentais/") &&
+      canonicalHref.searchParams.get("from") === phoneListUrl,
+    canonicalHref.toString(),
+  );
+  await canonicalLink.click();
+  await page.locator("main h1").waitFor();
+  check(
+    "link da duplicada abre a solicitação canônica",
+    new URL(page.url()).pathname === canonicalHref.pathname &&
+      (await page.locator('[data-read-only="true"]').count()) === 0,
+  );
+  const exactReturn = page.getByRole("link", { name: "Voltar para experimentais", exact: true });
+  await exactReturn.click();
+  await page.locator('[data-experimental-list="true"]').waitFor();
+  check(
+    "voltar do detalhe restaura a URL exata da lista",
+    `${new URL(page.url()).pathname}${new URL(page.url()).search}` === phoneListUrl,
+    page.url(),
+  );
 
   await page.goto(`${BASE}/experimentais?visao=invalida&telefone=abc`, { waitUntil: "load" });
   check(
@@ -382,7 +417,19 @@ try {
   await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
   const approvalRow = page.locator("[data-experimental-id]").filter({ hasText: "Walk Aprovação Mobile" }).first();
   await approvalRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  await page.locator('[data-detail-section="summary"]').waitFor();
   const approvalDetailUrl = page.url();
+  const pendingSections = await page.locator("[data-detail-section]").evaluateAll(
+    (sections) => sections.map((section) => section.getAttribute("data-detail-section")),
+  );
+  check(
+    "detalhe pendente mostra dados e status antes das ações e do histórico",
+    ["summary", "status", "actions", "history"].every((section, index, expected) =>
+      pendingSections.indexOf(section) >= 0 &&
+      (index === 0 || pendingSections.indexOf(expected[index - 1]) < pendingSections.indexOf(section)),
+    ),
+    pendingSections.join(","),
+  );
   await page.getByRole("button", { name: "Aprovar", exact: true }).click();
   await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Aprovar", exact: true }).waitFor({ state: "hidden" });
