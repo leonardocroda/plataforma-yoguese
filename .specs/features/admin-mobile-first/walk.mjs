@@ -141,6 +141,31 @@ try {
     "Escape fecha Mais e devolve foco ao gatilho",
     await moreTrigger.evaluate((element) => element === document.activeElement),
   );
+
+  await page.goto(`${BASE}/grade?view=dia&data=2026-12-01&ocorrencia=slot-antigo`, { waitUntil: "load" });
+  await page.getByRole("link", { name: "Semana", exact: true }).click();
+  await page.waitForURL(/view=semana/);
+  let url = new URL(page.url());
+  check(
+    "trocar vista remove a ocorrencia selecionada",
+    url.searchParams.get("view") === "semana" && !url.searchParams.has("ocorrencia"),
+    page.url(),
+  );
+  check(
+    "fragmento devolve foco ao titulo da Agenda",
+    await page.evaluate(() => document.activeElement?.id === "agenda-titulo"),
+  );
+  await page.getByLabel("Data", { exact: true }).fill("2026-12-02");
+  await page.getByRole("button", { name: "Ir", exact: true }).click();
+  await page.waitForURL(/data=2026-12-02/);
+  url = new URL(page.url());
+  check(
+    "GET da data preserva vista e limpa selecao",
+    url.searchParams.get("view") === "semana" &&
+      url.searchParams.get("data") === "2026-12-02" &&
+      !url.searchParams.has("ocorrencia"),
+    page.url(),
+  );
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {

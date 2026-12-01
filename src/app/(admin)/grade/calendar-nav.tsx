@@ -1,110 +1,107 @@
 import Link from "next/link";
 
+import {
+  buildGradeHref,
+  type CalendarView,
+} from "../../../modules/bookings/domain/calendar";
 import { addDays } from "../../../modules/classes/domain/occurrences";
-import type { CalendarView } from "../../../modules/bookings/domain/calendar";
+import { Icon } from "../../../modules/ui/components/icon";
 
 const TABS: Array<{ view: CalendarView; label: string }> = [
-  { view: "dia", label: "Diária" },
-  { view: "semana", label: "Semanal" },
-  { view: "mes", label: "Mensal" },
+  { view: "dia", label: "Dia" },
+  { view: "semana", label: "Semana" },
+  { view: "mes", label: "Mês" },
 ];
 
-/**
- * Navegacao do calendario por URL: abas, uma janela para tras e outra para
- * frente, seletor de data e volta para hoje. O componente e renderizado no
- * servidor; links e form GET fazem toda a navegacao sem JavaScript proprio.
- */
+/** Toda mudanca de vista, periodo ou data e um link/GET sem `ocorrencia`.
+ * A selecao so volta por um clique explicito em uma aula da nova janela. */
 export function CalendarNav({
   view,
   date,
   today,
-  selection,
 }: {
   view: CalendarView;
   date: string;
   today: string;
+  /** Aceito ate a T22 retirar o consumo legado; nunca entra nos links. */
   selection?: string;
 }) {
   const previousDate = shiftDate(date, view, -1);
   const nextDate = shiftDate(date, view, 1);
+  const href = (nextView: CalendarView, nextDate: string) =>
+    `${buildGradeHref({ view: nextView, date: nextDate })}#agenda-titulo`;
 
   return (
-    <nav
-      aria-label="Navegação do calendário"
-      className="mb-6 flex flex-wrap items-end justify-between gap-4"
-    >
-      <div className="flex flex-wrap items-center gap-2" role="tablist">
-        {TABS.map((tab) => (
+    <section className="mb-6">
+      <header className="mb-5">
+        <h1
+          id="agenda-titulo"
+          tabIndex={-1}
+          className="text-[30px] font-extrabold tracking-[-0.04em] lg:text-[34px]"
+        >
+          Agenda
+        </h1>
+        <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
+          O dia vem primeiro; Semana e Mês ajudam a escolher a próxima data.
+        </p>
+      </header>
+
+      <nav
+        aria-label="Navegação do calendário"
+        className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between"
+      >
+        <div aria-label="Visualização" className="flex flex-wrap items-center gap-2">
+          {TABS.map((tab) => (
+            <Link
+              key={tab.view}
+              href={href(tab.view, date)}
+              aria-current={view === tab.view ? "page" : undefined}
+              className={`btn peq min-h-11 ${view === tab.view ? "btn-pes" : "btn-sec"}`}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-end gap-2">
           <Link
-            key={tab.view}
-            href={calendarUrl(tab.view, date, selection)}
-            role="tab"
-            aria-current={view === tab.view ? "page" : undefined}
-            className={
-              view === tab.view
-                ? "btn btn-pes peq"
-                : "btn btn-sec peq"
-            }
+            href={href(view, previousDate)}
+            className="btn btn-sec peq min-h-11"
+            aria-label="Período anterior"
           >
-            {tab.label}
+            <Icon name="anterior" /> Anterior
           </Link>
-        ))}
-      </div>
+          <Link
+            href={href(view, nextDate)}
+            className="btn btn-sec peq min-h-11"
+            aria-label="Próximo período"
+          >
+            Próxima <Icon name="proximo" />
+          </Link>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <Link
-          href={calendarUrl(view, previousDate, selection)}
-          className="btn btn-sec peq"
-          aria-label="Período anterior"
-        >
-          ← Anterior
-        </Link>
-        <Link
-          href={calendarUrl(view, nextDate, selection)}
-          className="btn btn-sec peq"
-          aria-label="Próximo período"
-        >
-          Próxima →
-        </Link>
+          <form method="get" action="/grade" className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="view" value={view} />
+            <label className="grid gap-1 text-[13.5px] font-semibold">
+              <span>Data</span>
+              <input
+                type="date"
+                name="data"
+                defaultValue={date}
+                className="min-h-11 rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3 py-2"
+              />
+            </label>
+            <button type="submit" className="btn btn-sec peq min-h-11">
+              Ir
+            </button>
+          </form>
 
-        <form method="get" className="flex items-end gap-2">
-          <input type="hidden" name="view" value={view} />
-          {selection ? (
-            <input type="hidden" name="ocorrencia" value={selection} />
-          ) : null}
-          <label className="grid gap-1 text-[13.5px] font-semibold">
-            <span>Data</span>
-            <input
-              type="date"
-              name="data"
-              defaultValue={date}
-              className="rounded-[var(--r-md)] border-2 border-[var(--preto)] bg-[var(--pena)] px-3 py-2"
-            />
-          </label>
-          <button type="submit" className="btn btn-sec peq">
-            Ir
-          </button>
-        </form>
-
-        <Link
-          href={calendarUrl(view, today, selection)}
-          className="btn btn-sec peq"
-        >
-          Hoje
-        </Link>
-      </div>
-    </nav>
+          <Link href={href(view, today)} className="btn btn-sec peq min-h-11">
+            Hoje
+          </Link>
+        </div>
+      </nav>
+    </section>
   );
-}
-
-function calendarUrl(
-  view: CalendarView,
-  date: string,
-  selection?: string,
-): string {
-  const params = new URLSearchParams({ view, data: date });
-  if (selection) params.set("ocorrencia", selection);
-  return `/grade?${params.toString()}`;
 }
 
 function shiftDate(date: string, view: CalendarView, amount: number): string {

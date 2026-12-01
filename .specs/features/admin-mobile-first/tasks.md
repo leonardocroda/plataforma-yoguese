@@ -498,12 +498,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] `Dia`, `Semana` and `Mes` are links with the current one marked by semantics and one visible active treatment
-- [ ] Date form submits to the same view and never carries `ocorrencia`
-- [ ] Period and view links preserve the date and restore focus to the agenda heading
-- [ ] Browser assertions for URL changes are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route control); the walk verifies URL state
+- [x] `Dia`, `Semana` and `Mes` are links with the current one marked by semantics and one visible active treatment
+- [x] Date form submits to the same view and never carries `ocorrencia`
+- [x] Period and view links preserve the date and restore focus to the agenda heading
+- [x] Browser assertions for URL changes are added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (495 tests)
+- [x] Test count: e2e walk (route control); the walk verifies URL state
 
 **Tests**: e2e
 **Gate**: build
