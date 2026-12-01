@@ -102,6 +102,29 @@ try {
   await page.waitForURL(/\/grade/);
   await page.unroute("**/grade");
 
+  await page.route("**/alunos*", (route) =>
+    route.fulfill({ status: 500, contentType: "text/plain", body: "walk forced error" }),
+  );
+  await page.locator('nav[aria-label="Navegação principal"] a[href="/alunos"]').click();
+  let errorVisible = false;
+  try {
+    await page.getByRole("heading", { name: "Não foi possível carregar", exact: true }).waitFor({ timeout: 8000 });
+    errorVisible = true;
+  } catch {
+    errorVisible = false;
+  }
+  check("error boundary mostra erro e nao estado vazio", errorVisible);
+  check(
+    "error boundary nao expoe diagnostico",
+    !(await page.locator("main").innerText()).includes("walk forced error"),
+  );
+  await page.unroute("**/alunos*");
+  if (errorVisible) {
+    await page.getByRole("button", { name: "Tentar de novo", exact: true }).click();
+    await page.waitForURL(/\/alunos/);
+    check("retry do error boundary recupera a rota", await page.locator("main").isVisible());
+  }
+
   await openGrade(390);
   const moreTrigger = page.getByRole("button", { name: "Mais", exact: true });
   await moreTrigger.click();

@@ -415,10 +415,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The error state is distinct from empty, offers retry and does not expose internal messages or stack traces
-- [ ] Retry calls the boundary reset; the page remains within the admin shell
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route state); the walk asserts the error branch and retry
+- [x] The error state is distinct from empty, offers retry and does not expose internal messages or stack traces
+- [x] Retry calls the boundary reset; the page remains within the admin shell
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (484 tests)
+- [x] Test count: e2e walk (route state); the walk asserts the error branch and retry
 
 **Tests**: e2e
 **Gate**: build
