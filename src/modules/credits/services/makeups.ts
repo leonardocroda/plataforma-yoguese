@@ -23,6 +23,7 @@ import {
 } from "../domain/credit-week";
 import {
   hoursUntilOccurrence,
+  isCreditValidForDate,
   isEligibleForCredit,
 } from "../domain/credit-rules";
 import type { CreditStatus } from "../domain/credit-status";
@@ -272,8 +273,11 @@ export async function getMakeupEligibility(
   now: Date = new Date(),
 ): Promise<MakeupEligibility> {
   const studentCredits = await listStudentCredits(db, input.studentId, now);
+  // So conta o credito cujo vencimento cobre a data da reposicao (AD-047)
   const available = studentCredits.filter(
-    (credit) => credit.status === "DISPONIVEL",
+    (credit) =>
+      credit.status === "DISPONIVEL" &&
+      isCreditValidForDate(credit.expiresAt, input.date),
   );
   const weekly = await countStudentMakeups(db, input.studentId, input.date);
   const hasValidCredit = available.length > 0;

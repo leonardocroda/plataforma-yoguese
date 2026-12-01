@@ -12,6 +12,7 @@ import {
   reserveCredit,
   type Credit,
 } from "../../credits/services/credits";
+import { isCreditValidForOccurrence } from "../../credits/domain/credit-rules";
 import { DbClient, materializeSession } from "./sessions";
 import { getOccurrenceComposition } from "./composition";
 
@@ -175,6 +176,21 @@ export async function createBooking(
           ok: false,
           error: locked.error,
           field: locked.field ?? "creditId",
+        };
+      }
+      // A aula de reposicao precisa acontecer ate o vencimento do credito,
+      // mesmo que a reserva seja feita antes (AD-047)
+      if (
+        !isCreditValidForOccurrence(
+          locked.value.expiresAt,
+          session.sessionDate,
+          slot.startTime,
+        )
+      ) {
+        return {
+          ok: false,
+          error: "aula de reposicao comeca depois do vencimento do credito",
+          field: "creditId",
         };
       }
       credit = locked.value;

@@ -125,13 +125,13 @@ T2 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] `createBooking` valida a ocorrência contra `credit.expiresAt` depois de travar o crédito e recusa com `field: "creditId"` sem criar reserva
-- [ ] `getMakeupEligibility` filtra os créditos disponíveis pela data consultada
-- [ ] Teste de integração recusa reposição no dia seguinte ao vencimento e mantém o crédito `DISPONIVEL`
-- [ ] Teste de integração aceita reposição no próprio dia do vencimento
-- [ ] Teste de integração prova que a elegibilidade é falsa para uma data depois do vencimento
-- [ ] Teste de regressão confirma que o crédito de estúdio continua vencendo 30 dias após a geração
-- [ ] Gate check passa: `npx vitest run`
+- [x] `createBooking` valida a ocorrência contra `credit.expiresAt` depois de travar o crédito e recusa com `field: "creditId"` sem criar reserva
+- [x] `getMakeupEligibility` filtra os créditos disponíveis pela data consultada
+- [x] Teste de integração recusa reposição no dia seguinte ao vencimento e mantém o crédito `DISPONIVEL`
+- [x] Teste de integração aceita reposição no próprio dia do vencimento
+- [x] Teste de integração prova que a elegibilidade é falsa para uma data depois do vencimento
+- [x] Teste de regressão confirma que o crédito de estúdio continua vencendo 30 dias após a geração (asserção existente em `studio-cancellation.int.test.ts`)
+- [x] Gate check passa: `npx vitest run`
 
 **Tests**: integration
 **Gate**: full

@@ -9,10 +9,13 @@ import {
 } from "../../../../test/fixtures";
 import { PostgresTestInstance, startPostgres } from "../../../../test/postgres";
 import {
+  addDays,
   nextOccurrence,
+  studioDateTimeToInstant,
   todayInStudio,
 } from "../../../classes/domain/occurrences";
 import { hoursUntilOccurrence } from "../../domain/credit-rules";
+import { grantCredit } from "../credits";
 import {
   bookMakeupByAdmin,
   bookMakeupByStudent,
@@ -69,6 +72,13 @@ describe("makeups", () => {
       reference.getTime() + Math.round(toStart * HOUR_MS),
     );
     return new Date(start.getTime() - hoursBefore * HOUR_MS);
+  }
+
+  /** Fim do dia no fuso do estudio (23:59:59.999). */
+  function endOfDay(occurrenceDate: string): Date {
+    return new Date(
+      studioDateTimeToInstant(occurrenceDate, "23:59:59").getTime() + 999,
+    );
   }
 
   it("blocks the third makeup of the week for the student self service", async () => {
@@ -277,6 +287,122 @@ describe("makeups", () => {
         expect(booked.value.status).toBe("ATIVA");
       }
     }
+  });
+
+  it("refuses a makeup after the credit expiry", async () => {
+    const [slotId] = await createClasses(1);
+    const [student] = await createStudents(pg.db, 1);
+    // O credito vence no fim do dia anterior a aula; a reserva e tentada
+    // antes disso, mas a ocorrencia comeca depois do vencimento (AD-047)
+    const now = new Date(
+      studioDateTimeToInstant(addDays(date, -2), "12:00:00"),
+    );
+    const granted = await grantCredit(
+      pg.db,
+      {
+        studentId: student,
+        source: "CONCESSAO_MANUAL",
+        reason: "Credito que vence antes da aula",
+        adminLabel: "testes",
+        expiresAt: endOfDay(addDays(date, -1)),
+      },
+      now,
+    );
+    expect(granted.ok).toBe(true);
+    if (!granted.ok) return;
+    const creditId = granted.value.credit.id;
+
+    const booked = await bookMakeupByAdmin(
+      pg.db,
+      { studentId: student, classSlotId: slotId, date, creditId },
+      now,
+    );
+
+    expect(booked.ok).toBe(false);
+    if (!booked.ok) {
+      expect(booked.field).toBe("creditId");
+      expect(booked.error).toContain("vencimento");
+    }
+
+    // Nenhuma reserva criada e o credito continua DISPONIVEL (AVC-03)
+    expect(await pg.db.select().from(bookings)).toHaveLength(0);
+    const [credit] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, creditId));
+    expect(credit.status).toBe("DISPONIVEL");
+    expect(credit.usedBookingId).toBeNull();
+  });
+
+  it("accepts a makeup on the credit expiry day", async () => {
+    const [slotId] = await createClasses(1);
+    const [student] = await createStudents(pg.db, 1);
+    // O credito vence no fim do proprio dia da aula (AVC-04)
+    const now = new Date(
+      studioDateTimeToInstant(addDays(date, -2), "12:00:00"),
+    );
+    const granted = await grantCredit(
+      pg.db,
+      {
+        studentId: student,
+        source: "CONCESSAO_MANUAL",
+        reason: "Credito que vence no dia da aula",
+        adminLabel: "testes",
+        expiresAt: endOfDay(date),
+      },
+      now,
+    );
+    expect(granted.ok).toBe(true);
+    if (!granted.ok) return;
+
+    const booked = await bookMakeupByAdmin(
+      pg.db,
+      {
+        studentId: student,
+        classSlotId: slotId,
+        date,
+        creditId: granted.value.credit.id,
+      },
+      now,
+    );
+
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
+    const [credit] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, granted.value.credit.id));
+    expect(credit.status).toBe("RESERVADO");
+    expect(credit.usedBookingId).toBe(booked.value.id);
+  });
+
+  it("reports no valid credit for a date after the expiry", async () => {
+    const [student] = await createStudents(pg.db, 1);
+    const now = new Date(studioDateTimeToInstant(today, "12:00:00"));
+    // O credito ainda esta DISPONIVEL hoje, mas nao cobre a data de amanha
+    const granted = await grantCredit(
+      pg.db,
+      {
+        studentId: student,
+        source: "CONCESSAO_MANUAL",
+        reason: "Credito que vence hoje",
+        adminLabel: "testes",
+        expiresAt: endOfDay(today),
+      },
+      now,
+    );
+    expect(granted.ok).toBe(true);
+
+    const eligibility = await getMakeupEligibility(
+      pg.db,
+      { studentId: student, date: addDays(today, 1) },
+      now,
+    );
+
+    expect(eligibility.hasValidCredit).toBe(false);
+    expect(eligibility.canBook).toBe(false);
+    expect(eligibility.credits).toHaveLength(0);
+    expect(eligibility.reason).toContain("nao tem credito");
   });
 
   it("reports eligibility and lists only classes with a free spot", async () => {
