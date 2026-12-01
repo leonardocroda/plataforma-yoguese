@@ -268,11 +268,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The closed trigger has an accessible name and the open dialog exposes the four secondary destinations, admin identity, logout and a visible close control
-- [ ] The dialog contains the required secondary destinations only; no long inline drawer and no custom focus trap that fights native behavior
-- [ ] Escape, backdrop and close return focus to the trigger; navigation closes the dialog
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/more-menu.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including dialog structure, link list and close control
+- [x] The closed trigger has an accessible name and the open dialog exposes the four secondary destinations, admin identity, logout and a visible close control
+- [x] The dialog contains the required secondary destinations only; no long inline drawer and no custom focus trap that fights native behavior
+- [x] Escape, backdrop and close return focus to the trigger; navigation closes the dialog
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/more-menu.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including dialog structure, link list and close control
 
 **Tests**: unit
 **Gate**: quick
