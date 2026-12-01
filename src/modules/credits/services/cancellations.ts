@@ -8,6 +8,7 @@ import {
   bookings,
   classSessions,
   classSlots,
+  creditTransactions,
   credits,
   fixedEnrollments,
 } from "../../../db/schema";
@@ -215,6 +216,145 @@ export async function registerNonAttendance(
         noticeHours,
         status,
         credit: granted.value.credit,
+      },
+    };
+  });
+}
+
+export type WithdrawNonAttendanceInput = {
+  /** O registro FIXED que guarda o aviso do aluno. */
+  bookingId: string;
+};
+
+export type WithdrawNonAttendanceResult =
+  | {
+      ok: true;
+      value: {
+        booking: Booking;
+        classSessionId: string;
+        sessionDate: string;
+        startTime: string;
+        studentId: string;
+        /** Havia credito gerado pelo aviso e ele foi apagado. */
+        removedCredit: boolean;
+      };
+    }
+  | { ok: false; error: string; field?: string };
+
+/**
+ * Retira um aviso de falta registrado por engano (AD-048): apaga o registro
+ * FIXED do aviso e, quando o credito gerado ainda nao foi reservado nem
+ * utilizado, apaga tambem o credito e as transacoes dele. O aluno volta a
+ * contar pelo vinculo fixo ativo (AD-008). A retirada so vale antes do inicio
+ * da aula e recusa ocorrencia cancelada pelo estudio, registro que nao e um
+ * aviso do aluno e credito RESERVADO/UTILIZADO. Tudo em uma transacao: uma
+ * recusa nao altera nada.
+ */
+export async function withdrawNonAttendance(
+  db: DbClient,
+  input: WithdrawNonAttendanceInput,
+  now: Date = new Date(),
+): Promise<WithdrawNonAttendanceResult> {
+  return db.transaction(async (tx): Promise<WithdrawNonAttendanceResult> => {
+    // Trava o aviso: duas retiradas simultaneas nao se cruzam e a segunda
+    // nao encontra o registro
+    const [booking] = await tx
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, input.bookingId))
+      .for("update");
+    if (!booking) {
+      return {
+        ok: false,
+        error: "aviso de falta nao encontrado",
+        field: "bookingId",
+      };
+    }
+    if (
+      booking.bookingType !== "FIXED" ||
+      (booking.status !== "CANCELADA" && booking.status !== "FALTA") ||
+      booking.cancelledBy !== "ALUNO"
+    ) {
+      return {
+        ok: false,
+        error: "registro nao e um aviso de falta do aluno",
+        field: "bookingId",
+      };
+    }
+
+    const [session] = await tx
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.id, booking.classSessionId));
+    if (!session) {
+      return {
+        ok: false,
+        error: "ocorrencia nao encontrada",
+        field: "classSessionId",
+      };
+    }
+    if (session.status === "CANCELADA") {
+      return {
+        ok: false,
+        error: "ocorrencia cancelada pelo estudio",
+        field: "classSessionId",
+      };
+    }
+
+    const [slot] = await tx
+      .select()
+      .from(classSlots)
+      .where(eq(classSlots.id, session.classSlotId));
+    if (!slot) {
+      return { ok: false, error: "turma nao encontrada" };
+    }
+
+    // A partir do inicio da aula o aviso vira historico (AD-048)
+    if (hoursUntilOccurrence(session.sessionDate, slot.startTime, now) <= 0) {
+      return {
+        ok: false,
+        error: "aula ja comecou: o aviso nao pode ser retirado",
+        field: "classSessionId",
+      };
+    }
+
+    const [credit] = await tx
+      .select()
+      .from(credits)
+      .where(
+        and(
+          eq(credits.sourceBookingId, booking.id),
+          eq(credits.source, "CANCELAMENTO_AULA_FIXA"),
+        ),
+      )
+      .for("update");
+    // O admin precisa resolver a reposicao antes de retirar o aviso (AD-048)
+    if (credit && (credit.status === "RESERVADO" || credit.status === "UTILIZADO")) {
+      return {
+        ok: false,
+        error: "credito ja reservado ou utilizado: resolva a reposicao antes",
+        field: "creditId",
+      };
+    }
+
+    // O credito sai antes do aviso: as FKs apontam do credito para a reserva
+    if (credit) {
+      await tx
+        .delete(creditTransactions)
+        .where(eq(creditTransactions.creditId, credit.id));
+      await tx.delete(credits).where(eq(credits.id, credit.id));
+    }
+    await tx.delete(bookings).where(eq(bookings.id, booking.id));
+
+    return {
+      ok: true,
+      value: {
+        booking,
+        classSessionId: session.id,
+        sessionDate: session.sessionDate,
+        startTime: slot.startTime,
+        studentId: booking.studentId,
+        removedCredit: Boolean(credit),
       },
     };
   });

@@ -150,15 +150,15 @@ T2 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] `withdrawNonAttendance(db, { bookingId }, now)` devolve o aluno, a ocorrência e se removeu crédito
-- [ ] Retirada de aviso com crédito `DISPONIVEL` apaga o aviso, o crédito e as transações, e a composição volta a contar o aluno
-- [ ] Retirada de aviso sem crédito apaga somente o aviso e a composição volta a contar o aluno
-- [ ] Crédito `RESERVADO` ou `UTILIZADO` recusa a retirada e mantém aviso, crédito e reposição intactos
-- [ ] Aula já iniciada recusa a retirada sem alterar nada
-- [ ] Ocorrência `CANCELADA` ou registro que não é aviso do aluno recusa a retirada
-- [ ] Recusa mantém aviso e crédito no banco (atomicidade)
-- [ ] Novo aviso depois da retirada gera um novo crédito normalmente
-- [ ] Gate check passa: `npx vitest run`
+- [x] `withdrawNonAttendance(db, { bookingId }, now)` devolve o aluno, a ocorrência e se removeu crédito
+- [x] Retirada de aviso com crédito `DISPONIVEL` apaga o aviso, o crédito e as transações, e a composição volta a contar o aluno
+- [x] Retirada de aviso sem crédito apaga somente o aviso e a composição volta a contar o aluno
+- [x] Crédito `RESERVADO` ou `UTILIZADO` recusa a retirada e mantém aviso, crédito e reposição intactos
+- [x] Aula já iniciada recusa a retirada sem alterar nada
+- [x] Ocorrência `CANCELADA` ou registro que não é aviso do aluno recusa a retirada
+- [x] Recusa mantém aviso e crédito no banco (atomicidade)
+- [x] Novo aviso depois da retirada gera um novo crédito normalmente
+- [x] Gate check passa: `npx vitest run`
 
 **Tests**: integration
 **Gate**: full
