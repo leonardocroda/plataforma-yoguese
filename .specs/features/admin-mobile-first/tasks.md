@@ -761,7 +761,7 @@ Phase 10: T12 -> T56
 - [x] Status changes are only the server-allowed transitions and show the server error when refused
 - [x] Two consecutive successful edits refresh the list both times; no boolean-only `useEffect` dependency remains
 - [x] Validation errors focus/link the first invalid field without losing input
-- [x] Browser assertions for create, edit and status refresh are added to the walk (execution pending a dev server)
+- [x] Browser assertions for create, edit and status refresh are added to the walk (walk executed; see Handoff for the remaining failures)
 - [x] Build gate passes: `npm run build; npm run lint; npm test` (71 files, 506 tests; 2 pre-existing lint warnings)
 - [x] Test count: e2e walk (client forms); the walk verifies them
 
@@ -804,7 +804,7 @@ Phase 10: T12 -> T56
 - [x] Bare `/alunos` shows the list and no form; `?editar=<id>` opens a prefilled form
 - [x] Filter/search state is in the URL and survives refresh; invalid status/plan shows the safe default
 - [x] Create/edit refresh the list after success and clear only on explicit close
-- [x] Browser assertions for URL filters and form opening are added to the walk (execution pending a dev server)
+- [x] Browser assertions for URL filters and form opening are added to the walk (walk executed; see Handoff for the remaining failures)
 - [x] Targets: `captures/students-mobile.running.png`, `captures/students-desktop.running.png`
 - [x] Build gate passes: `npm run build; npm run lint; npm test` (72 files, 509 tests; 2 pre-existing lint warnings)
 - [x] Test count: e2e walk (route); the walk and captures prove it
@@ -828,7 +828,7 @@ Phase 10: T12 -> T56
 - [x] `Editar` goes to `/alunos?editar=<id>`; `Ver créditos` goes to `/creditos?aluna=<id>`
 - [x] Each history row links to `/grade?view=dia&data=<date>&ocorrencia=<classSlotId>` and preserves a return path
 - [x] Only server-allowed status actions appear; refusals render as errors
-- [x] Browser assertions for profile links and history targets are added to the walk (execution pending a dev server)
+- [x] Browser assertions for profile links and history targets are added to the walk (walk executed; see Handoff for the remaining failures)
 - [x] Build gate passes: `npm run build; npm run lint; npm test` (72 files, 509 tests; 2 pre-existing lint warnings)
 - [x] Test count: e2e walk (route); the walk verifies every link
 
@@ -1623,7 +1623,9 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** batch worker D2 (Phase 4: T21-T24) at HEAD 09bb1b6 - dispatched 2026-12-01 - returned 2026-12-01; commits T21 1a27f2f, T22 ae5bc88, T23 9f1c5a3, T24 525ef27. Build/lint gates green for T21/T22 with 498 tests each; quick gates T23 7/7 and T24 8/8 plus brand-copy 7/7. Walk assertions and capture targets added, but no walk ran because no server was listening on 3005; no blockers.
 **Dispatched:** batch worker E (Phase 5: T25-T31) at HEAD b06c9a7 - dispatched 2026-12-01 - failed before T25 with HTTP 429 Too Many Requests; no code changes or commits. Execution paused for an explicit retry decision.
 **Dispatched:** batch worker E2 (Phase 5: T25-T31) at HEAD 3218000 - dispatched 2026-12-01 - failed before T25 with Service temporarily overloaded; no code changes or commits. Two consecutive infrastructure failures; execution paused without an inline fallback.
-**Dispatched:** batch worker E3 (Phase 5: T25-T31) at HEAD 0a60beb - dispatched 2026-12-01 - pending; resumed by the user with "bora".
+**Dispatched:** batch worker E3 (Phase 5: T25-T31) at HEAD 0a60beb - dispatched 2026-12-01 - returned 2026-12-01; resumed by the user with "bora". Commits: T25 38a2b9a, T26 8c02375, T27 0238ca0, T28 2178b78, T29 73f7bf4, T30 247c2e8, T31 f73e78c, final verification/captures ee87c36. Gates: T25/T29 quick 3/3 each; T26 full 71 files/505 tests; T27 full 71/506; T28 build 71/506; T30, T31 and final verification build 72/509. Lint has zero errors and the two pre-existing warnings in approval.int.test.ts.
+**Walked:** E3 ran the walk on 2026-12-01 against the local dev server on port 3005 and the development Postgres. The latest run passed 60/63 assertions and exited 1. Student create, two edits, status, URL search/filter/deep links, responsive workflows and both student captures passed. The two pre-existing forced-error checks still fail: the intercepted HTTP 500 shows its plain-text response instead of the admin error boundary, so `error boundary mostra erro e nao estado vazio` and `error boundary nao expoe diagnostico` remain red. The run then times out after 45s waiting for success/error/alert inside `form[aria-label="Adicionar agendamento"]` after `Confirmar agendamento`; that run does not reach the profile-history assertions. An earlier run reached the profile and passed the occurrence/history/from/edit assertions; its close/credits async waits were fixed afterward. Six generated captures are committed in ee87c36. No uncaught page error was reported.
+**Deviations:** E3 made a lint-only `createElement` syntax correction in `student-list.test.ts` during T30 and renamed test-only data hooks during T31 to satisfy the existing brand-copy scan; no assertion was weakened or removed. Student e-mail search is the documented fallback only when the query contains `@`. History uses the Agenda's required `classSlotId|date` occurrence key and preserves `from`.
 **Blocked:** the Build gate is red at HEAD 8df5fe6 before any batch B change. `npm run build` and `npm run lint` fail on `src/modules/ui/__tests__/admin-primitives.test.ts:54,73` (`react/no-children-prop`, from T6 commit a120f08); `npx tsc --noEmit` reports 13 errors, 7 of them in `src/modules/ui/__tests__/kit.test.ts` (from T2 commit 0073d4c). `npm test` is green (65 files, 474 tests). T7-T12 stay open until the test-only fixes land at HEAD.
 
 ---
