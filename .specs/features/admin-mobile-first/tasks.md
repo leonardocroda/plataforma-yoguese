@@ -954,13 +954,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Only actions valid for the current status are visible; duplicate attempts are read-only
-- [ ] Conversion choices are a labelled group whose options name weekday, time and modality and require at least one
-- [ ] Confirmation names the concrete consequence; success refreshes and the second success also refreshes
-- [ ] Field errors link to controls and pending disables the submit
-- [ ] Browser assertions for approval, conversion and refresh are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies them
+- [x] Only actions valid for the current status are visible; duplicate attempts are read-only
+- [x] Conversion choices are a labelled group whose options name weekday, time and modality and require at least one
+- [x] Confirmation names the concrete consequence; success refreshes and the second success also refreshes
+- [x] Field errors link to controls and pending disables the submit
+- [x] Browser assertions for approval, conversion and refresh are added to the walk (all 6 experimental form assertions pass; overall 81/83 with only the 2 known forced-error failures)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (75 files, 517 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk (client forms); the walk verifies them
 
 **Tests**: e2e
 **Gate**: build

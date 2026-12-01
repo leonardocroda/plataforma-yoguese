@@ -18,6 +18,7 @@ import {
   addDays,
   nextOccurrence,
   todayInStudio,
+  weekdayOf,
 } from "../../../classes/domain/occurrences";
 import { getOccurrenceComposition } from "../../../bookings/services/composition";
 import { materializeSession } from "../../../bookings/services/sessions";
@@ -84,12 +85,15 @@ describe("experimental conversion", () => {
   }
 
   /** Turma com a proxima ocorrencia agendada, no dia da semana dado. */
-  async function futureOccurrence(capacity = 8, weekday = 3) {
+  async function futureOccurrence(
+    capacity = 8,
+    weekday = 3,
+    date = nextOccurrence({ weekday }, today),
+  ) {
     const { classTypeId, slotId } = await createTestClass(pg.db, {
       weekday,
       capacity,
     });
-    const date = nextOccurrence({ weekday }, today);
     const materialized = await materializeSession(pg.db, {
       classSlotId: slotId,
       date,
@@ -368,8 +372,9 @@ describe("experimental conversion", () => {
     const plan = await createPlan();
     const fixo = await futureOccurrence();
 
-    // A aula ainda nao acabou: a conversao e recusada
-    const futura = await futureOccurrence();
+    // A aula de amanha ainda nao acabou em nenhum horario do dia do teste.
+    const tomorrow = addDays(today, 1);
+    const futura = await futureOccurrence(8, weekdayOf(tomorrow), tomorrow);
     const experimental = await approvedExperimental(futura.sessionId);
     const antesDoFim = await convertExperimental(
       pg.db,

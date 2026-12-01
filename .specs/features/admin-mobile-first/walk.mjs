@@ -379,6 +379,75 @@ try {
       await page.locator('[data-section="upcoming"]').isVisible(),
   );
 
+  await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
+  const approvalRow = page.locator("[data-experimental-id]").filter({ hasText: "Walk Aprovação Mobile" }).first();
+  await approvalRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  const approvalDetailUrl = page.url();
+  await page.getByRole("button", { name: "Aprovar", exact: true }).click();
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Aprovar", exact: true }).waitFor({ state: "hidden" });
+  check(
+    "aprovação atualiza o mesmo detalhe da experimental",
+    await page.getByText("Aprovada", { exact: true }).first().isVisible() &&
+      page.url() === approvalDetailUrl &&
+      (await page.getByRole("button", { name: "Aprovar", exact: true }).count()) === 0,
+  );
+
+  const paymentValue = page.locator("dt").filter({ hasText: /^Pagamento$/ }).locator("xpath=following-sibling::dd[1]");
+  await page.getByLabel("Pagamento", { exact: true }).selectOption("PAGO");
+  await page.getByRole("button", { name: "Registrar pagamento", exact: true }).click();
+  await paymentValue.getByText("Pago", { exact: true }).waitFor();
+  const dismissPayment = page.getByRole("button", { name: "Fechar aviso", exact: true });
+  if ((await dismissPayment.count()) > 0) await dismissPayment.click();
+  await page.getByLabel("Pagamento", { exact: true }).selectOption("REEMBOLSADO");
+  await page.getByRole("button", { name: "Registrar pagamento", exact: true }).click();
+  await paymentValue.getByText("Reembolsado", { exact: true }).waitFor();
+  check(
+    "duas mutations de experimental atualizam o detalhe duas vezes",
+    (await paymentValue.innerText()) === "Reembolsado",
+  );
+
+  await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "load" });
+  const conversionRow = page.locator("[data-experimental-id]").filter({ hasText: "Walk Conversão Mobile" }).first();
+  await conversionRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  const conversionForm = page.locator('form[aria-label="Converter experimental em aluna"]');
+  await conversionForm.waitFor();
+  const scheduleChoice = conversionForm.locator('input[name="classSlotIds"]').first();
+  const scheduleLabel = await scheduleChoice.locator("xpath=..").innerText();
+  check(
+    "conversão descreve dia horário e modalidade em cada escolha",
+    /(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)/.test(scheduleLabel) &&
+      /\d{1,2}h/.test(scheduleLabel) &&
+      scheduleLabel.includes("Superioga"),
+    scheduleLabel,
+  );
+  await conversionForm.getByLabel("E-mail da aluna", { exact: true }).fill(`walk-experimental-${Date.now()}@yoguese.com`);
+  await conversionForm.getByLabel("Data de nascimento", { exact: true }).fill("1991-04-12");
+  await conversionForm.getByLabel("Plano", { exact: true }).selectOption({ index: 1 });
+  await conversionForm.getByRole("button", { name: "Converter em aluna", exact: true }).click();
+  const conversionDialog = page.getByRole("dialog", { name: /Converter esta experimental em aluna/ });
+  await conversionDialog.getByRole("button", { name: "Sim, converter em aluna", exact: true }).click();
+  check(
+    "conversão exige ao menos um horário fixo",
+    (await conversionForm.locator('input[name="classSlotIds"]:invalid').count()) > 0 &&
+      (await page.locator('[data-feedback="success"]').count()) === 0,
+  );
+  await scheduleChoice.check();
+  await conversionForm.getByRole("button", { name: "Converter em aluna", exact: true }).click();
+  await conversionDialog.waitFor({ state: "visible" });
+  check(
+    "confirmação da conversão informa a consequência",
+    (await conversionDialog.innerText()).includes("plano") &&
+      (await conversionDialog.innerText()).includes("horário fixo"),
+  );
+  await conversionDialog.getByRole("button", { name: "Sim, converter em aluna", exact: true }).click();
+  await page.getByRole("heading", { name: "Aluna convertida", exact: true }).waitFor();
+  check(
+    "conversão conclui e conserva o detalhe atualizado",
+    await page.getByText("Convertida em aluna", { exact: true }).first().isVisible() &&
+      (await conversionForm.count()) === 0,
+  );
+
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
   check(

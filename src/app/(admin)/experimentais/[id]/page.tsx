@@ -107,7 +107,9 @@ export default async function ExperimentalDetailPage({
   }));
   const schedules = (await listActiveSlots(db)).map((slot) => ({
     id: slot.id,
-    label: `${slot.classTypeName} - ${formatOccurrenceTime(slot.startTime)}`,
+    weekday: slot.weekday,
+    startTime: slot.startTime,
+    classTypeName: slot.classTypeName,
   }));
 
   // A regra das 24 horas decide se o cancelamento mantem o direito ao
