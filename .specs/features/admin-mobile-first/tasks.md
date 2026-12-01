@@ -520,12 +520,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Summary, duck count and participant list render before any action area
-- [ ] Only fixed, makeup/credit, experimental and admin-added participants appear; admin entries are visibly identified
-- [ ] Participant names link to `/alunos/<id>` with the profile available and a back path to the originating agenda state
-- [ ] Past dates show a read-only state and none of the live booking/attendance actions
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including summary order and read-only absence
+- [x] Summary, duck count and participant list render before any action area
+- [x] Only fixed, makeup/credit, experimental and admin-added participants appear; admin entries are visibly identified
+- [x] Participant names link to `/alunos/<id>` with the profile available and a back path to the originating agenda state
+- [x] Past dates show a read-only state and none of the live booking/attendance actions
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including summary order and read-only absence (6 tests)
 
 **Tests**: unit
 **Gate**: quick

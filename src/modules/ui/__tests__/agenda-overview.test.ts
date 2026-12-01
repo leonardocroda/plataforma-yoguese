@@ -6,6 +6,7 @@ import {
   AgendaOverview,
   type GradeOccurrence,
 } from "../../../app/(admin)/grade/agenda-overview";
+import { OccurrenceDetail } from "../../../app/(admin)/grade/occurrence-detail";
 
 const occurrence: GradeOccurrence = {
   key: "slot-1|2026-12-01",
@@ -104,5 +105,41 @@ describe("AgendaOverview", () => {
     expect(html).toContain('data-state="empty"');
     expect(html).toContain("Nenhuma aula neste dia");
     expect(html).not.toContain("Tentar de novo");
+  });
+});
+
+describe("OccurrenceDetail", () => {
+  it("renders summary, ducks and participants before actions", () => {
+    const html = renderToStaticMarkup(
+      createElement(OccurrenceDetail, {
+        occurrence: {
+          ...occurrence,
+          participants: [
+            { id: "student-1", studentId: "student-1", name: "Ana", kind: "fixo" },
+          ],
+        },
+        view: "dia",
+        date: "2026-12-01",
+        actions: createElement("button", null, "Reservar"),
+      }),
+    );
+    expect(html.indexOf("5 vagas livres de 8")).toBeLessThan(html.indexOf("Ana"));
+    expect(html.indexOf("Ana")).toBeLessThan(html.indexOf("Reservar"));
+    expect(html).toContain("/alunos/student-1?from=");
+    expect(html).toContain("Ver cadastro");
+  });
+
+  it("keeps a past occurrence read-only with no action area", () => {
+    const html = renderToStaticMarkup(
+      createElement(OccurrenceDetail, {
+        occurrence,
+        view: "dia",
+        date: "2026-12-01",
+        readOnly: true,
+        actions: createElement("button", null, "Reservar"),
+      }),
+    );
+    expect(html).toContain("modo de leitura");
+    expect(html).not.toContain("Reservar");
   });
 });
