@@ -43,6 +43,29 @@ describe("Button", () => {
     }
   });
 
+  it("forwards native button attributes and merges the caller class list", () => {
+    const html = renderButton(
+      {
+        variant: "prim",
+        type: "submit",
+        disabled: true,
+        name: "credito",
+        value: "42",
+        className: "acao-extra",
+        "aria-label": "Conceder crédito",
+        "aria-disabled": true,
+      },
+      "Conceder crédito",
+    );
+    expect(html).toContain('class="btn btn-prim acao-extra"');
+    expect(html).toContain('type="submit"');
+    expect(html).toContain("disabled");
+    expect(html).toContain('name="credito"');
+    expect(html).toContain('value="42"');
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('aria-label="Conceder crédito"');
+  });
+
   it("renders the secondary and peach variants plus the small and disabled states", () => {
     expect(renderButton({ variant: "sec" }, "Ver horários")).toContain(
       "btn btn-sec",
@@ -92,6 +115,47 @@ describe("Field", () => {
     // Campo e texto de ajuda nas cores do guia
     expect(rule(".campo.erro input")).toMatch(/border-color:\s*var\(--erro\)/);
     expect(rule(".campo.erro .ajuda")).toMatch(/color:\s*var\(--erro\)/);
+  });
+
+  it("links the message and marks the control invalid", () => {
+    const message =
+      "Telefone incompleto. Use DDD e número, por exemplo 11 91234-5678.";
+    const html = renderToStaticMarkup(
+      createElement(
+        Field,
+        { label: "Telefone", id: "tel", error: message },
+        createElement("input", {
+          id: "tel",
+          type: "tel",
+          "aria-describedby": "ajuda-contato",
+        }),
+      ),
+    );
+
+    // O rotulo continua visivel e aponta para o mesmo controle.
+    expect(html).toContain('<label for="tel">Telefone</label>');
+    expect(html).toContain('id="tel"');
+    // O controle recebe o id do campo, mantem a descricao que ja tinha e
+    // passa a apontar para a mensagem deste campo.
+    expect(html).toContain('aria-describedby="ajuda-contato tel-message"');
+    expect(html).toContain('aria-invalid="true"');
+    // A mensagem e o unico texto do erro e vive no mesmo id anunciado pelo
+    // controle; nao ha aria-label duplicando o texto para o leitor de tela.
+    expect(html).toContain('id="tel-message"');
+    expect(html).toContain('role="alert"');
+    expect(html.split(message)).toHaveLength(2);
+    expect(html).not.toContain(`aria-label="${message}"`);
+
+    const ajuda = renderToStaticMarkup(
+      createElement(
+        Field,
+        { label: "Telefone", id: "tel", help: "Use DDD e número." },
+        createElement("input", { id: "tel", type: "tel" }),
+      ),
+    );
+    expect(ajuda).toContain('aria-describedby="tel-message"');
+    expect(ajuda).not.toContain('aria-invalid="true"');
+    expect(ajuda).not.toContain('role="alert"');
   });
 });
 

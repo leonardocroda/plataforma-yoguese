@@ -1,4 +1,9 @@
-import type { ReactNode } from "react";
+import {
+  cloneElement,
+  type ButtonHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 // Kit base da marca: as quatro pecas que montam todas as telas, com as classes
 // do guia (`captures/yogue-se-brand.html`, secao "Componentes") definidas em
@@ -7,28 +12,34 @@ import type { ReactNode } from "react";
 
 type ButtonVariant = "prim" | "sec" | "pes" | "txt";
 
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  small?: boolean;
+};
+
 export function Button({
   variant = "prim",
   small = false,
-  disabled = false,
   type = "button",
+  className,
   children,
-}: {
-  variant?: ButtonVariant;
-  small?: boolean;
-  disabled?: boolean;
-  type?: "button" | "submit";
-  children: ReactNode;
-}) {
-  const classes = ["btn", `btn-${variant}`, small ? "peq" : ""]
+  ...props
+}: ButtonProps) {
+  const classes = ["btn", `btn-${variant}`, small ? "peq" : "", className]
     .filter(Boolean)
     .join(" ");
   return (
-    <button className={classes} type={type} disabled={disabled}>
+    <button {...props} className={classes} type={type}>
       {children}
     </button>
   );
 }
+
+type FieldControlProps = {
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+};
 
 export function Field({
   label,
@@ -41,14 +52,33 @@ export function Field({
   id: string;
   help?: string;
   error?: string;
-  children: ReactNode;
+  children: ReactElement<FieldControlProps>;
 }) {
   const message = error ?? help;
+  const messageId = `${id}-message`;
+  const describedBy = [children.props["aria-describedby"], messageId]
+    .filter(Boolean)
+    .join(" ");
+
+  const control = cloneElement(children, {
+    id,
+    "aria-describedby": describedBy,
+    ...(error ? { "aria-invalid": "true" as const } : {}),
+  });
+
   return (
     <div className={error ? "campo erro" : "campo"}>
       <label htmlFor={id}>{label}</label>
-      {children}
-      {message ? <span className="ajuda">{message}</span> : null}
+      {control}
+      {message ? (
+        <span
+          className="ajuda"
+          id={messageId}
+          {...(error ? { role: "alert" as const } : {})}
+        >
+          {message}
+        </span>
+      ) : null}
     </div>
   );
 }

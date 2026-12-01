@@ -205,11 +205,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] `Field` clones exactly one control and gives it `id`, `aria-describedby` and `aria-invalid="true"` when an error exists
-- [ ] Help and error messages are connected to the control; the error uses `role="alert"` without duplicating the visible text for screen readers
-- [ ] `Button` still renders the guide pill and accepts disabled, type, name, value and aria attributes from callers
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/kit.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes; existing kit assertions remain and the new field-link assertion is present
+- [x] `Field` clones exactly one control and gives it `id`, `aria-describedby` and `aria-invalid="true"` when an error exists
+- [x] Help and error messages are connected to the control; the error uses `role="alert"` without duplicating the visible text for screen readers
+- [x] `Button` still renders the guide pill and accepts disabled, type, name, value and aria attributes from callers
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/kit.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes; existing kit assertions remain and the new field-link assertion is present
 
 **Tests**: unit
 **Gate**: quick
