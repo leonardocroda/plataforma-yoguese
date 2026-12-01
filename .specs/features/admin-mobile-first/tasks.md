@@ -247,11 +247,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Sidebar renders `Agenda`, the `Pessoas` group and the `Estúdio` group with the design order and labels
-- [ ] Bottom navigation renders exactly `Agenda`, `Alunas`, `Experimentais` and `Mais`
-- [ ] The current destination has `aria-current="page"` and one visible active treatment; child routes keep their parent active
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/admin-navigation.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including desktop/mobile markup and nested active paths
+- [x] Sidebar renders `Agenda`, the `Pessoas` group and the `Estúdio` group with the design order and labels
+- [x] Bottom navigation renders exactly `Agenda`, `Alunas`, `Experimentais` and `Mais`
+- [x] The current destination has `aria-current="page"` and one visible active treatment; child routes keep their parent active
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/admin-navigation.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including desktop/mobile markup and nested active paths
 
 **Tests**: unit
 **Gate**: quick
