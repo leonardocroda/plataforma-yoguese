@@ -586,12 +586,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] A notice action preselects the correct student and shows the resulting credit in 24 hours with its exact rule text
-- [ ] Withdrawal is offered only before the occurrence starts and updates the list after success
-- [ ] Each action uses field-specific errors, pending and a second-success refresh
-- [ ] Browser assertions for notice and withdrawal are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client flow); the walk verifies both
+- [x] A notice action preselects the correct student and shows the resulting credit in 24 hours with its exact rule text
+- [x] Withdrawal is offered only before the occurrence starts and updates the list after success
+- [x] Each action uses field-specific errors, pending and a second-success refresh
+- [x] Browser assertions for notice and withdrawal are added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (497 tests)
+- [x] Test count: e2e walk (client flow); the walk verifies both
 
 **Tests**: e2e
 **Gate**: build

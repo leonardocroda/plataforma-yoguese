@@ -190,6 +190,12 @@ try {
       "fixo abre com a mesma ocorrencia e sem submeter",
       new URL(page.url()).searchParams.has("ocorrencia"),
     );
+    const attendance = page.locator('form[aria-label="Avisar que não vou"]');
+    if ((await attendance.count()) > 0) {
+      const selected = await attendance.locator('select[name="studentId"]').inputValue();
+      check("aviso preseleciona uma aluna fixa", selected.length > 0, selected);
+      check("aviso explica a regra de 24 horas", (await attendance.innerText()).includes("24 horas"));
+    }
   }
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
