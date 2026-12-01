@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -105,6 +106,14 @@ describe("AgendaOverview", () => {
     expect(html).toContain('data-state="empty"');
     expect(html).toContain("Nenhuma aula neste dia");
     expect(html).not.toContain("Tentar de novo");
+  });
+});
+
+describe("agenda structure", () => {
+  it("has no duplicate calendar view module", () => {
+    const files = readdirSync("src/app/(admin)/grade");
+
+    expect(files).not.toContain("calendar-views.tsx");
   });
 });
 

@@ -654,11 +654,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The file is deleted and `rg "calendar-views" src` returns no import
-- [ ] The old weekly/monthly behavior is fully covered by T15 and the walk
-- [ ] `agenda-overview.test.ts` gains the assertion `agenda structure > has no duplicate calendar view module`, which reads the folder and proves the old module is gone
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the no-duplicate-module assertion
+- [x] The file is deleted and `rg "calendar-views" src` returns no import
+- [x] The old weekly/monthly behavior is fully covered by T15 and the walk
+- [x] `agenda-overview.test.ts` gains the assertion `agenda structure > has no duplicate calendar view module`, which reads the folder and proves the old module is gone
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the no-duplicate-module assertion
 
 **Tests**: unit
 **Gate**: quick
