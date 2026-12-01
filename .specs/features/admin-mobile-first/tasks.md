@@ -780,11 +780,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] List comes before the form; `Nova aluna` is visible without opening the create form
-- [ ] Each row keeps name, status, plan and one clear next action; links wrap at 390px with no horizontal scroll
-- [ ] Empty and no-result states are distinct and offer clear-filter or create
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/student-list.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including list-before-form and empty/no-result states
+- [x] List comes before the form; `Nova aluna` is visible without opening the create form
+- [x] Each row keeps name, status, plan and one clear next action; links wrap at 390px with no horizontal scroll
+- [x] Empty and no-result states are distinct and offer clear-filter or create
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/student-list.test.ts --reporter=verbose` (3 tests)
+- [x] Test count: every selected test passes, including list-before-form and empty/no-result states (3 tests)
 
 **Tests**: unit
 **Gate**: quick
