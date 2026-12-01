@@ -316,6 +316,10 @@ export function TurmaPanel({
   // mensagem precisa continuar visivel depois dele.
   const [withdrawState, setWithdrawState] =
     useState<ActionState>(INITIAL_STATE);
+  // Trocar de ocorrencia nao herda o feedback da anterior
+  useEffect(() => {
+    setWithdrawState(INITIAL_STATE);
+  }, [occurrence.key]);
 
   return (
     <>
@@ -432,7 +436,7 @@ export function TurmaPanel({
         </RosterGroup>
       ) : null}
 
-      {hasNotices ? (
+      {hasNotices || withdrawState.message ? (
         <div className="mt-4 border-t-2 border-t-[var(--preto)] pt-3 text-[13.5px] text-[color:var(--grafite)]">
           {occurrence.notices.map((notice) => (
             <div

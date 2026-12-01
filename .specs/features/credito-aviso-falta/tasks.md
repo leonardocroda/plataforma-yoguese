@@ -268,7 +268,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** pending
+**Walked:** 2026-11-30 - `node .specs/features/credito-aviso-falta/walk.mjs` no dev server :3001: 9 pass, 0 fail - o aviso futuro gerado pela grade ganhou o botão "Retirar aviso", a retirada removeu o aviso, devolveu o aluno aos fixos e apagou o crédito do banco; o aviso de data passada apareceu em modo de leitura e sem o botão.
 
 ---
 
