@@ -16,6 +16,7 @@ export function ConfirmDialog({
   consequence,
   confirmLabel,
   cancelLabel = "Cancelar",
+  confirmDisabled = false,
 }: {
   formId: string;
   trigger: ReactNode;
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   consequence: string;
   confirmLabel: string;
   cancelLabel?: string;
+  confirmDisabled?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -97,6 +99,8 @@ export function ConfirmDialog({
               form={formId}
               variant="prim"
               small
+              disabled={confirmDisabled}
+              aria-disabled={confirmDisabled}
               onClick={closeDialog}
             >
               {confirmLabel}

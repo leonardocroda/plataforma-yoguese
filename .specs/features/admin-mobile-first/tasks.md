@@ -608,12 +608,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Cancel and absence live in a visually separated danger area; block-date is presented as a schedule change, not danger
-- [ ] Each confirmation names the action and concrete consequence; cancel does not submit
-- [ ] Success refreshes the occurrence and the day list; no stale selected state remains
-- [ ] Browser assertion for the confirmation and refresh is added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client flow); the walk verifies it
+- [x] Cancel and absence live in a visually separated danger area; block-date is presented as a schedule change, not danger
+- [x] Each confirmation names the action and concrete consequence; cancel does not submit
+- [x] Success refreshes the occurrence and the day list; no stale selected state remains
+- [x] Browser assertion for the confirmation and refresh is added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: e2e walk (client flow); the walk verifies it
 
 **Tests**: e2e
 **Gate**: build

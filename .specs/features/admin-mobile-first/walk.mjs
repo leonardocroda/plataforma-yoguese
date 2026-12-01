@@ -196,6 +196,71 @@ try {
       check("aviso preseleciona uma aluna fixa", selected.length > 0, selected);
       check("aviso explica a regra de 24 horas", (await attendance.innerText()).includes("24 horas"));
     }
+
+    const occurrenceUrl = new URL(page.url());
+    occurrenceUrl.searchParams.delete("acao");
+    await page.goto(occurrenceUrl.toString(), { waitUntil: "load" });
+    const lessonActions = page.locator('section[aria-label="Ações da aula"]');
+    if ((await lessonActions.count()) > 0) {
+      check(
+        "acoes da aula ficam depois do atendimento",
+        await page.locator('section[aria-label="Presença e avisos"]').evaluate(
+          (element) => Boolean(element.compareDocumentPosition(document.querySelector('section[aria-label="Ações da aula"]')) & Node.DOCUMENT_POSITION_FOLLOWING),
+        ),
+      );
+
+      const cancelTrigger = page.getByRole("button", { name: "Cancelar aula", exact: true });
+      if ((await cancelTrigger.count()) > 0) {
+        await cancelTrigger.click();
+        const cancelDialog = page.getByRole("dialog", { name: /Cancelar esta aula/ });
+        await cancelDialog.waitFor({ state: "visible" });
+        check(
+          "cancelamento informa reservas e creditos antes de agir",
+          (await cancelDialog.innerText()).includes("reservas ativas") &&
+            (await cancelDialog.innerText()).includes("créditos"),
+        );
+        await cancelDialog.getByRole("button", { name: "Manter aula", exact: true }).click();
+        await cancelDialog.waitFor({ state: "hidden" });
+        check(
+          "cancelar a confirmacao nao executa a mutation",
+          (await page.locator('[data-feedback="success"]').count()) === 0 &&
+            new URL(page.url()).searchParams.has("ocorrencia"),
+        );
+      }
+
+      const blockTrigger = page.getByRole("button", { name: /^(Bloquear|Desbloquear) aula nesta data$/ });
+      if ((await blockTrigger.count()) > 0) {
+        const initialBlockLabel = await blockTrigger.innerText();
+        const blocking = initialBlockLabel.startsWith("Bloquear");
+        await blockTrigger.click();
+        const blockDialog = page.getByRole("dialog", { name: blocking ? /Bloquear aula nesta data/ : /Desbloquear aula nesta data/ });
+        await blockDialog.waitFor({ state: "visible" });
+        check(
+          "bloqueio informa a consequencia concreta",
+          blocking
+            ? (await blockDialog.innerText()).includes("reservas ativas serão canceladas")
+            : (await blockDialog.innerText()).includes("não serão restauradas"),
+        );
+        await blockDialog.getByRole("button", { name: blocking ? "Sim, bloquear a aula" : "Sim, desbloquear a aula", exact: true }).click();
+        await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+
+        const restoreTrigger = page.getByRole("button", { name: blocking ? "Desbloquear aula nesta data" : "Bloquear aula nesta data", exact: true });
+        await restoreTrigger.waitFor();
+        check(
+          "bloqueio confirmado atualiza a ocorrencia e a agenda",
+          (await restoreTrigger.count()) === 1 &&
+            (await page.locator('a[aria-current="true"][href*="ocorrencia="]').count()) > 0,
+        );
+        await restoreTrigger.click();
+        const restoreDialog = page.getByRole("dialog", { name: blocking ? /Desbloquear aula nesta data/ : /Bloquear aula nesta data/ });
+        await restoreDialog.getByRole("button", { name: blocking ? "Sim, desbloquear a aula" : "Sim, bloquear a aula", exact: true }).click();
+        await page.getByRole("button", { name: initialBlockLabel, exact: true }).waitFor();
+        check(
+          "desfazer o bloqueio restaura o estado inicial",
+          (await page.getByRole("button", { name: initialBlockLabel, exact: true }).count()) === 1,
+        );
+      }
+    }
   }
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));

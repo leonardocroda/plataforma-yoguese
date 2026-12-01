@@ -13,7 +13,7 @@ const source = readFileSync(
   "utf8",
 );
 
-function render(): string {
+function render(confirmDisabled = false): string {
   return renderToStaticMarkup(
     createElement(ConfirmDialog, {
       formId: "cancelar-aula",
@@ -23,6 +23,7 @@ function render(): string {
       consequence:
         "As alunas perdem a reserva e a vaga volta para a agenda.",
       confirmLabel: "Sim, cancelar a aula",
+      confirmDisabled,
     }),
   );
 }
@@ -82,6 +83,17 @@ describe("ConfirmDialog", () => {
     expect(html).not.toMatch(/>\s*OK\s*</);
     expect(html).not.toContain(">Confirmar<");
     expect(html).not.toContain(">Cancelar<");
+  });
+
+  it("disables the final confirmation while its mutation is pending", () => {
+    const html = render(true);
+    const confirm = html.match(
+      /<button[^>]*>Sim, cancelar a aula<\/button>/,
+    )?.[0];
+
+    expect(confirm).toBeDefined();
+    expect(confirm).toContain("disabled");
+    expect(confirm).toContain('aria-disabled="true"');
   });
 
   it("closes on Escape or cancel without submitting", () => {
