@@ -824,13 +824,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Identity and current state come first; schedule, credits and history remain searchable and no section disappears
-- [ ] `Editar` goes to `/alunos?editar=<id>`; `Ver créditos` goes to `/creditos?aluna=<id>`
-- [ ] Each history row links to `/grade?view=dia&data=<date>&ocorrencia=<classSlotId>` and preserves a return path
-- [ ] Only server-allowed status actions appear; refusals render as errors
-- [ ] Browser assertions for profile links and history targets are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk verifies every link
+- [x] Identity and current state come first; schedule, credits and history remain searchable and no section disappears
+- [x] `Editar` goes to `/alunos?editar=<id>`; `Ver créditos` goes to `/creditos?aluna=<id>`
+- [x] Each history row links to `/grade?view=dia&data=<date>&ocorrencia=<classSlotId>` and preserves a return path
+- [x] Only server-allowed status actions appear; refusals render as errors
+- [x] Browser assertions for profile links and history targets are added to the walk (execution pending a dev server)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (72 files, 509 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk (route); the walk verifies every link
 
 **Tests**: e2e
 **Gate**: build

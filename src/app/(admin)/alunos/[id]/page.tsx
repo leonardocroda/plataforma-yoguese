@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { getStudentProfileAction } from "../../../../modules/students/actions";
-import { STUDIO_TIMEZONE, todayInStudio } from "../../../../modules/classes/domain/occurrences";
+import { todayInStudio } from "../../../../modules/classes/domain/occurrences";
+import { buildGradeOccurrenceHref } from "../../../../modules/bookings/domain/calendar";
+import { formatGradeDate } from "../../../../modules/bookings/domain/presentation";
 import { Chip } from "../../../../modules/ui/components/kit";
+import { StudentStatusButton } from "../student-forms";
 import { EnrollmentsSection } from "./enrollment-forms";
 
 export const dynamic = "force-dynamic";
@@ -9,8 +12,8 @@ export const dynamic = "force-dynamic";
 const statusLabel: Record<string, string> = {
   EXPERIMENTAL: "Experimental",
   AGUARDANDO_MATRICULA: "Aguardando matrícula",
-  ATIVO: "Ativo",
-  INATIVO: "Inativo",
+  ATIVO: "Ativa",
+  INATIVO: "Inativa",
   ATIVA: "Ativa",
   CANCELADA: "Cancelada",
   FALTA: "Falta",
@@ -27,28 +30,24 @@ const headingClass = "mb-2 text-[22px]";
 const emptyClass = "text-[15px] text-[color:var(--cinza)]";
 const listClass = "m-0 list-none p-0 text-[15px]";
 
-function formatDate(value: string | Date): string {
-  return new Date(value).toLocaleDateString("pt-BR", {
-    timeZone: STUDIO_TIMEZONE,
-  });
-}
-
 function formatTime(value: string): string {
   return value.slice(0, 5);
 }
 
-/**
- * Detalhe da aluna (STUD-08): os quatro blocos de informacao do perfil -
- * cadastro, horarios fixos ativos, creditos disponiveis com vencimento e
- * historico de reservas - consumindo getStudentProfile. A pele e a do admin
- * do guia: papel, bordas pretas de 2px e listas em divisores.
- */
+function safeGradeReturnPath(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) return undefined;
+  return value === "/grade" || value?.startsWith("/grade?") ? value : undefined;
+}
+
+/** Identidade e próximas ações primeiro; o agregado STUD-08 permanece completo. */
 export default async function StudentDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
-  const { id } = await params;
+  const [{ id }, requestedFrom] = await Promise.all([params, searchParams]);
   const profile = await getStudentProfileAction(id);
 
   if (!profile.ok) {
@@ -68,34 +67,56 @@ export default async function StudentDetailPage({
   }
 
   const { student, plan, fixedEnrollments, credits, bookings } = profile.value;
+  const returnPath = safeGradeReturnPath(requestedFrom.from);
 
   return (
     <main>
-      <header className="mb-6">
+      <header data-student-identity="true" className="mb-6">
         <p className="text-[13.5px] text-[color:var(--cinza)]">
           <Link
-            href="/alunos"
+            href={returnPath ?? "/alunos"}
             className="underline decoration-2 underline-offset-4"
           >
-            Alunas
-          </Link>{" "}
-          / {student.name}
+            {returnPath ? "Voltar para a aula" : "Alunas"}
+          </Link>
+          {returnPath ? null : <> / {student.name}</>}
         </p>
-        <h1 className="mt-1 text-[34px]">{student.name}</h1>
+        <h1 className="mt-1 text-[30px] lg:text-[34px]">{student.name}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Chip variant={student.status === "ATIVO" ? undefined : "cl"}>
+            {statusLabel[student.status]}
+          </Chip>
+          <span className="text-[14px] text-[color:var(--cinza)]">
+            {plan?.name ?? "Sem plano"} · {student.phone}
+          </span>
+        </div>
+        <nav aria-label="Ações da aluna" className="mt-5 flex flex-wrap items-center gap-3">
+          <Link className="btn btn-prim peq min-h-11" href={`/alunos?editar=${student.id}`}>
+            Editar
+          </Link>
+          <Link className="btn btn-sec peq min-h-11" href={`/creditos?aluna=${student.id}`}>
+            Ver créditos
+          </Link>
+          <StudentStatusButton
+            studentId={student.id}
+            status={student.status}
+            hasPlan={Boolean(student.planId)}
+          />
+        </nav>
       </header>
 
       <div className="grid gap-8 xl:grid-cols-2">
-        <section className={sectionClass}>
+        <section id="student-registration" className={sectionClass}>
           <h2 className={headingClass}>Dados cadastrais</h2>
           <dl className="grid grid-cols-[9em_1fr] gap-x-4 gap-y-1 text-[15px]">
             <dt className="text-[color:var(--cinza)]">Telefone</dt>
-            <dd>{student.phone}</dd>
+            <dd className="break-words">{student.phone}</dd>
             <dt className="text-[color:var(--cinza)]">E-mail</dt>
-            <dd>{student.email}</dd>
+            <dd className="break-words">{student.email}</dd>
             <dt className="text-[color:var(--cinza)]">Nascimento</dt>
-            <dd>{formatDate(student.birthDate)}</dd>
+            <dd>{formatGradeDate(student.birthDate)}</dd>
             <dt className="text-[color:var(--cinza)]">Matrícula</dt>
-            <dd>{formatDate(student.enrollmentDate)}</dd>
+            <dd>{formatGradeDate(student.enrollmentDate)}</dd>
             <dt className="text-[color:var(--cinza)]">Status</dt>
             <dd>
               <Chip variant={student.status === "ATIVO" ? undefined : "cl"}>
@@ -103,18 +124,18 @@ export default async function StudentDetailPage({
               </Chip>
             </dd>
             <dt className="text-[color:var(--cinza)]">Plano</dt>
-            {/* A aluna mantem o plano visivel mesmo com ele inativo (PLAN-05) */}
+            {/* A aluna mantém o plano visível mesmo com ele inativo (PLAN-05). */}
             <dd>
               {plan
                 ? `${plan.name} (${plan.status === "ATIVO" ? "Ativo" : "Inativo"})`
                 : "Sem plano"}
             </dd>
             <dt className="text-[color:var(--cinza)]">Observações</dt>
-            <dd>{student.notes ?? "-"}</dd>
+            <dd className="break-words">{student.notes ?? "-"}</dd>
           </dl>
         </section>
 
-        <section className={sectionClass}>
+        <section id="student-fixed-schedules" className={sectionClass}>
           <h2 className={headingClass}>Horários fixos ativos</h2>
           <EnrollmentsSection
             enrollments={fixedEnrollments.map((enrollment) => ({
@@ -129,7 +150,7 @@ export default async function StudentDetailPage({
           />
         </section>
 
-        <section className={sectionClass}>
+        <section id="student-credits" className={sectionClass}>
           <h2 className={headingClass}>Créditos disponíveis</h2>
           {credits.length === 0 ? (
             <p className={emptyClass}>Nenhum crédito disponível.</p>
@@ -140,32 +161,45 @@ export default async function StudentDetailPage({
                   key={credit.id}
                   className="border-t border-t-[var(--linha)] py-2 first:border-t-0"
                 >
-                  Vence em {formatDate(credit.expiresAt)} - origem{" "}
-                  {credit.source} (gerado em {formatDate(credit.generatedAt)})
+                  Vence em {formatGradeDate(credit.expiresAt)} - origem{" "}
+                  {credit.source} (gerado em {formatGradeDate(credit.generatedAt)})
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section className={sectionClass}>
+        <section id="student-history" className={sectionClass}>
           <h2 className={headingClass}>Histórico de reservas</h2>
           {bookings.length === 0 ? (
             <p className={emptyClass}>Nenhuma reserva registrada.</p>
           ) : (
             <ul className={listClass}>
-              {bookings.map((booking) => (
-                <li
-                  key={booking.id}
-                  className="border-t border-t-[var(--linha)] py-2 first:border-t-0"
-                >
-                  {formatDate(booking.date)} - {booking.classTypeName} das{" "}
-                  {formatTime(booking.startTime)} às{" "}
-                  {formatTime(booking.endTime)} -{" "}
-                  {bookingTypeLabel[booking.bookingType]} -{" "}
-                  {statusLabel[booking.status]}
-                </li>
-              ))}
+              {bookings.map((booking) => {
+                const gradeHref = buildGradeOccurrenceHref({
+                  view: "dia",
+                  date: booking.date,
+                  occurrence: `${booking.classSlotId}|${booking.date}`,
+                });
+                const href = `${gradeHref}&from=${encodeURIComponent(`/alunos/${student.id}`)}`;
+                return (
+                  <li
+                    key={booking.id}
+                    className="border-t border-t-[var(--linha)] first:border-t-0"
+                  >
+                    <Link
+                      data-student-history="true"
+                      href={href}
+                      aria-label={`Abrir reserva de ${formatGradeDate(booking.date)} na Agenda`}
+                      className="block min-h-11 py-3 underline-offset-4 hover:underline"
+                    >
+                      {formatGradeDate(booking.date)} - {booking.classTypeName} das{" "}
+                      {formatTime(booking.startTime)} às {formatTime(booking.endTime)} -{" "}
+                      {bookingTypeLabel[booking.bookingType]} - {statusLabel[booking.status]}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

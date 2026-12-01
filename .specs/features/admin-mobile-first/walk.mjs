@@ -472,6 +472,97 @@ try {
       !closedStudentUrl.searchParams.has("editar") &&
       !closedStudentUrl.searchParams.has("nova"),
   );
+
+  await openGrade(390);
+  const bookableOccurrence = page.locator('a[href*="ocorrencia="]')
+    .filter({ hasText: "Agendada" })
+    .filter({ hasNotText: "0 vagas livres" })
+    .first();
+  await bookableOccurrence.click();
+  await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
+  const historyBookingForm = page.locator('form[aria-label="Adicionar agendamento"]');
+  await historyBookingForm.waitFor();
+  await historyBookingForm.locator("#grade-aluno").selectOption({ label: studentWalk.editedName });
+  await historyBookingForm.locator("#grade-tipo").selectOption("EXPERIMENTAL");
+  await historyBookingForm.getByRole("button", { name: "Confirmar agendamento", exact: true }).click();
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  const bookedOccurrenceUrl = new URL(page.url());
+  const bookedDate = bookedOccurrenceUrl.searchParams.get("data") ?? "";
+  const bookedOccurrence = bookedOccurrenceUrl.searchParams.get("ocorrencia") ?? "";
+
+  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
+  const profileHeadings = await page.locator("main h1, main h2").allTextContents();
+  const requiredProfileSections = [
+    "Dados cadastrais",
+    "Horários fixos ativos",
+    "Créditos disponíveis",
+    "Histórico de reservas",
+  ];
+  check(
+    "perfil começa pela identidade e conserva todas as seções",
+    profileHeadings[0] === studentWalk.editedName &&
+      requiredProfileSections.every((section) => profileHeadings.includes(section)) &&
+      requiredProfileSections.every((section, index, sections) =>
+        index === 0 || profileHeadings.indexOf(sections[index - 1]) < profileHeadings.indexOf(section)),
+  );
+  check(
+    "perfil oferece somente a transição de status permitida",
+    await page.getByRole("button", { name: "Inativar", exact: true }).isVisible() &&
+      (await page.getByRole("button", { name: "Ativar", exact: true }).count()) === 0 &&
+      (await page.getByRole("button", { name: "Reativar", exact: true }).count()) === 0,
+  );
+
+  const historyLink = page.locator("a[data-student-history]").first();
+  await historyLink.waitFor();
+  const historyHref = new URL(await historyLink.getAttribute("href") ?? "", BASE);
+  check(
+    "histórico aponta para o dia e a ocorrência reservados",
+    historyHref.searchParams.get("view") === "dia" &&
+      historyHref.searchParams.get("data") === bookedDate &&
+      historyHref.searchParams.get("ocorrencia") === bookedOccurrence &&
+      historyHref.searchParams.get("from") === `/alunos/${studentWalk.id}`,
+    historyHref.toString(),
+  );
+  await historyLink.click();
+  await page.locator("#occurrence-title").waitFor();
+  check(
+    "abrir histórico seleciona a aula correspondente",
+    new URL(page.url()).searchParams.get("data") === bookedDate &&
+      new URL(page.url()).searchParams.get("ocorrencia") === bookedOccurrence,
+  );
+
+  const participant = page.locator("main li").filter({ hasText: studentWalk.editedName }).first();
+  await participant.getByRole("link", { name: "Ver cadastro", exact: true }).click();
+  await page.getByRole("link", { name: "Voltar para a aula", exact: true }).waitFor();
+  check(
+    "perfil preserva o from emitido pelo detalhe da aula",
+    (new URL(page.url()).searchParams.get("from") ?? "").includes(`ocorrencia=${encodeURIComponent(bookedOccurrence)}`) ||
+      decodeURIComponent(new URL(page.url()).searchParams.get("from") ?? "").includes(`ocorrencia=${bookedOccurrence}`),
+    page.url(),
+  );
+  await page.getByRole("link", { name: "Voltar para a aula", exact: true }).click();
+  await page.locator("#occurrence-title").waitFor();
+  check(
+    "voltar da ficha retorna à ocorrência de origem",
+    new URL(page.url()).searchParams.get("ocorrencia") === bookedOccurrence,
+  );
+
+  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
+  await page.getByRole("link", { name: "Editar", exact: true }).click();
+  await page.locator('form[aria-label="Editar cadastro da aluna"]').waitFor();
+  check(
+    "Editar do perfil abre o cadastro da mesma aluna",
+    new URL(page.url()).searchParams.get("editar") === studentWalk.id &&
+      (await page.locator("#aluno-nome").inputValue()) === studentWalk.editedName,
+  );
+  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
+  await page.getByRole("link", { name: "Ver créditos", exact: true }).click();
+  check(
+    "Ver créditos conserva a aluna na URL",
+    new URL(page.url()).pathname === "/creditos" &&
+      new URL(page.url()).searchParams.get("aluna") === studentWalk.id,
+    page.url(),
+  );
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {
