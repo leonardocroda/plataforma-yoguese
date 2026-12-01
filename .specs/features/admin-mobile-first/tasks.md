@@ -185,10 +185,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Every icon name used by the admin renders a 20x20 inline SVG with currentColor and is hidden from assistive tech unless a label is supplied
-- [ ] No icon introduces a new color, font or mascot
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/icon.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes; no test is removed or skipped
+- [x] Every icon name used by the admin renders a 20x20 inline SVG with currentColor and is hidden from assistive tech unless a label is supplied
+- [x] No icon introduces a new color, font or mascot
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/icon.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes; no test is removed or skipped
 
 **Tests**: unit
 **Gate**: quick
@@ -1615,7 +1615,7 @@ Proof: run walk | walk: every route, gesture and 8 captures passed
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Dispatched:** none yet.
+**Dispatched:** batch worker A (Phase 1: T1-T6) at HEAD e7dec42 - dispatched 2026-12-01 - pending.
 
 ---
 
