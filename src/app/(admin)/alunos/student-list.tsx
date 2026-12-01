@@ -55,7 +55,7 @@ export function StudentList({
   const hasFilters = filterCount > 0;
 
   return (
-    <div data-student-list="true" className="min-w-0">
+    <div data-student-list="true" className="min-w-0 [&>header]:flex-row [&>header]:gap-3">
       <PageHeader
         title="Alunas"
         description="Cadastros, planos e horários."
@@ -73,7 +73,7 @@ export function StudentList({
           activeCount={filterCount}
           clearHref={hasFilters ? "/alunos" : undefined}
         >
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0">
             <label htmlFor="student-search" className="mb-1 block text-[13px] font-semibold">
               Buscar por nome ou telefone
             </label>
@@ -90,7 +90,7 @@ export function StudentList({
               Para buscar por e-mail, informe um endereço com @.
             </p>
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <label htmlFor="student-status" className="mb-1 block text-[13px] font-semibold">
               Status
             </label>
@@ -98,7 +98,7 @@ export function StudentList({
               id="student-status"
               name="status"
               defaultValue={query.status ?? ""}
-              className="min-h-11 max-w-full rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3"
+              className="min-h-11 w-full max-w-full rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3"
             >
               <option value="">Todos</option>
               <option value="ATIVO">Ativas</option>
@@ -107,7 +107,7 @@ export function StudentList({
               <option value="INATIVO">Inativas</option>
             </select>
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <label htmlFor="student-plan" className="mb-1 block text-[13px] font-semibold">
               Plano
             </label>
@@ -115,7 +115,7 @@ export function StudentList({
               id="student-plan"
               name="plano"
               defaultValue={query.planId ?? ""}
-              className="min-h-11 max-w-full rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3"
+              className="min-h-11 w-full max-w-full rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3"
             >
               <option value="">Todos</option>
               {plans.map((plan) => (
@@ -123,7 +123,7 @@ export function StudentList({
               ))}
             </select>
           </div>
-          <Button type="submit" variant="sec" small className="min-h-11">
+          <Button type="submit" variant="sec" small className="min-h-11 w-full sm:w-auto">
             Aplicar filtros
           </Button>
         </FilterBar>
@@ -140,7 +140,7 @@ export function StudentList({
                 key={student.id}
                 className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-4"
               >
-                <div className="min-w-0 flex-1 break-words">
+                <div className="min-w-[180px] flex-1 break-words">
                   <p className="text-[17px] font-extrabold tracking-[-0.02em]">
                     {student.name}
                   </p>
@@ -148,7 +148,7 @@ export function StudentList({
                     {student.planName ?? "Sem plano"} · {student.phone}
                   </p>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                   <Chip variant={student.status === "ATIVO" ? undefined : "cl"}>
                     {STATUS_LABELS[student.status]}
                   </Chip>

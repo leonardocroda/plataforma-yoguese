@@ -23,6 +23,7 @@ const results = [];
 const pageErrors = [];
 const studentWalk = {
   name: `Aluna Walk ${Date.now()}`,
+  phone: `119${String(Date.now()).slice(-8)}`,
   editedName: "",
   id: "",
   planId: "",
@@ -42,7 +43,7 @@ page.on("pageerror", (error) => pageErrors.push(String(error)));
 async function openGrade(width) {
   await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
   await page.goto(`${BASE}/grade`, { waitUntil: "load" });
-  await page.locator("main").waitFor();
+  await page.locator("main").last().waitFor();
 }
 
 try {
@@ -151,13 +152,13 @@ try {
   check("error boundary mostra erro e nao estado vazio", errorVisible);
   check(
     "error boundary nao expoe diagnostico",
-    !(await page.locator("main").innerText()).includes("walk forced error"),
+    !(await page.locator("body").innerText()).includes("walk forced error"),
   );
   await page.unroute("**/alunos*");
   if (errorVisible) {
     await page.getByRole("button", { name: "Tentar de novo", exact: true }).click();
     await page.waitForURL(/\/alunos/);
-    check("retry do error boundary recupera a rota", await page.locator("main").isVisible());
+    check("retry do error boundary recupera a rota", await page.locator("main").last().isVisible());
   }
 
   await openGrade(390);
@@ -339,7 +340,7 @@ try {
       (await createForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
   );
   await createForm.getByLabel("Nome", { exact: true }).fill(studentWalk.name);
-  await createForm.getByLabel("Telefone", { exact: true }).fill("11987654321");
+  await createForm.getByLabel("Telefone", { exact: true }).fill(studentWalk.phone);
   await createForm.getByLabel("E-mail", { exact: true }).fill(`walk-${Date.now()}@yoguese.com`);
   await createForm.getByLabel("Data de nascimento", { exact: true }).fill("1990-05-10");
   const createPlan = createForm.getByLabel(/Plano \(obrigatório/);
@@ -411,7 +412,8 @@ try {
       (await page.locator("main li").count()) === 1,
   );
 
-  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill("(11) 98765-4321");
+  const maskedStudentPhone = `(${studentWalk.phone.slice(0, 2)}) ${studentWalk.phone.slice(2, 7)}-${studentWalk.phone.slice(7)}`;
+  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(maskedStudentPhone);
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
   await page.waitForURL(/search=/);
   check(
@@ -465,6 +467,7 @@ try {
   );
   await page.screenshot({ path: `${OUT}/students-desktop.running.png`, fullPage: false });
   await page.getByRole("link", { name: "Fechar Editar aluna e voltar", exact: true }).click();
+  await page.waitForURL((url) => !url.searchParams.has("editar"));
   const closedStudentUrl = new URL(page.url());
   check(
     "fechar edicao preserva somente os filtros",
@@ -485,7 +488,14 @@ try {
   await historyBookingForm.locator("#grade-aluno").selectOption({ label: studentWalk.editedName });
   await historyBookingForm.locator("#grade-tipo").selectOption("EXPERIMENTAL");
   await historyBookingForm.getByRole("button", { name: "Confirmar agendamento", exact: true }).click();
-  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  const historyBookingFeedbackRegion = historyBookingForm.locator('[data-feedback="success"], [data-feedback="error"], [role="alert"]').first();
+  await historyBookingFeedbackRegion.waitFor({ state: "visible" });
+  const historyBookingFeedback = await historyBookingFeedbackRegion.innerText();
+  check(
+    "reserva para o histórico é confirmada",
+    (await page.locator('[data-feedback="success"]').count()) > 0,
+    historyBookingFeedback,
+  );
   const bookedOccurrenceUrl = new URL(page.url());
   const bookedDate = bookedOccurrenceUrl.searchParams.get("data") ?? "";
   const bookedOccurrence = bookedOccurrenceUrl.searchParams.get("ocorrencia") ?? "";
@@ -557,6 +567,7 @@ try {
   );
   await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
   await page.getByRole("link", { name: "Ver créditos", exact: true }).click();
+  await page.waitForURL(/\/creditos/);
   check(
     "Ver créditos conserva a aluna na URL",
     new URL(page.url()).pathname === "/creditos" &&
