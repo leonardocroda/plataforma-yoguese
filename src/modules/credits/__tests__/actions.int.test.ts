@@ -26,6 +26,7 @@ import {
   grantCreditAction,
   registerNonAttendanceAction,
   returnCreditAction,
+  withdrawNonAttendanceAction,
 } from "../actions";
 
 // Server actions de creditos (CRD-34 a CRD-36, CRD-40 a CRD-43). Toda action
@@ -340,6 +341,70 @@ describe("credit actions", () => {
 
     const storedCredits = await pg.db.select().from(credits);
     expect(storedCredits).toHaveLength(0);
+  });
+
+  it("withdraws a notice from the admin action and returns the student", async () => {
+    const { slotId, sessionId, date } = await createOccurrence(48);
+    const [student] = await createStudents(pg.db, 1);
+    const enrollment = await createEnrollment(pg.db, {
+      studentId: student,
+      classSlotId: slotId,
+      startDate: date,
+    });
+    expect(enrollment.ok).toBe(true);
+
+    const registered = await registerNonAttendanceAction({
+      studentId: student,
+      classSessionId: sessionId,
+    });
+    expect(registered.ok).toBe(true);
+    if (!registered.ok) return;
+    const bookingId = registered.value.booking.id;
+    expect(registered.value.credit).not.toBeNull();
+
+    const result = await withdrawNonAttendanceAction({ bookingId });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.studentId).toBe(student);
+    expect(result.value.classSessionId).toBe(sessionId);
+    expect(result.value.removedCredit).toBe(true);
+
+    // O aviso e o credito gerado por ele deixaram de existir
+    const storedBookings = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, bookingId));
+    expect(storedBookings).toHaveLength(0);
+    const storedCredits = await pg.db.select().from(credits);
+    expect(storedCredits).toHaveLength(0);
+  });
+
+  it("refuses a withdrawal without an admin session", async () => {
+    // Sem cookie: o guard manda para o login antes de tocar o banco
+    authTestState.jar.clear();
+
+    const error = await withdrawNonAttendanceAction({
+      bookingId: "00000000-0000-0000-0000-000000000000",
+    }).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as { digest?: string }).digest ?? "").toContain("/login");
+  });
+
+  it("returns a clear error when the notice does not exist", async () => {
+    const result = await withdrawNonAttendanceAction({
+      bookingId: "00000000-0000-0000-0000-000000000000",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.field).toBe("bookingId");
+      expect(result.error).toContain("nao encontrado");
+    }
   });
 
   it("cancels the class from the admin action and returns the counts", async () => {

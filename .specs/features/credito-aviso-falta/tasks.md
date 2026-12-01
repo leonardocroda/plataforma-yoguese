@@ -177,11 +177,11 @@ T2 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Action chama `withdrawNonAttendance` com o `bookingId` e devolve o resultado do serviço
-- [ ] Teste de integração com sessão de admin retira o aviso e devolve o aluno
-- [ ] Teste de integração sem sessão recusa a action (redirect ao login)
-- [ ] Teste de integração com aviso inexistente devolve erro claro
-- [ ] Gate check passa: `npx vitest run`
+- [x] Action chama `withdrawNonAttendance` com o `bookingId` e devolve o resultado do serviço
+- [x] Teste de integração com sessão de admin retira o aviso e devolve o aluno
+- [x] Teste de integração sem sessão recusa a action (redirect ao login)
+- [x] Teste de integração com aviso inexistente devolve erro claro
+- [x] Gate check passa: `npx vitest run`
 
 **Tests**: integration
 **Gate**: full

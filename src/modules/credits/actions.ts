@@ -13,6 +13,7 @@ import {
 import {
   cancelOccurrenceByStudio as cancelOccurrenceByStudioService,
   registerNonAttendance as registerNonAttendanceService,
+  withdrawNonAttendance as withdrawNonAttendanceService,
 } from "./services/cancellations";
 import { bookMakeupByAdmin as bookMakeupByAdminService } from "./services/makeups";
 
@@ -116,6 +117,18 @@ export async function registerNonAttendanceAction(input: {
     classSessionId: input.classSessionId,
     adminLabel,
   });
+}
+
+/**
+ * Retira um aviso de falta registrado por engano (AD-048): apaga o registro
+ * do aviso e o credito gerado quando ele ainda nao foi usado, devolvendo o
+ * aluno a turma. A recusa do servico volta como erro sem alterar nada.
+ */
+export async function withdrawNonAttendanceAction(input: {
+  bookingId: string;
+}) {
+  const { db } = await adminContext();
+  return withdrawNonAttendanceService(db, { bookingId: input.bookingId });
 }
 
 /**
