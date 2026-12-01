@@ -331,11 +331,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The dialog has an accessible title and description, cancel and confirm labels specific to the action, and no generic `OK`
-- [ ] The confirm action is visually separated from cancel and is never the default focused control
-- [ ] Escape and cancel close without submitting; confirm only succeeds when its server action returns success
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/confirm-dialog.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including title/description and cancel-first markup
+- [x] The dialog has an accessible title and description, cancel and confirm labels specific to the action, and no generic `OK`
+- [x] The confirm action is visually separated from cancel and is never the default focused control
+- [x] Escape and cancel close without submitting; confirm only succeeds when its server action returns success
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/confirm-dialog.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including title/description and cancel-first markup
 
 **Tests**: unit
 **Gate**: quick
