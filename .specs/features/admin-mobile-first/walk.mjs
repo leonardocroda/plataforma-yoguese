@@ -166,6 +166,23 @@ try {
       !url.searchParams.has("ocorrencia"),
     page.url(),
   );
+
+  await openGrade(390);
+  check(
+    "reserva nao abre sem uma ocorrencia escolhida",
+    (await page.locator('form[aria-label="Adicionar agendamento"]').count()) === 0,
+  );
+  const firstOccurrence = page.locator('a[href*="ocorrencia="]').first();
+  if ((await firstOccurrence.count()) > 0) {
+    await firstOccurrence.click();
+    check(
+      "selecionar aula nao reserva automaticamente",
+      (await page.locator('form[aria-label="Adicionar agendamento"]').count()) === 0,
+    );
+    await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
+    await page.locator('form[aria-label="Adicionar agendamento"]').waitFor();
+    check("acao abre a reserva com a aula na URL", new URL(page.url()).searchParams.has("ocorrencia"));
+  }
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {

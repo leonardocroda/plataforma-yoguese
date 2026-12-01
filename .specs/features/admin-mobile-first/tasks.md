@@ -542,12 +542,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The form is not rendered until the occurrence is selected and it never auto-books on selection
-- [ ] Student and credit are explicit choices; the selected credit is visible; server errors stay attached to the field
-- [ ] Success names the booked outcome and disables repeat submission while pending; two consecutive successful bookings refresh the participant list
-- [ ] Browser assertion for the booking flow is added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client flow); the walk verifies the transaction
+- [x] The form is not rendered until the occurrence is selected and it never auto-books on selection
+- [x] Student and credit are explicit choices; the selected credit is visible; server errors stay attached to the field
+- [x] Success names the booked outcome and disables repeat submission while pending; two consecutive successful bookings refresh the participant list
+- [x] Browser assertion for the booking flow is added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (497 tests)
+- [x] Test count: e2e walk (client flow); the walk verifies the transaction
 
 **Tests**: e2e
 **Gate**: build
