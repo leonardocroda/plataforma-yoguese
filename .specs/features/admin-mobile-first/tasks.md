@@ -289,11 +289,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] `PageHeader` keeps the title first, at most one support sentence and one primary action; actions wrap above 44px targets on mobile
-- [ ] `FilterBar` is a GET form, preserves the current route and marks the active filter count
-- [ ] `StatePanel` renders distinct empty, error and loading copy; the error always offers `Tentar de novo` and never looks like an empty list
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/admin-primitives.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the error/retry and empty-state branches
+- [x] `PageHeader` keeps the title first, at most one support sentence and one primary action; actions wrap above 44px targets on mobile
+- [x] `FilterBar` is a GET form, preserves the current route and marks the active filter count
+- [x] `StatePanel` renders distinct empty, error and loading copy; the error always offers `Tentar de novo` and never looks like an empty list
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/admin-primitives.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the error/retry and empty-state branches
 
 **Tests**: unit
 **Gate**: quick
