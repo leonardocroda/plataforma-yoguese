@@ -352,11 +352,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The component receives a heading, close href, optional aside and children, and renders one DOM tree with CSS breakpoint behavior rather than two screen copies
-- [ ] At 1024px or wider it is a bordered side panel, not a modal; below 1024px it is the page body with a visible back control
-- [ ] The close/back href is an explicit link so browser back and deep links keep working
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/responsive-workflow.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the close link and panel classes
+- [x] The component receives a heading, close href, optional aside and children, and renders one DOM tree with CSS breakpoint behavior rather than two screen copies
+- [x] At 1024px or wider it is a bordered side panel, not a modal; below 1024px it is the page body with a visible back control
+- [x] The close/back href is an explicit link so browser back and deep links keep working
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/responsive-workflow.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the close link and panel classes
 
 **Tests**: unit
 **Gate**: quick
@@ -1618,7 +1618,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** batch worker A (Phase 1: T1-T6) at HEAD e7dec42 - dispatched 2026-12-01 - returned 2026-12-01; commits T1 4f57159, T2 0073d4c, T3 b73f6dd, T5 23be75f, T4 bc5c015, T6 a120f08 (T5 before T4 per tasks.md T5 -> T4); 36 tests passed in `src/modules/ui/__tests__`; no blockers.
 **Dispatched:** batch worker B (Phase 2: T7-T12) at HEAD 8df5fe6 - dispatched 2026-12-01 - returned 2026-12-01 blocked before T7; no commits by batch B.
 **Settled mid-build:** Fix de tipagem autorizado pelo usuario apos o bloqueio do batch B: commit 917ec64 `fix(tests): restore admin build typecheck` - `tsc --noEmit` limpo, lint sem erros (2 warnings preexistentes), 474 testes verdes e `next build` compilado.
-**Dispatched:** batch worker B2 (Phase 2: T7-T12) at HEAD 917ec64 - dispatched 2026-12-01 - pending.
+**Dispatched:** batch worker B2 (Phase 2: T7-T12) at HEAD 917ec64 - dispatched 2026-12-01 - interrupted by the subagent usage limit after T8; T7 3344755 and T8 b13ba18 committed. Inline execution resumed at T9 on 2026-12-01.
 **Blocked:** the Build gate is red at HEAD 8df5fe6 before any batch B change. `npm run build` and `npm run lint` fail on `src/modules/ui/__tests__/admin-primitives.test.ts:54,73` (`react/no-children-prop`, from T6 commit a120f08); `npx tsc --noEmit` reports 13 errors, 7 of them in `src/modules/ui/__tests__/kit.test.ts` (from T2 commit 0073d4c). `npm test` is green (65 files, 474 tests). T7-T12 stay open until the test-only fixes land at HEAD.
 
 ---
