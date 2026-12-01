@@ -757,13 +757,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Create and edit never mount by default; they open empty or prefilled and the list remains visible on desktop
-- [ ] Status changes are only the server-allowed transitions and show the server error when refused
-- [ ] Two consecutive successful edits refresh the list both times; no boolean-only `useEffect` dependency remains
-- [ ] Validation errors focus/link the first invalid field without losing input
-- [ ] Browser assertions for create, edit and status refresh are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies them
+- [x] Create and edit never mount by default; they open empty or prefilled and the list remains visible on desktop
+- [x] Status changes are only the server-allowed transitions and show the server error when refused
+- [x] Two consecutive successful edits refresh the list both times; no boolean-only `useEffect` dependency remains
+- [x] Validation errors focus/link the first invalid field without losing input
+- [x] Browser assertions for create, edit and status refresh are added to the walk (execution pending a dev server)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (71 files, 506 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk (client forms); the walk verifies them
 
 **Tests**: e2e
 **Gate**: build

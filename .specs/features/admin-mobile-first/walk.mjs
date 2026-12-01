@@ -21,6 +21,11 @@ mkdirSync(OUT, { recursive: true });
 
 const results = [];
 const pageErrors = [];
+const studentWalk = {
+  name: `Aluna Walk ${Date.now()}`,
+  editedName: "",
+  id: "",
+};
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
@@ -315,6 +320,68 @@ try {
         );
       }
     }
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await page.getByRole("link", { name: "Nova aluna", exact: true }).click();
+  const createForm = page.locator('form[aria-label="Cadastrar nova aluna"]');
+  await createForm.waitFor();
+  check(
+    "Nova aluna abre formulario vazio sob demanda",
+    new URL(page.url()).searchParams.get("nova") === "1" &&
+      (await createForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
+  );
+  await createForm.getByLabel("Nome", { exact: true }).fill(studentWalk.name);
+  await createForm.getByLabel("Telefone", { exact: true }).fill("11987654321");
+  await createForm.getByLabel("E-mail", { exact: true }).fill(`walk-${Date.now()}@yoguese.com`);
+  await createForm.getByLabel("Data de nascimento", { exact: true }).fill("1990-05-10");
+  const createPlan = createForm.getByLabel(/Plano \(obrigatório/);
+  if ((await createPlan.locator("option").count()) > 1) {
+    await createPlan.selectOption({ index: 1 });
+  }
+  await createForm.getByRole("button", { name: "Cadastrar aluna", exact: true }).click();
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  await page.getByText(studentWalk.name, { exact: true }).first().waitFor();
+  check("cadastro atualiza a lista ao lado do painel", await page.getByText(studentWalk.name, { exact: true }).first().isVisible());
+
+  const dismissCreateFeedback = page.getByRole("button", { name: "Fechar aviso", exact: true });
+  if ((await dismissCreateFeedback.count()) > 0) await dismissCreateFeedback.click();
+  let studentRow = page.locator("main li").filter({ hasText: studentWalk.name }).first();
+  await studentRow.getByRole("link", { name: "Editar", exact: true }).click();
+  const editForm = page.locator('form[aria-label="Editar cadastro da aluna"]');
+  await editForm.waitFor();
+  studentWalk.id = new URL(page.url()).searchParams.get("editar") ?? "";
+  check(
+    "Editar abre o cadastro preenchido da mesma aluna",
+    studentWalk.id.length > 0 &&
+      (await editForm.getByLabel("Nome", { exact: true }).inputValue()) === studentWalk.name,
+  );
+
+  studentWalk.editedName = `${studentWalk.name} Editada`;
+  await editForm.getByLabel("Nome", { exact: true }).fill(studentWalk.editedName);
+  await editForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await page.getByText(studentWalk.editedName, { exact: true }).first().waitFor();
+  const dismissFirstEdit = page.getByRole("button", { name: "Fechar aviso", exact: true });
+  if ((await dismissFirstEdit.count()) > 0) await dismissFirstEdit.click();
+
+  studentWalk.editedName = `${studentWalk.name} Revisada`;
+  await editForm.getByLabel("Nome", { exact: true }).fill(studentWalk.editedName);
+  await editForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await page.getByText(studentWalk.editedName, { exact: true }).first().waitFor();
+  check(
+    "duas edicoes seguidas atualizam a lista duas vezes",
+    await page.getByText(studentWalk.editedName, { exact: true }).first().isVisible(),
+  );
+
+  studentRow = page.locator("main li").filter({ hasText: studentWalk.editedName }).first();
+  const activate = studentRow.getByRole("button", { name: "Ativar", exact: true });
+  if ((await activate.count()) > 0) {
+    await activate.click();
+    await studentRow.getByRole("button", { name: "Inativar", exact: true }).waitFor();
+    check("status permitido atualiza a acao e a lista", await studentRow.getByRole("button", { name: "Inativar", exact: true }).isVisible());
+  } else {
+    check("status permitido atualiza a acao e a lista", false, "aluna criada sem plano ativo para o gesto");
   }
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));

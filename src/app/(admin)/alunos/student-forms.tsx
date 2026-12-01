@@ -7,11 +7,13 @@ import {
   setStudentStatusAction,
   updateStudentAction,
 } from "../../../modules/students/actions";
-import { Button, Field, Toast } from "../../../modules/ui/components/kit";
+import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
+import { Button, Field } from "../../../modules/ui/components/kit";
 
 type ActionState = {
   ok: boolean;
   message: string;
+  field?: string;
 };
 
 const INITIAL_STATE: ActionState = { ok: false, message: "" };
@@ -28,6 +30,17 @@ const STATUS_OPTIONS = [
   { value: "ATIVO", label: "Ativo" },
   { value: "INATIVO", label: "Inativo" },
 ];
+
+const FIELD_IDS: Record<string, string> = {
+  name: "aluno-nome",
+  phone: "aluno-telefone",
+  email: "aluno-email",
+  birthDate: "aluno-nascimento",
+  enrollmentDate: "aluno-matricula",
+  status: "aluno-status",
+  planId: "aluno-plano",
+  notes: "aluno-observacoes",
+};
 
 export type StudentFormData = {
   id: string;
@@ -61,37 +74,44 @@ function formDataOf(
   };
 }
 
-/** Sucesso na pilula preta do guia; falha em texto puro no token de erro. */
-function Feedback({ state }: { state: ActionState }) {
-  if (!state.message) return null;
-  if (state.ok) {
-    return (
-      <div className="mt-3">
-        <Toast>{state.message}</Toast>
-      </div>
-    );
-  }
-  return (
-    <p
-      role="alert"
-      className="mt-2 text-[14px] font-medium text-[color:var(--erro)]"
-    >
-      {state.message}
-    </p>
-  );
+function fieldError(state: ActionState, field: string): string | undefined {
+  return state.field === field ? state.message : undefined;
+}
+
+function useStudentActionEffects(
+  state: ActionState,
+  router: ReturnType<typeof useRouter>,
+) {
+  // O objeto inteiro dispara o refresh: dois sucessos com ok=true atualizam
+  // a lista duas vezes. Erros de campo mantêm os valores e focam o primeiro.
+  useEffect(() => {
+    if (state.ok) {
+      router.refresh();
+      return;
+    }
+    if (!state.field) return;
+    const id = FIELD_IDS[state.field];
+    if (id) document.getElementById(id)?.focus();
+  }, [state, router]);
+}
+
+function feedbackWithoutFieldDuplication(state: ActionState): ActionState {
+  return state.field ? { ...state, message: "" } : state;
 }
 
 function StudentFields({
   plans,
   student,
+  state,
 }: {
   plans: PlanOption[];
   student?: StudentFormData;
+  state: ActionState;
 }) {
   return (
     <>
       <div className="mt-4 grid gap-x-4 sm:grid-cols-2">
-        <Field label="Nome" id="aluno-nome">
+        <Field label="Nome" id="aluno-nome" error={fieldError(state, "name")}>
           <input
             id="aluno-nome"
             name="name"
@@ -100,7 +120,7 @@ function StudentFields({
             defaultValue={student?.name}
           />
         </Field>
-        <Field label="Telefone" id="aluno-telefone">
+        <Field label="Telefone" id="aluno-telefone" error={fieldError(state, "phone")}>
           <input
             id="aluno-telefone"
             name="phone"
@@ -110,7 +130,7 @@ function StudentFields({
             placeholder="Ex.: 11999990000"
           />
         </Field>
-        <Field label="E-mail" id="aluno-email">
+        <Field label="E-mail" id="aluno-email" error={fieldError(state, "email")}>
           <input
             id="aluno-email"
             name="email"
@@ -119,7 +139,11 @@ function StudentFields({
             defaultValue={student?.email}
           />
         </Field>
-        <Field label="Data de nascimento" id="aluno-nascimento">
+        <Field
+          label="Data de nascimento"
+          id="aluno-nascimento"
+          error={fieldError(state, "birthDate")}
+        >
           <input
             id="aluno-nascimento"
             name="birthDate"
@@ -128,7 +152,11 @@ function StudentFields({
             defaultValue={student?.birthDate}
           />
         </Field>
-        <Field label="Data de matrícula" id="aluno-matricula">
+        <Field
+          label="Data de matrícula"
+          id="aluno-matricula"
+          error={fieldError(state, "enrollmentDate")}
+        >
           <input
             id="aluno-matricula"
             name="enrollmentDate"
@@ -136,7 +164,7 @@ function StudentFields({
             defaultValue={student?.enrollmentDate}
           />
         </Field>
-        <Field label="Status" id="aluno-status">
+        <Field label="Status" id="aluno-status" error={fieldError(state, "status")}>
           <select
             id="aluno-status"
             name="status"
@@ -154,6 +182,7 @@ function StudentFields({
       <Field
         label="Plano (obrigatório quando o status é Ativo)"
         id="aluno-plano"
+        error={fieldError(state, "planId")}
       >
         <select
           id="aluno-plano"
@@ -168,7 +197,11 @@ function StudentFields({
           ))}
         </select>
       </Field>
-      <Field label="Observações" id="aluno-observacoes">
+      <Field
+        label="Observações"
+        id="aluno-observacoes"
+        error={fieldError(state, "notes")}
+      >
         <input
           id="aluno-observacoes"
           name="notes"
@@ -180,36 +213,38 @@ function StudentFields({
   );
 }
 
-/** Cadastro de nova aluna (STUD-01): o feedback aparece no formulario. */
+/** Cadastro sob demanda; a rota decide quando este componente entra na árvore. */
 export function CreateStudentForm({ plans }: { plans: PlanOption[] }) {
   const router = useRouter();
-
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
       const result = await createStudentAction(formDataOf(formData));
       return result.ok
         ? { ok: true, message: `Aluna "${result.value.name}" cadastrada.` }
-        : { ok: false, message: result.error };
+        : { ok: false, message: result.error, field: result.field };
     },
     INITIAL_STATE,
   );
 
-  useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
+  useStudentActionEffects(state, router);
 
   return (
-    <form action={formAction}>
-      <StudentFields plans={plans} />
-      <Button type="submit" variant="prim" disabled={pending}>
+    <form action={formAction} aria-label="Cadastrar nova aluna">
+      <StudentFields plans={plans} state={state} />
+      <Button
+        type="submit"
+        variant="prim"
+        disabled={pending}
+        aria-disabled={pending}
+      >
         {pending ? "Cadastrando…" : "Cadastrar aluna"}
       </Button>
-      <Feedback state={state} />
+      <ActionFeedback state={feedbackWithoutFieldDuplication(state)} />
     </form>
   );
 }
 
-/** Edicao da aluna selecionada (?editar=<id>). */
+/** Edição sob demanda da aluna escolhida por ?editar=<id>. */
 export function EditStudentForm({
   student,
   plans,
@@ -218,7 +253,6 @@ export function EditStudentForm({
   plans: PlanOption[];
 }) {
   const router = useRouter();
-
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
       const result = await updateStudentAction({
@@ -227,69 +261,78 @@ export function EditStudentForm({
       });
       return result.ok
         ? { ok: true, message: "Cadastro atualizado." }
-        : { ok: false, message: result.error };
+        : { ok: false, message: result.error, field: result.field };
     },
     INITIAL_STATE,
   );
 
-  useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
+  useStudentActionEffects(state, router);
 
   return (
-    <form action={formAction}>
-      <StudentFields plans={plans} student={student} />
-      <Button type="submit" variant="prim" disabled={pending}>
+    <form action={formAction} aria-label="Editar cadastro da aluna">
+      <StudentFields plans={plans} student={student} state={state} />
+      <Button
+        type="submit"
+        variant="prim"
+        disabled={pending}
+        aria-disabled={pending}
+      >
         {pending ? "Salvando…" : "Salvar alterações"}
       </Button>
-      <Feedback state={state} />
+      <ActionFeedback state={feedbackWithoutFieldDuplication(state)} />
     </form>
   );
 }
 
-/** Inativar ou reativar direto da listagem (STUD-06, STUD-07). */
+/** Apenas inativação ou ativação com plano, regra aceita pelo servidor. */
 export function StudentStatusButton({
   studentId,
   status,
+  hasPlan,
 }: {
   studentId: string;
   status: StudentFormData["status"];
+  /** Ausente preserva o contrato antigo; as rotas novas sempre o informam. */
+  hasPlan?: boolean;
 }) {
   const router = useRouter();
+  const nextStatus = status === "ATIVO" ? "INATIVO" : "ATIVO";
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async () => {
       const result = await setStudentStatusAction({
         studentId,
-        status: status === "ATIVO" ? "INATIVO" : "ATIVO",
+        status: nextStatus,
       });
       return result.ok
         ? { ok: true, message: "Status atualizado." }
-        : { ok: false, message: result.error };
+        : { ok: false, message: result.error, field: result.field };
     },
     INITIAL_STATE,
   );
 
-  useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
+  useStudentActionEffects(state, router);
+
+  if (nextStatus === "ATIVO" && hasPlan === false) return null;
+
+  const label = status === "ATIVO"
+    ? "Inativar"
+    : status === "INATIVO"
+      ? "Reativar"
+      : "Ativar";
 
   return (
-    <form action={formAction}>
-      <Button type="submit" variant="sec" small disabled={pending}>
-        {pending
-          ? "Atualizando…"
-          : status === "ATIVO"
-            ? "Inativar"
-            : "Reativar"}
+    <form action={formAction} aria-label="Alterar status da aluna">
+      <Button
+        type="submit"
+        variant="sec"
+        small
+        className="min-h-11"
+        disabled={pending}
+        aria-disabled={pending}
+      >
+        {pending ? "Atualizando…" : label}
       </Button>
-      {state.message && !state.ok ? (
-        <p
-          role="alert"
-          className="mt-1 text-[13px] font-medium text-[color:var(--erro)]"
-        >
-          {state.message}
-        </p>
-      ) : null}
+      <ActionFeedback state={state} />
     </form>
   );
 }
