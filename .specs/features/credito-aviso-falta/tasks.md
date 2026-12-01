@@ -200,11 +200,11 @@ T2 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Cada aviso do painel ganha o botão "Retirar aviso" quando a ocorrência ainda não começou
-- [ ] O botão não aparece em data passada nem depois do início da aula
-- [ ] O sucesso mostra feedback, o aviso desaparece e o aluno volta à lista de fixos
-- [ ] A recusa mostra a mensagem do serviço sem alterar a tela
-- [ ] Gate check passa: `npm run build; npm run lint`
+- [x] Cada aviso do painel ganha o botão "Retirar aviso" quando a ocorrência ainda não começou
+- [x] O botão não aparece em data passada nem depois do início da aula
+- [x] O sucesso mostra feedback, o aviso desaparece e o aluno volta à lista de fixos
+- [x] A recusa mostra a mensagem do serviço sem alterar a tela
+- [x] Gate check passa: `npm run build; npm run lint`
 
 **Tests**: none
 **Gate**: build

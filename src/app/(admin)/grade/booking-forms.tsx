@@ -19,6 +19,7 @@ import {
   bookMakeupByAdminAction,
   cancelOccurrenceByStudioAction,
   registerNonAttendanceAction,
+  withdrawNonAttendanceAction,
 } from "../../../modules/credits/actions";
 import { weekdayOf } from "../../../modules/classes/domain/occurrences";
 import type { CalendarView } from "../../../modules/bookings/domain/calendar";
@@ -83,6 +84,8 @@ export type GradeOccurrence = {
   notices: GradeNotice[];
   studioCancelled: number;
   studioCredits: number;
+  /** A aula ja comecou: o aviso vira historico e nao pode ser retirado. */
+  started: boolean;
 };
 
 export type GradeDay = {
@@ -309,6 +312,10 @@ export function TurmaPanel({
     occurrence.notices.length > 0 ||
     occurrence.studioCancelled > 0 ||
     occurrence.studioCredits > 0;
+  // O feedback da retirada vive no painel: o aviso some no refresh e a
+  // mensagem precisa continuar visivel depois dele.
+  const [withdrawState, setWithdrawState] =
+    useState<ActionState>(INITIAL_STATE);
 
   return (
     <>
@@ -428,14 +435,28 @@ export function TurmaPanel({
       {hasNotices ? (
         <div className="mt-4 border-t-2 border-t-[var(--preto)] pt-3 text-[13.5px] text-[color:var(--grafite)]">
           {occurrence.notices.map((notice) => (
-            <p key={notice.id}>
-              {notice.name}:{" "}
-              {notice.status === "FALTA" ? "falta" : "cancelamento"},{" "}
-              {notice.creditExpiresAt
-                ? `crédito gerado, vence em ${notice.creditExpiresAt}`
-                : "sem crédito"}
-            </p>
+            <div
+              key={notice.id}
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-t-[var(--linha)] py-2 first:border-t-0"
+            >
+              <p>
+                {notice.name}:{" "}
+                {notice.status === "FALTA" ? "falta" : "cancelamento"},{" "}
+                {notice.creditExpiresAt
+                  ? `crédito gerado, vence em ${notice.creditExpiresAt}`
+                  : "sem crédito"}
+              </p>
+              {/* Antes do inicio da aula o aviso ainda pode ser retirado */}
+              {!occurrence.started &&
+              occurrence.sessionStatus !== "CANCELADA" ? (
+                <WithdrawNoticeForm
+                  bookingId={notice.id}
+                  onResult={setWithdrawState}
+                />
+              ) : null}
+            </div>
           ))}
+          <Feedback state={withdrawState} />
           {occurrence.studioCancelled > 0 ? (
             <p>
               {occurrence.studioCancelled} reservas canceladas pelo estúdio
@@ -575,6 +596,43 @@ function OccurrenceBlockForm({
             : "Bloquear nesta data"}
       </Button>
       <Feedback state={state} />
+    </form>
+  );
+}
+
+/**
+ * Retira um aviso de falta registrado por engano (AD-048). O painel guarda o
+ * feedback para ele sobreviver ao refresh que tira o aviso da lista.
+ */
+function WithdrawNoticeForm({
+  bookingId,
+  onResult,
+}: {
+  bookingId: string;
+  onResult: (state: ActionState) => void;
+}) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(
+    async () => {
+      const result = await withdrawNonAttendanceAction({ bookingId });
+      return result.ok
+        ? { ok: true, message: "Aviso retirado: o aluno volta para a turma." }
+        : { ok: false, message: result.error };
+    },
+    INITIAL_STATE,
+  );
+
+  useEffect(() => {
+    if (!state.message) return;
+    onResult(state);
+    if (state.ok) router.refresh();
+  }, [state, onResult, router]);
+
+  return (
+    <form action={formAction}>
+      <Button type="submit" variant="sec" small disabled={pending}>
+        {pending ? "Retirando…" : "Retirar aviso"}
+      </Button>
     </form>
   );
 }

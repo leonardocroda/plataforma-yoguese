@@ -7,6 +7,7 @@ import { resolveCalendarWindow } from "../../../modules/bookings/domain/calendar
 import { listOccurrences } from "../../../modules/bookings/services/occurrences";
 import { listActiveStudents } from "../../../modules/students/services/students";
 import { listStudentCredits } from "../../../modules/credits/services/credits";
+import { hoursUntilOccurrence } from "../../../modules/credits/domain/credit-rules";
 import { students } from "../../../db/schema";
 import {
   GradeBoard,
@@ -93,6 +94,9 @@ export default async function AdminGradePage({
   }
 
   const days: GradeDay[] = [];
+  // O instante do render decide se a aula ja comecou: o aviso so pode ser
+  // retirado antes do inicio (AD-048).
+  const now = new Date();
   let currentDate = calendar.from;
   while (currentDate <= calendar.to) {
     days.push({
@@ -130,6 +134,12 @@ export default async function AdminGradePage({
           }),
           studioCancelled: occurrence.studioCancelled,
           studioCredits: occurrence.studioCredits,
+          started:
+            hoursUntilOccurrence(
+              occurrence.date,
+              occurrence.startTime,
+              now,
+            ) <= 0,
         }),
       ),
     });
