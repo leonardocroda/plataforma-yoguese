@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   bookings,
   classDateBlocks,
@@ -591,11 +591,15 @@ describe("blocks", () => {
     const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
     const date = nextOccurrence({ weekday: 3 }, BLOCK_TODAY);
     const [fixedStudent, makeupStudent] = await createStudents(pg.db, 2);
-    const enrollment = await createEnrollment(pg.db, {
-      studentId: fixedStudent,
-      classSlotId: slotId,
-      startDate: date,
-    });
+    const enrollment = await createEnrollment(
+      pg.db,
+      {
+        studentId: fixedStudent,
+        classSlotId: slotId,
+        startDate: date,
+      },
+      BLOCK_NOW,
+    );
     expect(enrollment.ok).toBe(true);
     const materialized = await materializeSession(
       pg.db,
@@ -649,7 +653,12 @@ describe("blocks", () => {
     const [session] = await pg.db
       .select()
       .from(classSessions)
-      .where(eq(classSessions.classSlotId, slotId));
+      .where(
+        and(
+          eq(classSessions.classSlotId, slotId),
+          eq(classSessions.sessionDate, date),
+        ),
+      );
     expect(session.status).toBe("BLOQUEADA");
     const [booking] = await pg.db
       .select()
@@ -873,7 +882,9 @@ describe("blocks", () => {
 
   it("keeps the occurrence blocked while a closure covers the date (CAL-21)", async () => {
     const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
-    const date = nextOccurrence({ weekday: 3 }, BLOCK_TODAY);
+    // deleteStudioClosure reconcilia com o relogio real: a data precisa ser
+    // de hoje em diante para o desbloqueio valer
+    const date = nextOccurrence({ weekday: 3 }, today);
 
     // Recesso isolado: a ocorrencia nasce BLOQUEADA e so desbloqueia quando
     // nenhum bloqueio cobre a data

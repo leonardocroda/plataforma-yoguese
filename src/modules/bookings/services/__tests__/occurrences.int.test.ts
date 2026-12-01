@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { bookings, classSessions, classSlots } from "../../../../db/schema";
@@ -97,11 +97,15 @@ describe("occurrences", () => {
     const [fixedStudent, makeupStudent, experimentalStudent] =
       await createStudents(pg.db, 3);
 
-    const enrollment = await createEnrollment(pg.db, {
-      studentId: fixedStudent,
-      classSlotId: slotId,
-      startDate: date,
-    });
+    const enrollment = await createEnrollment(
+      pg.db,
+      {
+        studentId: fixedStudent,
+        classSlotId: slotId,
+        startDate: date,
+      },
+      NOW,
+    );
     expect(enrollment.ok).toBe(true);
 
     const makeup = await createBooking(
@@ -136,7 +140,12 @@ describe("occurrences", () => {
     const [session] = await pg.db
       .select()
       .from(classSessions)
-      .where(eq(classSessions.classSlotId, slotId));
+      .where(
+        and(
+          eq(classSessions.classSlotId, slotId),
+          eq(classSessions.sessionDate, date),
+        ),
+      );
     const approved = await createExperimental(pg.db, {
       classSessionId: session.id,
       name: "Visitante Aprovada",
@@ -319,16 +328,24 @@ describe("occurrences", () => {
     const [fixedStudent, notifiedStudent, makeupStudent] =
       await createStudents(pg.db, 3);
 
-    const fixedEnrollment = await createEnrollment(pg.db, {
-      studentId: fixedStudent,
-      classSlotId: slotId,
-      startDate: date,
-    });
-    const notifiedEnrollment = await createEnrollment(pg.db, {
-      studentId: notifiedStudent,
-      classSlotId: slotId,
-      startDate: date,
-    });
+    const fixedEnrollment = await createEnrollment(
+      pg.db,
+      {
+        studentId: fixedStudent,
+        classSlotId: slotId,
+        startDate: date,
+      },
+      NOW,
+    );
+    const notifiedEnrollment = await createEnrollment(
+      pg.db,
+      {
+        studentId: notifiedStudent,
+        classSlotId: slotId,
+        startDate: date,
+      },
+      NOW,
+    );
     expect(fixedEnrollment.ok).toBe(true);
     expect(notifiedEnrollment.ok).toBe(true);
 
@@ -348,7 +365,12 @@ describe("occurrences", () => {
     const [session] = await pg.db
       .select()
       .from(classSessions)
-      .where(eq(classSessions.classSlotId, slotId));
+      .where(
+        and(
+          eq(classSessions.classSlotId, slotId),
+          eq(classSessions.sessionDate, date),
+        ),
+      );
     await pg.db.insert(bookings).values({
       studentId: notifiedStudent,
       classSessionId: session.id,
