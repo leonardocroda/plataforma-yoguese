@@ -418,6 +418,23 @@ exige sessão de ADMIN. Rationale: sem a retirada, um erro de operação deixava
 aluno fora da aula e criava um crédito indevido. Trade-off: o histórico do
 aviso errado desaparece, em vez de ficar registrado como cancelado.
 
+### AD-049 - ACTIVE - Admin mobile-first, operação por contexto e marca mais contida (2026-12-01)
+
+User decision após auditar as telas e aprovar a direção com "Bora seguir": o
+admin completo será reestruturado mobile-first, com listas antes dos cadastros,
+criação/edição sob demanda e prioridade para pendências operacionais. Desktop
+usa sidebar agrupada em Agenda, Pessoas e Estúdio; mobile e tablet estreito usam
+bottom bar com Agenda, Alunas, Experimentais e Mais. A entrada da Agenda passa
+a ser Dia/Hoje; no mobile Semana vira navegação por dias e Mês vira resumo que
+abre um dia, enquanto o desktop conserva as grades completas. Esta decisão
+substitui o default semanal da AD-044 e o desktop-first do admin registrado na
+AD-041 e na feature `redesign-marca`. O guia de marca continua vinculante para
+cores, Outfit, patinhos, pílulas e voz, mas suas bordas pesadas e a composição
+rígida dos painéis admin podem ser suavizadas. Rotas, deep links, autenticação,
+server actions e regras de negócio permanecem. Referências a Linear, Attio,
+Stripe, Shopify e Material 3 são comportamentais e não vinculantes. Correções
+de consistência entram somente nas telas tocadas, sem alterar domínio ou banco.
+
 ## Handoff
 
 Snapshot - updated when work pauses.
