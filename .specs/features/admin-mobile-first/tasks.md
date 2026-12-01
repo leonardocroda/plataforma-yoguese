@@ -910,11 +910,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Pending appears before upcoming; each row shows name, phone, occurrence, status and payment
-- [ ] History is searchable and never mixes into the action groups
-- [ ] Duplicate attempts show a read-only badge and no approve/refuse buttons
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/experimental-list.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including section order and duplicate lock
+- [x] Pending appears before upcoming; each row shows name, phone, occurrence, status and payment
+- [x] History is searchable and never mixes into the action groups
+- [x] Duplicate attempts show a read-only badge and no approve/refuse buttons
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/experimental-list.test.ts --reporter=verbose` (3 tests)
+- [x] Test count: every selected test passes, including section order and duplicate lock (3 tests)
 
 **Tests**: unit
 **Gate**: quick
