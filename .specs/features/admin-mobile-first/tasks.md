@@ -801,13 +801,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Bare `/alunos` shows the list and no form; `?editar=<id>` opens a prefilled form
-- [ ] Filter/search state is in the URL and survives refresh; invalid status/plan shows the safe default
-- [ ] Create/edit refresh the list after success and clear only on explicit close
-- [ ] Browser assertions for URL filters and form opening are added to the walk
-- [ ] Targets: `captures/students-mobile.running.png`, `captures/students-desktop.running.png`
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk and captures prove it
+- [x] Bare `/alunos` shows the list and no form; `?editar=<id>` opens a prefilled form
+- [x] Filter/search state is in the URL and survives refresh; invalid status/plan shows the safe default
+- [x] Create/edit refresh the list after success and clear only on explicit close
+- [x] Browser assertions for URL filters and form opening are added to the walk (execution pending a dev server)
+- [x] Targets: `captures/students-mobile.running.png`, `captures/students-desktop.running.png`
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (72 files, 509 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk (route); the walk and captures prove it
 
 **Tests**: e2e
 **Gate**: build

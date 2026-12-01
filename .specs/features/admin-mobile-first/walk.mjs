@@ -25,6 +25,7 @@ const studentWalk = {
   name: `Aluna Walk ${Date.now()}`,
   editedName: "",
   id: "",
+  planId: "",
 };
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
@@ -324,6 +325,11 @@ try {
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  check(
+    "lista de alunas abre sem formularios montados",
+    (await page.locator('[data-student-list="true"]').isVisible()) &&
+      (await page.locator('form[aria-label="Cadastrar nova aluna"], form[aria-label="Editar cadastro da aluna"]').count()) === 0,
+  );
   await page.getByRole("link", { name: "Nova aluna", exact: true }).click();
   const createForm = page.locator('form[aria-label="Cadastrar nova aluna"]');
   await createForm.waitFor();
@@ -339,6 +345,7 @@ try {
   const createPlan = createForm.getByLabel(/Plano \(obrigatório/);
   if ((await createPlan.locator("option").count()) > 1) {
     await createPlan.selectOption({ index: 1 });
+    studentWalk.planId = await createPlan.inputValue();
   }
   await createForm.getByRole("button", { name: "Cadastrar aluna", exact: true }).click();
   await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
@@ -383,6 +390,88 @@ try {
   } else {
     check("status permitido atualiza a acao e a lista", false, "aluna criada sem plano ativo para o gesto");
   }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await page.screenshot({ path: `${OUT}/students-mobile.running.png`, fullPage: false });
+  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(studentWalk.editedName);
+  await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
+  await page.waitForURL(/search=/);
+  check(
+    "busca por nome fica na URL e limita o resultado",
+    new URL(page.url()).searchParams.get("search") === studentWalk.editedName &&
+      (await page.locator("main li").count()) === 1 &&
+      (await page.locator("main li").first().innerText()).includes(studentWalk.editedName),
+    page.url(),
+  );
+  await page.reload({ waitUntil: "load" });
+  check(
+    "busca sobrevive ao refresh",
+    (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === studentWalk.editedName &&
+      (await page.locator("main li").count()) === 1,
+  );
+
+  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill("(11) 98765-4321");
+  await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
+  await page.waitForURL(/search=/);
+  check(
+    "busca por telefone normalizado encontra a mesma aluna",
+    (await page.locator("main li").count()) === 1 &&
+      (await page.locator("main li").first().innerText()).includes(studentWalk.editedName),
+  );
+
+  await page.goto(`${BASE}/alunos?status=ATIVO&plano=${studentWalk.planId}`, { waitUntil: "load" });
+  check(
+    "status e plano ficam explícitos na URL e nos controles",
+    (await page.locator("#student-status").inputValue()) === "ATIVO" &&
+      (await page.locator("#student-plan").inputValue()) === studentWalk.planId &&
+      await page.getByText(studentWalk.editedName, { exact: true }).first().isVisible(),
+  );
+  await page.goto(`${BASE}/alunos?status=INATIVO&plano=${studentWalk.planId}`, { waitUntil: "load" });
+  check(
+    "status e plano combinam com AND",
+    await page.getByRole("heading", { name: "Nenhuma aluna encontrada", exact: true }).isVisible() &&
+      (await page.getByText(studentWalk.editedName, { exact: true }).count()) === 0,
+  );
+
+  await page.goto(`${BASE}/alunos?status=REMOVIDA&plano=missing`, { waitUntil: "load" });
+  check(
+    "filtros inválidos voltam ao default seguro",
+    (await page.locator("#student-status").inputValue()) === "" &&
+      (await page.locator("#student-plan").inputValue()) === "" &&
+      await page.getByText(studentWalk.editedName, { exact: true }).first().isVisible(),
+  );
+  await page.goto(`${BASE}/alunos?busca=${encodeURIComponent(studentWalk.editedName)}`, { waitUntil: "load" });
+  check(
+    "deep link legado busca continua resolvendo",
+    (await page.locator("main li").count()) === 1 &&
+      (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === studentWalk.editedName,
+  );
+
+  await page.goto(`${BASE}/alunos?editar=${studentWalk.id}`, { waitUntil: "load" });
+  check(
+    "edicao mobile usa a pagina inteira sem duplicar a lista",
+    await page.locator('[data-workflow-panel="true"]').isVisible() &&
+      !(await page.locator('[data-student-list="true"]').isVisible()),
+  );
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/alunos?search=${encodeURIComponent(studentWalk.editedName)}&editar=${studentWalk.id}`, { waitUntil: "load" });
+  const studentOverviewBox = await page.locator('[data-student-list="true"]').boundingBox();
+  const studentPanelBox = await page.locator('[data-workflow-panel="true"]').boundingBox();
+  check(
+    "edicao desktop fica ao lado da lista",
+    Boolean(studentOverviewBox && studentPanelBox && studentOverviewBox.x + studentOverviewBox.width <= studentPanelBox.x + 1),
+  );
+  await page.screenshot({ path: `${OUT}/students-desktop.running.png`, fullPage: false });
+  await page.getByRole("link", { name: "Fechar Editar aluna e voltar", exact: true }).click();
+  const closedStudentUrl = new URL(page.url());
+  check(
+    "fechar edicao preserva somente os filtros",
+    closedStudentUrl.searchParams.get("search") === studentWalk.editedName &&
+      !closedStudentUrl.searchParams.has("editar") &&
+      !closedStudentUrl.searchParams.has("nova"),
+  );
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {

@@ -30,10 +30,11 @@ const defaultProps = {
 describe("StudentList", () => {
   it("shows name, status and plan and keeps the list before the form", () => {
     const html = renderToStaticMarkup(
-      createElement(StudentList, {
-        ...defaultProps,
-        children: createElement("form", { "aria-label": "Editar cadastro da aluna" }),
-      }),
+      createElement(
+        StudentList,
+        { ...defaultProps },
+        createElement("form", { "aria-label": "Editar cadastro da aluna" }),
+      ),
     );
 
     expect(html).toContain("Ana Walk");
