@@ -696,11 +696,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Search matches name or phone after trimming and accepts e-mail only as a documented fallback; combined status and plan filters use AND
-- [ ] Invalid status/plan values fall back safely and never throw into the page
-- [ ] Ordering is pending/experimental/inactive after active and alphabetical inside each group
-- [ ] Quick gate passes: `npx vitest run src/modules/students/domain/__tests__/list.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including combined filters and ordering
+- [x] Search matches name or phone after trimming and accepts e-mail only as a documented fallback; combined status and plan filters use AND
+- [x] Invalid status/plan values fall back safely and never throw into the page
+- [x] Ordering is pending/experimental/inactive after active and alphabetical inside each group
+- [x] Quick gate passes: `npx vitest run src/modules/students/domain/__tests__/list.test.ts --reporter=verbose` (3 tests)
+- [x] Test count: every selected test passes, including combined filters and ordering (3 tests)
 
 **Tests**: unit
 **Gate**: quick
@@ -1623,6 +1623,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Dispatched:** batch worker D2 (Phase 4: T21-T24) at HEAD 09bb1b6 - dispatched 2026-12-01 - returned 2026-12-01; commits T21 1a27f2f, T22 ae5bc88, T23 9f1c5a3, T24 525ef27. Build/lint gates green for T21/T22 with 498 tests each; quick gates T23 7/7 and T24 8/8 plus brand-copy 7/7. Walk assertions and capture targets added, but no walk ran because no server was listening on 3005; no blockers.
 **Dispatched:** batch worker E (Phase 5: T25-T31) at HEAD b06c9a7 - dispatched 2026-12-01 - failed before T25 with HTTP 429 Too Many Requests; no code changes or commits. Execution paused for an explicit retry decision.
 **Dispatched:** batch worker E2 (Phase 5: T25-T31) at HEAD 3218000 - dispatched 2026-12-01 - failed before T25 with Service temporarily overloaded; no code changes or commits. Two consecutive infrastructure failures; execution paused without an inline fallback.
+**Dispatched:** batch worker E3 (Phase 5: T25-T31) at HEAD 0a60beb - dispatched 2026-12-01 - pending; resumed by the user with "bora".
 **Blocked:** the Build gate is red at HEAD 8df5fe6 before any batch B change. `npm run build` and `npm run lint` fail on `src/modules/ui/__tests__/admin-primitives.test.ts:54,73` (`react/no-children-prop`, from T6 commit a120f08); `npx tsc --noEmit` reports 13 errors, 7 of them in `src/modules/ui/__tests__/kit.test.ts` (from T2 commit 0073d4c). `npm test` is green (65 files, 474 tests). T7-T12 stay open until the test-only fixes land at HEAD.
 
 ---
