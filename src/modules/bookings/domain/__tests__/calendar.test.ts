@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { weekdayOf } from "../../../classes/domain/occurrences";
 import {
   MONTH_WEEKDAY_LABELS,
+  buildGradeHref,
+  buildGradeOccurrenceHref,
   monthBoundsOf,
   monthGridDates,
   resolveCalendarWindow,
+  resolveGradeParams,
   weekEndOf,
   weekStartOf,
 } from "../calendar";
@@ -135,5 +138,53 @@ describe("calendar window", () => {
         today: "2026-11-14",
       }),
     ).toEqual({ ok: false });
+  });
+});
+
+describe("grade URLs", () => {
+  it("defaults bare grade params to Dia today", () => {
+    expect(resolveGradeParams({ today: "2026-12-01" })).toEqual({
+      view: "dia",
+      date: "2026-12-01",
+      from: "2026-12-01",
+      to: "2026-12-01",
+    });
+  });
+
+  it("keeps valid views and dates and falls back safely on malformed input", () => {
+    expect(
+      resolveGradeParams({
+        view: "mes",
+        data: "2027-02-10",
+        today: "2026-12-01",
+      }),
+    ).toMatchObject({ view: "mes", date: "2027-02-10" });
+    expect(
+      resolveGradeParams({
+        view: "trimestre",
+        data: "2026-02-30",
+        today: "2026-12-01",
+      }),
+    ).toEqual({
+      view: "dia",
+      date: "2026-12-01",
+      from: "2026-12-01",
+      to: "2026-12-01",
+    });
+  });
+
+  it("builds calendar links without the selected occurrence", () => {
+    expect(buildGradeHref({ view: "semana", date: "2026-12-07" })).toBe(
+      "/grade?view=semana&data=2026-12-07",
+    );
+    expect(
+      buildGradeOccurrenceHref({
+        view: "dia",
+        date: "2026-12-01",
+        occurrence: "slot-1|2026-12-01",
+      }),
+    ).toBe(
+      "/grade?view=dia&data=2026-12-01&ocorrencia=slot-1%7C2026-12-01",
+    );
   });
 });

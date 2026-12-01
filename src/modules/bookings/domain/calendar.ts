@@ -8,16 +8,15 @@ export type CalendarWindowInput = {
   today: string;
 };
 
+export type CalendarWindowValue = {
+  view: CalendarView;
+  date: string;
+  from: string;
+  to: string;
+};
+
 export type CalendarWindow =
-  | {
-      ok: true;
-      value: {
-        view: CalendarView;
-        date: string;
-        from: string;
-        to: string;
-      };
-    }
+  | { ok: true; value: CalendarWindowValue }
   | { ok: false };
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -147,4 +146,48 @@ export function resolveCalendarWindow(input: CalendarWindowInput): CalendarWindo
       to,
     },
   };
+}
+
+/** URL da Agenda: sem parametros validos, a operacao abre Dia/Hoje. A data de
+ * hoje chega do chamador para o fuso do estudio continuar em uma unica fonte. */
+export function resolveGradeParams(input: {
+  view?: string;
+  data?: string;
+  today: string;
+}): CalendarWindowValue {
+  const requested = resolveCalendarWindow({
+    view: input.view,
+    date: input.data,
+    today: input.today,
+  });
+  if (requested.ok) return requested.value;
+
+  const fallback = resolveCalendarWindow({
+    view: "dia",
+    date: input.today,
+    today: input.today,
+  });
+  if (!fallback.ok) throw new RangeError("Data de hoje invalida");
+  return fallback.value;
+}
+
+/** Navegacao de periodo/vista nunca herda uma ocorrencia de outra janela. */
+export function buildGradeHref(input: {
+  view: CalendarView;
+  date: string;
+}): string {
+  const params = new URLSearchParams({
+    view: input.view,
+    data: input.date,
+  });
+  return `/grade?${params.toString()}`;
+}
+
+/** Selecionar uma ocorrencia e uma acao explicita; so este link carrega a chave. */
+export function buildGradeOccurrenceHref(input: {
+  view: CalendarView;
+  date: string;
+  occurrence: string;
+}): string {
+  return `${buildGradeHref(input)}&ocorrencia=${encodeURIComponent(input.occurrence)}`;
 }

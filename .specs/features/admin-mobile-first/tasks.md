@@ -435,11 +435,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Bare params resolve to `view=dia` and `date=today` in studio time; explicit valid week/month/day dates stay intact
-- [ ] Malformed view and date resolve to the documented default without throwing
-- [ ] `buildGradeHref` preserves view/date but drops `ocorrencia` on view, period or date changes
-- [ ] Quick gate passes: `npx vitest run src/modules/bookings/domain/__tests__/calendar.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the default and the selected-occurrence removal
+- [x] Bare params resolve to `view=dia` and `date=today` in studio time; explicit valid week/month/day dates stay intact
+- [x] Malformed view and date resolve to the documented default without throwing
+- [x] `buildGradeHref` preserves view/date but drops `ocorrencia` on view, period or date changes
+- [x] Quick gate passes: `npx vitest run src/modules/bookings/domain/__tests__/calendar.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the default and the selected-occurrence removal (11 tests)
 
 **Tests**: unit
 **Gate**: quick
