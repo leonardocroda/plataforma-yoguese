@@ -1,37 +1,36 @@
+import { addDays, todayInStudio } from "../../../modules/classes/domain/occurrences";
 import {
-  addDays,
-  STUDIO_TIMEZONE,
-  todayInStudio,
-} from "../../../modules/classes/domain/occurrences";
-import { resolveCalendarWindow } from "../../../modules/bookings/domain/calendar";
+  buildGradeHref,
+  buildGradeOccurrenceHref,
+  resolveGradeParams,
+} from "../../../modules/bookings/domain/calendar";
+import {
+  formatGradeDate,
+  formatGradeTime,
+  formatOccurrenceTitle,
+} from "../../../modules/bookings/domain/presentation";
 import { listOccurrences } from "../../../modules/bookings/services/occurrences";
 import { listActiveStudents } from "../../../modules/students/services/students";
 import { listStudentCredits } from "../../../modules/credits/services/credits";
 import { hoursUntilOccurrence } from "../../../modules/credits/domain/credit-rules";
-import { students } from "../../../db/schema";
+import { StatePanel } from "../../../modules/ui/components/admin-primitives";
+import { ResponsiveWorkflow } from "../../../modules/ui/components/responsive-workflow";
 import {
-  GradeBoard,
+  AgendaOverview,
   type CreditOption,
   type GradeDay,
   type StudentOption,
-} from "./booking-forms";
+} from "./agenda-overview";
+import { AttendanceActions } from "./attendance-actions";
+import { BookingForm } from "./booking-form";
 import { CalendarNav } from "./calendar-nav";
-import { DayView, MonthView } from "./calendar-views";
+import { FixedEnrollmentForm } from "./fixed-enrollment-form";
+import { OccurrenceActions } from "./occurrence-actions";
+import { OccurrenceDetail } from "./occurrence-detail";
 
 export const dynamic = "force-dynamic";
 
-function formatTime(time: string): string {
-  return time.slice(0, 5);
-}
-
-function formatDate(value: Date): string {
-  return value.toLocaleDateString("pt-BR", { timeZone: STUDIO_TIMEZONE });
-}
-
-/**
- * Calendario do admin (CAL-01..04): a URL escolhe a vista e a data, o leitor
- * em lote devolve as ocorrencias da janela e a selecao tambem vive na URL.
- */
+/** A URL escolhe a janela e a aula; nenhuma ocorrencia e selecionada por fallback. */
 export default async function AdminGradePage({
   searchParams,
 }: {
@@ -39,158 +38,226 @@ export default async function AdminGradePage({
     view?: string;
     data?: string;
     ocorrencia?: string;
+    acao?: string;
   }>;
 }) {
-  // O client so e necessario em tempo de execucao: o build roda sem
-  // DATABASE_URL configurada.
+  // O build nao precisa de DATABASE_URL; a conexao so entra no render dinamico.
   const { db } = await import("../../../db");
-
   const params = await searchParams;
   const today = todayInStudio();
-  const requested = resolveCalendarWindow({
+  const calendar = resolveGradeParams({
     view: params.view,
-    date: params.data,
+    data: params.data,
     today,
   });
-  const fallback = resolveCalendarWindow({
-    view: "semana",
-    date: today,
-    today,
-  });
-  if (!fallback.ok) throw new Error("janela semanal invalida");
-  const calendar = requested.ok ? requested.value : fallback.value;
+  const retryQuery = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) retryQuery.set(key, value);
+  }
+  const retrySuffix = retryQuery.toString();
+  const currentHref = `/grade${retrySuffix ? `?${retrySuffix}` : ""}`;
 
   const listed = await listOccurrences(db, {
     from: calendar.from,
     to: calendar.to,
-  });
-  const occurrences = listed.ok ? listed.value : [];
+  }).catch(() => null);
 
-  const [activeStudents, allStudents] = await Promise.all([
-    listActiveStudents(db),
-    db.select().from(students),
-  ]);
-
-  // Creditos por aluno: alimentam a reposicao manual da grade e o resultado
-  // das acoes de credito da ocorrencia.
-  const creditLists = await Promise.all(
-    allStudents.map((student) => listStudentCredits(db, student.id)),
-  );
-  const creditsByStudentOptions: Record<string, CreditOption[]> = {};
-  for (const [index, student] of allStudents.entries()) {
-    creditsByStudentOptions[student.id] = (creditLists[index] ?? [])
-      .filter((credit) => credit.status === "DISPONIVEL")
-      .map((credit) => ({
-        id: credit.id,
-        label: `Vence em ${formatDate(credit.expiresAt)}`,
-      }));
+  if (!listed || !listed.ok) {
+    return (
+      <main>
+        <CalendarNav view={calendar.view} date={calendar.date} today={today} />
+        <StatePanel
+          kind="error"
+          title="Não foi possível carregar a agenda"
+          body="As aulas não foram carregadas. Tente novamente sem perder a data escolhida."
+          retryHref={currentHref}
+        />
+      </main>
+    );
   }
 
+  const occurrences = listed.value;
   const occurrencesByDate = new Map<string, typeof occurrences>();
   for (const occurrence of occurrences) {
-    const list = occurrencesByDate.get(occurrence.date) ?? [];
-    list.push(occurrence);
-    occurrencesByDate.set(occurrence.date, list);
+    const day = occurrencesByDate.get(occurrence.date) ?? [];
+    day.push(occurrence);
+    occurrencesByDate.set(occurrence.date, day);
   }
 
   const days: GradeDay[] = [];
-  // O instante do render decide se a aula ja comecou: o aviso so pode ser
-  // retirado antes do inicio (AD-048).
   const now = new Date();
   let currentDate = calendar.from;
   while (currentDate <= calendar.to) {
     days.push({
       date: currentDate,
-      occurrences: (occurrencesByDate.get(currentDate) ?? []).map(
-        (occurrence) => ({
-          key: `${occurrence.classSlotId}|${occurrence.date}`,
-          classSlotId: occurrence.classSlotId,
-          classSessionId: occurrence.sessionId,
-          date: occurrence.date,
-          startTime: formatTime(occurrence.startTime),
-          endTime: formatTime(occurrence.endTime),
-          classTypeName: occurrence.classTypeName,
-          capacity: occurrence.capacity,
-          sessionStatus: occurrence.sessionStatus,
-          classBlocked: occurrence.classBlocked,
-          fixedCount: occurrence.composition.fixedCount,
-          makeupCount: occurrence.composition.makeupCount,
-          experimentalCount: occurrence.composition.experimentalCount,
-          availableSpots: occurrence.composition.availableSpots,
-          fixedStudents: occurrence.fixedStudents,
-          participants: occurrence.participants,
-          notices: occurrence.notices.map((notice) => {
-            const credit = occurrence.credits.find(
-              (item) =>
-                item.studentId === notice.studentId &&
-                item.source === "CANCELAMENTO_AULA_FIXA",
-            );
-            return {
-              id: notice.id,
-              name: notice.name,
-              status: notice.status,
-              creditExpiresAt: credit ? formatDate(credit.expiresAt) : null,
-            };
-          }),
-          studioCancelled: occurrence.studioCancelled,
-          studioCredits: occurrence.studioCredits,
-          started:
-            hoursUntilOccurrence(
-              occurrence.date,
-              occurrence.startTime,
-              now,
-            ) <= 0,
+      occurrences: (occurrencesByDate.get(currentDate) ?? []).map((occurrence) => ({
+        key: `${occurrence.classSlotId}|${occurrence.date}`,
+        classSlotId: occurrence.classSlotId,
+        classSessionId: occurrence.sessionId,
+        date: occurrence.date,
+        startTime: formatGradeTime(occurrence.startTime),
+        endTime: formatGradeTime(occurrence.endTime),
+        classTypeName: occurrence.classTypeName,
+        capacity: occurrence.capacity,
+        sessionStatus: occurrence.sessionStatus,
+        classBlocked: occurrence.classBlocked,
+        fixedCount: occurrence.composition.fixedCount,
+        makeupCount: occurrence.composition.makeupCount,
+        experimentalCount: occurrence.composition.experimentalCount,
+        availableSpots: occurrence.composition.availableSpots,
+        fixedStudents: occurrence.fixedStudents,
+        participants: occurrence.participants,
+        notices: occurrence.notices.map((notice) => {
+          const credit = occurrence.credits.find(
+            (item) =>
+              item.studentId === notice.studentId &&
+              item.source === "CANCELAMENTO_AULA_FIXA",
+          );
+          return {
+            id: notice.id,
+            name: notice.name,
+            status: notice.status,
+            creditExpiresAt: credit ? formatGradeDate(credit.expiresAt) : null,
+          };
         }),
-      ),
+        studioCancelled: occurrence.studioCancelled,
+        studioCredits: occurrence.studioCredits,
+        started:
+          hoursUntilOccurrence(occurrence.date, occurrence.startTime, now) <= 0,
+      })),
     });
     currentDate = addDays(currentDate, 1);
   }
 
-  const allStudentsOptions: StudentOption[] = activeStudents.map((student) => ({
-    id: student.id,
-    name: student.name,
-  }));
-  const period = `${formatDate(new Date(`${calendar.from}T12:00:00Z`))} a ${formatDate(new Date(`${calendar.to}T12:00:00Z`))}`;
+  const selectedOccurrence = params.ocorrencia
+    ? days.flatMap((day) => day.occurrences).find(
+        (occurrence) => occurrence.key === params.ocorrencia,
+      )
+    : undefined;
+  const invalidSelection = Boolean(params.ocorrencia && !selectedOccurrence);
+  const readOnly = selectedOccurrence ? selectedOccurrence.date < today : false;
+  const requestedAction =
+    params.acao === "reserva" || params.acao === "fixo" ? params.acao : undefined;
+  const action = selectedOccurrence && !readOnly ? requestedAction : undefined;
+
+  let students: StudentOption[] = [];
+  const creditsByStudent: Record<string, CreditOption[]> = {};
+  if (selectedOccurrence && action) {
+    const activeStudents = await listActiveStudents(db);
+    students = activeStudents.map((student) => ({ id: student.id, name: student.name }));
+
+    if (action === "reserva") {
+      const creditLists = await Promise.all(
+        activeStudents.map((student) => listStudentCredits(db, student.id)),
+      );
+      for (const [index, student] of activeStudents.entries()) {
+        creditsByStudent[student.id] = (creditLists[index] ?? [])
+          .filter((credit) => credit.status === "DISPONIVEL")
+          .map((credit) => ({
+            id: credit.id,
+            label: `Vence em ${formatGradeDate(credit.expiresAt)}`,
+          }));
+      }
+    }
+  }
+
+  const overviewHref = buildGradeHref({ view: calendar.view, date: calendar.date });
+  const overview = (
+    <div className="min-w-0 lg:rounded-[var(--r-lg)] lg:border lg:border-[var(--linha)] lg:bg-[var(--pena)] lg:p-4">
+      <AgendaOverview
+        days={days}
+        view={calendar.view}
+        date={calendar.date}
+        selectedKey={params.ocorrencia}
+      />
+    </div>
+  );
+
+  const selectedHref = selectedOccurrence
+    ? buildGradeOccurrenceHref({
+        view: calendar.view,
+        date: calendar.date,
+        occurrence: selectedOccurrence.key,
+      })
+    : overviewHref;
+  const occurrenceTitle = selectedOccurrence
+    ? formatOccurrenceTitle(selectedOccurrence)
+    : "";
+  const actionForm = selectedOccurrence && action === "reserva" ? (
+    <BookingForm
+      students={students}
+      classSlotId={selectedOccurrence.classSlotId}
+      date={selectedOccurrence.date}
+      creditsByStudent={creditsByStudent}
+      quando={occurrenceTitle}
+      availableSpots={selectedOccurrence.availableSpots}
+    />
+  ) : selectedOccurrence && action === "fixo" ? (
+    <FixedEnrollmentForm
+      students={students}
+      classSlotId={selectedOccurrence.classSlotId}
+      date={selectedOccurrence.date}
+      quando={occurrenceTitle}
+    />
+  ) : null;
+  const actions = selectedOccurrence ? actionForm ?? (
+    <>
+      <section aria-label="Atendimento da aula" className="space-y-5">
+        <div className="flex flex-wrap gap-3">
+          <a className="btn btn-prim peq min-h-11" href={`${selectedHref}&acao=reserva`}>
+            Adicionar agendamento
+          </a>
+          <a className="btn btn-sec peq min-h-11" href={`${selectedHref}&acao=fixo`}>
+            Vincular horário fixo
+          </a>
+        </div>
+        <AttendanceActions
+          fixedStudents={selectedOccurrence.fixedStudents}
+          classSessionId={selectedOccurrence.classSessionId}
+          notices={selectedOccurrence.notices}
+          started={selectedOccurrence.started}
+          sessionStatus={selectedOccurrence.sessionStatus}
+          studioCancelled={selectedOccurrence.studioCancelled}
+          studioCredits={selectedOccurrence.studioCredits}
+        />
+      </section>
+      <OccurrenceActions occurrence={selectedOccurrence} />
+    </>
+  ) : null;
 
   return (
     <main>
-      <CalendarNav
-        view={calendar.view}
-        date={calendar.date}
-        today={today}
-        selection={params.ocorrencia}
-      />
-      {calendar.view === "semana" ? (
-        <GradeBoard
-          days={days}
-          students={allStudentsOptions}
-          creditsByStudent={creditsByStudentOptions}
-          period={period}
-          selectedKey={params.ocorrencia}
-          view={calendar.view}
-          date={calendar.date}
-          today={today}
-        />
-      ) : calendar.view === "dia" ? (
-        <DayView
-          days={days}
-          selectedKey={params.ocorrencia}
-          date={calendar.date}
-          period={period}
-          students={allStudentsOptions}
-          creditsByStudent={creditsByStudentOptions}
-          today={today}
-        />
+      <div className={selectedOccurrence ? "hidden lg:block" : undefined}>
+        <CalendarNav view={calendar.view} date={calendar.date} today={today} />
+      </div>
+
+      {invalidSelection ? (
+        <div className="mb-6">
+          <StatePanel
+            kind="empty"
+            title="A aula não foi encontrada"
+            body="Ela não existe neste período. Escolha uma aula da agenda para continuar."
+          />
+        </div>
+      ) : null}
+
+      {selectedOccurrence ? (
+        <ResponsiveWorkflow
+          title={action === "reserva" ? "Adicionar agendamento" : action === "fixo" ? "Vincular horário fixo" : "Detalhe da aula"}
+          closeHref={action ? selectedHref : overviewHref}
+          overview={overview}
+        >
+          <OccurrenceDetail
+            key={selectedOccurrence.key}
+            occurrence={selectedOccurrence}
+            view={calendar.view}
+            date={calendar.date}
+            readOnly={readOnly}
+            actions={actions}
+          />
+        </ResponsiveWorkflow>
       ) : (
-        <MonthView
-          days={days}
-          selectedKey={params.ocorrencia}
-          date={calendar.date}
-          period={period}
-          students={allStudentsOptions}
-          creditsByStudent={creditsByStudentOptions}
-          today={today}
-        />
+        overview
       )}
     </main>
   );

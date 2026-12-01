@@ -10,6 +10,12 @@ const ADMIN = {
   email: "admin@yoguese.com",
   password: "Admin!Yogue2026",
 };
+const studioToday = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date());
 
 mkdirSync(OUT, { recursive: true });
 
@@ -41,6 +47,29 @@ try {
     page.waitForURL(/\/grade/),
     page.getByRole("button", { name: "Entrar" }).click(),
   ]);
+
+  await openGrade(390);
+  check(
+    "grade sem parametros abre Dia na data de hoje",
+    (await page.getByRole("link", { name: "Dia", exact: true }).getAttribute("aria-current")) === "page" &&
+      (await page.getByLabel("Data", { exact: true }).inputValue()) === studioToday,
+  );
+  check(
+    "opcoes de alunas e creditos ficam fora da leitura inicial",
+    (await page.locator('select[name="studentId"], select[name="creditId"]').count()) === 0,
+  );
+  await page.screenshot({ path: `${OUT}/agenda-mobile.running.png`, fullPage: false });
+
+  await page.goto(`${BASE}/grade?view=dia&data=${studioToday}&ocorrencia=missing`, { waitUntil: "load" });
+  check(
+    "ocorrencia invalida mostra estado explicito",
+    await page.getByText("A aula não foi encontrada", { exact: true }).isVisible(),
+  );
+  check(
+    "ocorrencia invalida nao escolhe outra aula",
+    (await page.locator("#occurrence-title").count()) === 0 &&
+      (await page.locator('[data-workflow-panel="true"]').count()) === 0,
+  );
 
   for (const width of [390, 768, 1280]) {
     await openGrade(width);
@@ -175,13 +204,38 @@ try {
   const firstOccurrence = page.locator('a[href*="ocorrencia="]').first();
   if ((await firstOccurrence.count()) > 0) {
     await firstOccurrence.click();
+    await page.locator("#occurrence-title").waitFor();
     check(
       "selecionar aula nao reserva automaticamente",
-      (await page.locator('form[aria-label="Adicionar agendamento"]').count()) === 0,
+      (await page.locator('form[aria-label="Adicionar agendamento"]').count()) === 0 &&
+        (await page.locator('#grade-aluno, #grade-credito, #fixed-student').count()) === 0,
     );
+    check(
+      "controles de periodo e vista nao conservam a selecao",
+      await page.locator('nav[aria-label="Navegação do calendário"] a').evaluateAll(
+        (links) => links.every((link) => !link.getAttribute("href")?.includes("ocorrencia=")),
+      ),
+    );
+    await page.screenshot({ path: `${OUT}/occurrence-mobile.running.png`, fullPage: false });
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const overviewBox = await page.locator('section[aria-label="Aulas do dia"]').boundingBox();
+    const detailBox = await page.locator('[data-workflow-panel="true"]').boundingBox();
+    check(
+      "detalhe desktop fica adjacente a agenda",
+      Boolean(overviewBox && detailBox && overviewBox.x + overviewBox.width <= detailBox.x + 1),
+    );
+    await page.screenshot({ path: `${OUT}/agenda-desktop.running.png`, fullPage: false });
+    await page.setViewportSize({ width: 390, height: 844 });
+
     await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
     await page.locator('form[aria-label="Adicionar agendamento"]').waitFor();
     check("acao abre a reserva com a aula na URL", new URL(page.url()).searchParams.has("ocorrencia"));
+    check(
+      "abrir reserva carrega alunas e creditos sob demanda",
+      (await page.locator('select[name="studentId"]').count()) > 0 &&
+        (await page.locator('select[name="creditId"]').count()) > 0,
+    );
     const fixedUrl = new URL(page.url());
     fixedUrl.searchParams.set("acao", "fixo");
     await page.goto(fixedUrl.toString(), { waitUntil: "load" });

@@ -630,14 +630,14 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] `/grade` opens Dia today; all legacy query values still work; an invalid `ocorrencia` shows `A aula não foi encontrada` and no fallback detail
-- [ ] Changing period/view/date removes the selected occurrence from the URL
-- [ ] Occurrence failure renders T6 error with retry, never an empty day
-- [ ] Student and credit queries are skipped until the selected action requires them
-- [ ] Browser assertions for route defaults, invalid selection and deferred loading are added to the walk
-- [ ] Targets: `captures/agenda-mobile.running.png`, `captures/agenda-desktop.running.png`
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk and captures prove it
+- [x] `/grade` opens Dia today; all legacy query values still work; an invalid `ocorrencia` shows `A aula não foi encontrada` and no fallback detail
+- [x] Changing period/view/date removes the selected occurrence from the URL
+- [x] Occurrence failure renders T6 error with retry, never an empty day
+- [x] Student and credit queries are skipped until the selected action requires them
+- [x] Browser assertions for route defaults, invalid selection and deferred loading are added to the walk
+- [x] Targets: `captures/agenda-mobile.running.png`, `captures/agenda-desktop.running.png`
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: e2e walk (route); the walk and captures prove it
 
 **Tests**: e2e
 **Gate**: build
