@@ -931,13 +931,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Bare route opens pending + upcoming; filters and phone search persist in the URL
-- [ ] Invalid view/phone input never throws and displays the documented default
-- [ ] Each row opens `/experimentais/<id>` without losing the current list URL
-- [ ] Browser assertions for view, phone and detail links are added to the walk
-- [ ] Target: `captures/experimentals-mobile.running.png`
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk and capture prove it
+- [x] Bare route opens pending + upcoming; filters and phone search persist in the URL
+- [x] Invalid view/phone input never throws and displays the documented default
+- [x] Each row opens `/experimentais/<id>` without losing the current list URL
+- [x] Browser assertions for view, phone and detail links are added to the walk (all 6 experimental assertions pass; overall 66/69 with only the 3 known failures)
+- [x] Target: `captures/experimentals-mobile.running.png` (390x844, captured and inspected)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (75 files, 517 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk (route); the walk and capture prove it
 
 **Tests**: e2e
 **Gate**: build

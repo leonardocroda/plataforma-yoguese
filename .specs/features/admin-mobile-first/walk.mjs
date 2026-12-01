@@ -324,6 +324,61 @@ try {
     }
   }
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
+  check(
+    "experimentais abre pendencias antes das proximas",
+    await page.locator('[data-experimental-list="true"]').isVisible() &&
+      await page.locator('[data-section="pending"]').evaluate(
+        (element) => Boolean(element.compareDocumentPosition(document.querySelector('[data-section="upcoming"]')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ),
+  );
+  await page.screenshot({ path: `${OUT}/experimentals-mobile.running.png`, fullPage: false });
+
+  await page.getByRole("link", { name: "Histórico", exact: true }).click();
+  await page.waitForURL(/visao=historico/);
+  check(
+    "historico fica na URL fora dos grupos operacionais",
+    await page.locator('[data-section="history"]').isVisible() &&
+      (await page.locator('[data-section="pending"], [data-section="upcoming"]').count()) === 0,
+  );
+
+  const experimentalPhone = "(11) 97777-0001";
+  await page.getByLabel("Buscar por telefone", { exact: true }).fill(experimentalPhone);
+  await page.getByLabel("Buscar por telefone", { exact: true }).press("Enter");
+  await page.waitForURL(/telefone=/);
+  check(
+    "busca de experimental por telefone ignora o recorte da visao",
+    new URL(page.url()).searchParams.get("visao") === "historico" &&
+      await page.getByRole("heading", { name: "Tentativas do telefone", exact: true }).isVisible() &&
+      (await page.locator('[data-section="phone"] [data-experimental-id]').count()) > 0,
+  );
+  const phoneListUrl = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+  const experimentalDetailLink = page.locator('[data-section="phone"] a').filter({ hasText: "Ver detalhe" }).first();
+  const experimentalDetailHref = new URL(await experimentalDetailLink.getAttribute("href") ?? "", BASE);
+  check(
+    "detalhe da experimental conserva a URL completa da lista",
+    experimentalDetailHref.searchParams.get("from") === phoneListUrl,
+    experimentalDetailHref.toString(),
+  );
+  await experimentalDetailLink.click();
+  await page.locator("main h1").waitFor();
+  check(
+    "linha da experimental abre o detalhe correspondente",
+    new URL(page.url()).pathname.startsWith("/experimentais/") &&
+      new URL(page.url()).searchParams.get("from") === phoneListUrl,
+  );
+  await page.goBack({ waitUntil: "load" });
+
+  await page.goto(`${BASE}/experimentais?visao=invalida&telefone=abc`, { waitUntil: "load" });
+  check(
+    "filtros invalidos de experimentais voltam ao quadro seguro",
+    (await page.getByLabel("Buscar por telefone", { exact: true }).inputValue()) === "" &&
+      (await page.getByRole("link", { name: "Agora", exact: true }).getAttribute("aria-current")) === "page" &&
+      await page.locator('[data-section="pending"]').isVisible() &&
+      await page.locator('[data-section="upcoming"]').isVisible(),
+  );
+
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
   check(

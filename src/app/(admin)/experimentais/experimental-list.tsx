@@ -75,9 +75,9 @@ function ExperimentalRow({
         <p className="text-[13.5px] text-[color:var(--cinza)]">
           Pagamento: {PAYMENT_STATUS_LABELS[experimental.paymentStatus]}
         </p>
-        <Link href={href} className="btn btn-txt peq min-h-11">
+        <a href={href} className="btn btn-txt peq min-h-11">
           Ver detalhe
-        </Link>
+        </a>
       </div>
     </li>
   );
