@@ -101,12 +101,12 @@ T2 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] `GrantCreditInput` ganha `expiresAt?: Date`; sem ele, o grant mantém `creditExpiresAt(generatedAt)`
-- [ ] `registerNonAttendance` passa `absenceCreditExpiresAt(session.sessionDate)` ao grant
-- [ ] Teste de integração com aviso 40 dias antes da aula prova que `generatedAt + 30 dias < expiresAt` e que o vencimento é o fim do 30º dia após a aula
-- [ ] Teste de integração insere um crédito de aviso antigo com vencimento próprio e prova que uma leitura/novo aviso não altera esse vencimento
-- [ ] Teste de integração confirma que o crédito continua `DISPONIVEL` e pode ser lido antes da aula
-- [ ] Gate check passa: `npx vitest run`
+- [x] `GrantCreditInput` ganha `expiresAt?: Date`; sem ele, o grant mantém `creditExpiresAt(generatedAt)`
+- [x] `registerNonAttendance` passa `absenceCreditExpiresAt(session.sessionDate)` ao grant
+- [x] Teste de integração com aviso 40 dias antes da aula prova que `generatedAt + 30 dias < expiresAt` e que o vencimento é o fim do 30º dia após a aula
+- [x] Teste de integração insere um crédito de aviso antigo com vencimento próprio e prova que uma leitura/novo aviso não altera esse vencimento
+- [x] Teste de integração confirma que o crédito continua `DISPONIVEL` e pode ser lido antes da aula
+- [x] Gate check passa: `npx vitest run`
 
 **Tests**: integration
 **Gate**: full

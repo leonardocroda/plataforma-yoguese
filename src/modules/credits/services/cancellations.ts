@@ -18,6 +18,7 @@ import {
 } from "../../classes/domain/occurrences";
 import { cancelExperimentalsForOccurrence } from "../../experimentals/services/cancellations";
 import {
+  absenceCreditExpiresAt,
   hoursUntilOccurrence,
   isEligibleForCredit,
 } from "../domain/credit-rules";
@@ -200,6 +201,8 @@ export async function registerNonAttendance(
         reason: `Cancelamento da aula fixa com ${Math.floor(noticeHours)}h de antecedencia`,
         adminLabel: input.adminLabel ?? "admin",
         generatedAt: now,
+        // O prazo de reposicao conta da aula perdida, nao do aviso (AD-047)
+        expiresAt: absenceCreditExpiresAt(session.sessionDate),
       },
       now,
     );

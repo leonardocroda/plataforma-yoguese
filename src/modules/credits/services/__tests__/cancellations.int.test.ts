@@ -17,7 +17,11 @@ import {
   nextOccurrence,
   todayInStudio,
 } from "../../../classes/domain/occurrences";
-import { hoursUntilOccurrence } from "../../domain/credit-rules";
+import {
+  absenceCreditExpiresAt,
+  hoursUntilOccurrence,
+} from "../../domain/credit-rules";
+import { listStudentCredits } from "../credits";
 import { createEnrollment } from "../../../students/services/enrollments";
 import { getOccurrenceComposition } from "../../../bookings/services/composition";
 import { materializeSession } from "../../../bookings/services/sessions";
@@ -214,12 +218,101 @@ describe("non attendance", () => {
     expect(credit.sourceBookingId).toBe(result.value.booking.id);
     expect(credit.sourceSessionId).toBe(sessionId);
     expect(credit.generatedAt.toISOString()).toBe(now.toISOString());
-    expect(credit.expiresAt.getTime() - credit.generatedAt.getTime()).toBe(
-      30 * DAY_MS,
+    // O vencimento ancora na aula perdida, nao no aviso (AD-047)
+    expect(credit.expiresAt.toISOString()).toBe(
+      absenceCreditExpiresAt(date).toISOString(),
     );
 
     const stored = await pg.db.select().from(credits);
     expect(stored).toHaveLength(1);
+  });
+
+  it("anchors the absence credit to the missed class date", async () => {
+    const { sessionId, date, studentId } = await setupOccurrence();
+
+    // Aviso dado 40 dias antes da aula
+    const now = noticeInstant(date, 40 * 24);
+    const result = await registerNonAttendance(
+      pg.db,
+      { studentId, classSessionId: sessionId },
+      now,
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const credit = result.value.credit;
+    expect(credit).not.toBeNull();
+    if (!credit) return;
+
+    // O vencimento e o fim do 30o dia apos a aula, e nao 30 dias apos o aviso
+    expect(credit.expiresAt.toISOString()).toBe(
+      absenceCreditExpiresAt(date).toISOString(),
+    );
+    expect(credit.expiresAt.getTime()).toBeGreaterThan(
+      credit.generatedAt.getTime() + 30 * DAY_MS,
+    );
+  });
+
+  it("keeps the expiry of an existing absence credit", async () => {
+    const { sessionId, date, studentId } = await setupOccurrence();
+
+    // Um credito de aviso gravado antes desta correcao, com o vencimento dele
+    const originalExpiry = new Date("2026-01-31T02:59:59.999Z");
+    const [old] = await pg.db
+      .insert(credits)
+      .values({
+        studentId,
+        source: "CANCELAMENTO_AULA_FIXA",
+        generatedAt: new Date("2026-01-01T12:00:00Z"),
+        expiresAt: originalExpiry,
+        status: "DISPONIVEL",
+        adminLabel: "teste",
+      })
+      .returning();
+
+    const result = await registerNonAttendance(
+      pg.db,
+      { studentId, classSessionId: sessionId },
+      noticeInstant(date, 48),
+    );
+    expect(result.ok).toBe(true);
+
+    // O aviso novo nao recalcula o vencimento do credito antigo (AVC-06)
+    const [storedOld] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, old.id));
+    expect(storedOld.expiresAt.toISOString()).toBe(
+      originalExpiry.toISOString(),
+    );
+  });
+
+  it("keeps the absence credit available before the class", async () => {
+    const { sessionId, date, studentId } = await setupOccurrence();
+
+    const now = noticeInstant(date, 40 * 24);
+    const result = await registerNonAttendance(
+      pg.db,
+      { studentId, classSessionId: sessionId },
+      now,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const credit = result.value.credit;
+    expect(credit).not.toBeNull();
+    if (!credit) return;
+
+    // Uma leitura 24h antes da aula ainda ve o credito DISPONIVEL
+    const listed = await listStudentCredits(
+      pg.db,
+      studentId,
+      noticeInstant(date, 24),
+    );
+    const found = listed.find((item) => item.id === credit.id);
+    expect(found?.status).toBe("DISPONIVEL");
+    expect(found?.expiresAt.toISOString()).toBe(
+      absenceCreditExpiresAt(date).toISOString(),
+    );
   });
 
   it("grants a credit at exactly 24 hours", async () => {

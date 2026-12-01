@@ -68,12 +68,19 @@ export type GrantCreditInput = {
   adminLabel: string;
   adminUserId?: string | null;
   generatedAt?: Date;
+  /**
+   * Vencimento explicito. Sem ele o credito vence 30 dias depois da geracao
+   * (CRD-11, CRD-34); o aviso de falta ancora o vencimento na data da aula
+   * perdida (AD-047).
+   */
+  expiresAt?: Date;
 };
 
 /**
  * Concede um credito DISPONIVEL com vencimento 30 dias depois da geracao
- * (CRD-11, CRD-34) e registra a transacao da concessao (CRD-15). No maximo
- * um credito por origem: a duplicata e recusada (CRD-14).
+ * (CRD-11, CRD-34) e registra a transacao da concessao (CRD-15). O aviso de
+ * falta passa o vencimento ancorado na data da aula perdida (AD-047). No
+ * maximo um credito por origem: a duplicata e recusada (CRD-14).
  */
 export async function grantCredit(
   db: DbClient,
@@ -86,7 +93,7 @@ export async function grantCredit(
   }
 
   const generatedAt = input.generatedAt ?? now;
-  const expiresAt = creditExpiresAt(generatedAt);
+  const expiresAt = input.expiresAt ?? creditExpiresAt(generatedAt);
 
   return db.transaction(async (tx): Promise<CreditResult> => {
     const duplicate = await findCreditByOrigin(tx, input);
