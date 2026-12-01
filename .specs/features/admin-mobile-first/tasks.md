@@ -737,10 +737,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Every booking row exposes `classSlotId` without changing the existing fields or ordering
-- [ ] The integration test proves the id points to the booked slot
-- [ ] Integration gate passes: `npm test`
-- [ ] Test count: every selected integration test passes, including the new slot-id assertion
+- [x] Every booking row exposes `classSlotId` without changing the existing fields or ordering
+- [x] The integration test proves the id points to the booked slot
+- [x] Integration gate passes: `npm test` (71 files, 506 tests)
+- [x] Test count: every selected integration test passes, including the new slot-id assertion (16 tests in the booking suite)
 
 **Tests**: integration
 **Gate**: full

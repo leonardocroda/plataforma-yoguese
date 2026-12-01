@@ -24,7 +24,7 @@ import { createEnrollment } from "../../../students/services/enrollments";
 import { deactivateSlot } from "../../../classes/services/classes";
 import { getComposition } from "../composition";
 import { materializeSession } from "../sessions";
-import { createBooking, BookingInput } from "../bookings";
+import { createBooking, listStudentBookings, BookingInput } from "../bookings";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -92,6 +92,69 @@ describe("bookings", () => {
       .from(bookings)
       .where(and(eq(bookings.status, "ATIVA")));
     expect(Number(total?.total)).toBe(1);
+  });
+
+  it("returns the booked class slot in student history and keeps its order", async () => {
+    const [studentId] = await createStudents(pg.db, 1);
+    const olderClass = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 8,
+      startTime: "18:00:00",
+      endTime: "19:00:00",
+    });
+    const newerClass = await createTestClass(pg.db, {
+      weekday: 4,
+      capacity: 8,
+      startTime: "20:00:00",
+      endTime: "21:00:00",
+    });
+    const olderDate = nextOccurrence({ weekday: 3 }, today);
+    const newerDate = nextOccurrence({ weekday: 4 }, today);
+
+    const olderBooking = await createBooking(pg.db, {
+      studentId,
+      classSlotId: olderClass.slotId,
+      date: olderDate,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, studentId),
+    });
+    const newerBooking = await createBooking(pg.db, {
+      studentId,
+      classSlotId: newerClass.slotId,
+      date: newerDate,
+      type: "EXPERIMENTAL",
+    });
+    expect(olderBooking.ok).toBe(true);
+    expect(newerBooking.ok).toBe(true);
+    if (!olderBooking.ok || !newerBooking.ok) return;
+
+    const history = await listStudentBookings(pg.db, studentId);
+    expect(history.map((row) => row.classSlotId)).toEqual([
+      newerClass.slotId,
+      olderClass.slotId,
+    ]);
+    expect(history.map((row) => row.id)).toEqual([
+      newerBooking.value.id,
+      olderBooking.value.id,
+    ]);
+    expect(history[0]).toMatchObject({
+      bookingType: "EXPERIMENTAL",
+      status: "ATIVA",
+      date: newerDate,
+      startTime: "20:00:00",
+      endTime: "21:00:00",
+    });
+    expect(history[0]?.classTypeName).toContain("Superioga Teste");
+    expect(Object.keys(history[0] ?? {}).sort()).toEqual([
+      "bookingType",
+      "classSlotId",
+      "classTypeName",
+      "date",
+      "endTime",
+      "id",
+      "startTime",
+      "status",
+    ]);
   });
 
   it("rejects when full with a clear message and no partial state", async () => {

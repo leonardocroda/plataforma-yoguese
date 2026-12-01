@@ -236,6 +236,7 @@ export async function createBooking(
 
 export type StudentBooking = {
   id: string;
+  classSlotId: string;
   bookingType: BookingType;
   status: (typeof bookings.status.enumValues)[number];
   date: string;
@@ -256,6 +257,7 @@ export async function listStudentBookings(
   const rows = await db
     .select({
       id: bookings.id,
+      classSlotId: classSlots.id,
       bookingType: bookings.bookingType,
       status: bookings.status,
       date: classSessions.sessionDate,
