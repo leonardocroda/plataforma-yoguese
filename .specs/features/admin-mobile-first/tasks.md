@@ -476,12 +476,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Day view shows time, modality, status, vacancy ducks and a single selectable action per occurrence
-- [ ] Week at 768px is a readable day selector with counts, not a squeezed seven-column grid; desktop week keeps the seven-column grid
-- [ ] Month shows per-day summaries at 390px and clicking a day opens Dia with that date
-- [ ] `GradeDay`, `GradeOccurrence`, `StudentOption`, `CreditOption`, participant and notice types are exported here with the legacy fields unchanged
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including day list metadata and month day links
+- [x] Day view shows time, modality, status, vacancy ducks and a single selectable action per occurrence
+- [x] Week at 768px is a readable day selector with counts, not a squeezed seven-column grid; desktop week keeps the seven-column grid
+- [x] Month shows per-day summaries at 390px and clicking a day opens Dia with that date
+- [x] `GradeDay`, `GradeOccurrence`, `StudentOption`, `CreditOption`, participant and notice types are exported here with the legacy fields unchanged
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including day list metadata and month day links (4 tests)
 
 **Tests**: unit
 **Gate**: quick

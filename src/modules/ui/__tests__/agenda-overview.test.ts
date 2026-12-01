@@ -1,0 +1,108 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import {
+  AgendaOverview,
+  type GradeOccurrence,
+} from "../../../app/(admin)/grade/agenda-overview";
+
+const occurrence: GradeOccurrence = {
+  key: "slot-1|2026-12-01",
+  classSlotId: "slot-1",
+  classSessionId: "session-1",
+  date: "2026-12-01",
+  startTime: "19:00",
+  endTime: "20:00",
+  classTypeName: "Yoga Clássico",
+  capacity: 8,
+  sessionStatus: "AGENDADA",
+  classBlocked: false,
+  fixedCount: 2,
+  makeupCount: 1,
+  experimentalCount: 0,
+  availableSpots: 5,
+  fixedStudents: [],
+  participants: [],
+  notices: [],
+  studioCancelled: 0,
+  studioCredits: 0,
+  started: false,
+};
+
+const days = [
+  { date: "2026-12-01", occurrences: [occurrence] },
+  { date: "2026-12-02", occurrences: [] },
+];
+
+describe("AgendaOverview", () => {
+  it("lists day occurrences vertically with time, modality, status and ducks", () => {
+    const html = renderToStaticMarkup(
+      createElement(AgendaOverview, {
+        days: [days[0]],
+        view: "dia",
+        date: "2026-12-01",
+      }),
+    );
+
+    expect(html).toContain('aria-label="Aulas do dia"');
+    expect(html).toContain("flex flex-col gap-3");
+    expect(html).toContain("19h");
+    expect(html).toContain("Clássico");
+    expect(html).toContain("Agendada");
+    expect(html).toContain('aria-label="5 vagas livres de 8"');
+    expect(html).toContain(
+      "/grade?view=dia&amp;data=2026-12-01&amp;ocorrencia=slot-1%7C2026-12-01",
+    );
+  });
+
+  it("uses a readable day selector below desktop and seven columns above it", () => {
+    const html = renderToStaticMarkup(
+      createElement(AgendaOverview, {
+        days,
+        view: "semana",
+        date: "2026-12-01",
+      }),
+    );
+
+    expect(html).toContain('aria-label="Escolha um dia da semana"');
+    expect(html).toContain("lg:hidden");
+    expect(html).toContain('aria-label="Grade da semana"');
+    expect(html).toContain("hidden grid-cols-7 gap-2 lg:grid");
+    expect(html).toContain("/grade?view=dia&amp;data=2026-12-02");
+  });
+
+  it("summarizes month days as links to Dia on mobile and a desktop grid", () => {
+    const html = renderToStaticMarkup(
+      createElement(AgendaOverview, {
+        days: [
+          { date: "2026-12-01", occurrences: [occurrence] },
+          { date: "2026-12-02", occurrences: [] },
+          { date: "2026-12-31", occurrences: [] },
+        ],
+        view: "mes",
+        date: "2026-12-01",
+      }),
+    );
+
+    expect(html).toContain('aria-label="Resumo do mês"');
+    expect(html).toContain("01/12 · 1 aula");
+    expect(html).toContain("/grade?view=dia&amp;data=2026-12-01");
+    expect(html).toContain('aria-label="Grade do mês"');
+    expect(html).toContain("hidden lg:block");
+    expect(html).toContain("grid grid-cols-7");
+  });
+
+  it("keeps an empty day distinct from an error", () => {
+    const html = renderToStaticMarkup(
+      createElement(AgendaOverview, {
+        days: [{ date: "2026-12-01", occurrences: [] }],
+        view: "dia",
+        date: "2026-12-01",
+      }),
+    );
+    expect(html).toContain('data-state="empty"');
+    expect(html).toContain("Nenhuma aula neste dia");
+    expect(html).not.toContain("Tentar de novo");
+  });
+});
