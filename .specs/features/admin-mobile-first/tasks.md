@@ -675,11 +675,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The 900-line client file is gone and no `GradeBoard` import remains
-- [ ] No shared type is redeclared; consumers import the types exported by T15
-- [ ] `agenda-overview.test.ts` gains the assertion `agenda structure > has no monolithic booking form module`, which reads the folder and proves the old module is gone
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the no-monolith assertion
+- [x] The 900-line client file is gone and no `GradeBoard` import remains
+- [x] No shared type is redeclared; consumers import the types exported by T15
+- [x] `agenda-overview.test.ts` gains the assertion `agenda structure > has no monolithic booking form module`, which reads the folder and proves the old module is gone
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/agenda-overview.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the no-monolith assertion
 
 **Tests**: unit
 **Gate**: quick

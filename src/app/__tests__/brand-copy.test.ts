@@ -16,7 +16,12 @@ const TOUCHED = [
   "src/app/login/login-form.tsx",
   "src/app/(admin)/layout.tsx",
   "src/app/(admin)/grade/page.tsx",
-  "src/app/(admin)/grade/booking-forms.tsx",
+  "src/app/(admin)/grade/agenda-overview.tsx",
+  "src/app/(admin)/grade/occurrence-detail.tsx",
+  "src/app/(admin)/grade/booking-form.tsx",
+  "src/app/(admin)/grade/fixed-enrollment-form.tsx",
+  "src/app/(admin)/grade/attendance-actions.tsx",
+  "src/app/(admin)/grade/occurrence-actions.tsx",
   "src/app/(admin)/alunos/page.tsx",
   "src/app/(admin)/alunos/[id]/page.tsx",
   "src/app/(admin)/alunos/student-forms.tsx",
@@ -95,11 +100,11 @@ describe("voice", () => {
     for (const [term, where] of [
       [/turma/i, ["src/app/(site)/page.tsx", "src/app/(site)/experimental/page.tsx"]],
       [/vaga/i, ["src/app/(site)/page.tsx", "src/app/(site)/experimental/experimental-form.tsx"]],
-      [/aula fixa/i, ["src/app/(admin)/grade/booking-forms.tsx"]],
-      [/reposição/i, ["src/app/(admin)/grade/booking-forms.tsx", "src/app/(admin)/creditos/page.tsx"]],
+      [/aula fixa/i, ["src/app/(admin)/grade/booking-form.tsx"]],
+      [/reposição/i, ["src/app/(admin)/grade/booking-form.tsx", "src/app/(admin)/creditos/page.tsx"]],
       [/crédito de reposição/i, ["src/app/(admin)/creditos/page.tsx"]],
       [/aula experimental/i, ["src/app/(site)/experimental/experimental-form.tsx", "src/app/(admin)/experimentais/page.tsx"]],
-      [/Avisar que não vou/, ["src/app/(admin)/grade/booking-forms.tsx"]],
+      [/Avisar que não vou/, ["src/app/(admin)/grade/attendance-actions.tsx"]],
     ] as Array<[RegExp, string[]]>) {
       const found = where.some((path) =>
         term.test(files.find((file) => file.path === path)?.copy ?? ""),

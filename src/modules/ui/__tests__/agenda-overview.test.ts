@@ -115,6 +115,12 @@ describe("agenda structure", () => {
 
     expect(files).not.toContain("calendar-views.tsx");
   });
+
+  it("has no monolithic booking form module", () => {
+    const files = readdirSync("src/app/(admin)/grade");
+
+    expect(files).not.toContain("booking-forms.tsx");
+  });
 });
 
 describe("OccurrenceDetail", () => {
