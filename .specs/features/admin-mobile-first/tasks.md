@@ -868,11 +868,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Every choice label names weekday, time and modality without exposing enum values
-- [ ] An empty selection is false and at least one selected choice is true
-- [ ] The helper is usable by both the conversion form and the existing action validation
-- [ ] Quick gate passes: `npx vitest run src/modules/experimentals/domain/__tests__/presentation.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the empty group
+- [x] Every choice label names weekday, time and modality without exposing enum values
+- [x] An empty selection is false and at least one selected choice is true
+- [x] The helper is usable by both the conversion form and the existing action validation
+- [x] Quick gate passes: `npx vitest run src/modules/experimentals/domain/__tests__/presentation.test.ts --reporter=verbose` (1 test)
+- [x] Test count: every selected test passes, including the empty group (1 test)
 
 **Tests**: unit
 **Gate**: quick
