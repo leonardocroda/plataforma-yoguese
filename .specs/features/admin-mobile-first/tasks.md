@@ -226,11 +226,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The model exposes exactly four bottom destinations and the two sidebar groups with the design labels
-- [ ] `isAdminNavActive("/alunos/abc", "/alunos")` is true, `/creditos` belongs to `Mais`, and `/` never matches an admin destination
-- [ ] The model exposes the visual active class and `aria-current` value together so view and semantics cannot drift
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/admin-navigation.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the active-route assertions and the four-destinations assertion
+- [x] The model exposes exactly four bottom destinations and the two sidebar groups with the design labels
+- [x] `isAdminNavActive("/alunos/abc", "/alunos")` is true, `/creditos` belongs to `Mais`, and `/` never matches an admin destination
+- [x] The model exposes the visual active class and `aria-current` value together so view and semantics cannot drift
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/admin-navigation.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the active-route assertions and the four-destinations assertion
 
 **Tests**: unit
 **Gate**: quick
