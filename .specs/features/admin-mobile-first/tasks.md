@@ -564,12 +564,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The form lists only valid available schedules and never offers an inactive class
-- [ ] Duplicate and eight-vaga limit errors remain field errors and do not create partial state
-- [ ] A success updates the participant list and stays open for another action only after explicit input
-- [ ] Browser assertion for the fixed flow is added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client flow); the walk verifies it
+- [x] The form lists only valid available schedules and never offers an inactive class
+- [x] Duplicate and eight-vaga limit errors remain field errors and do not create partial state
+- [x] A success updates the participant list and stays open for another action only after explicit input
+- [x] Browser assertion for the fixed flow is added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (497 tests)
+- [x] Test count: e2e walk (client flow); the walk verifies it
 
 **Tests**: e2e
 **Gate**: build

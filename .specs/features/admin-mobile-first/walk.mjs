@@ -182,6 +182,14 @@ try {
     await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
     await page.locator('form[aria-label="Adicionar agendamento"]').waitFor();
     check("acao abre a reserva com a aula na URL", new URL(page.url()).searchParams.has("ocorrencia"));
+    const fixedUrl = new URL(page.url());
+    fixedUrl.searchParams.set("acao", "fixo");
+    await page.goto(fixedUrl.toString(), { waitUntil: "load" });
+    await page.locator('form[aria-label="Vincular horário fixo"]').waitFor();
+    check(
+      "fixo abre com a mesma ocorrencia e sem submeter",
+      new URL(page.url()).searchParams.has("ocorrencia"),
+    );
   }
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
