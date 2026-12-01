@@ -288,6 +288,14 @@ describe("non attendance", () => {
     expect(storedOld.expiresAt.toISOString()).toBe(
       originalExpiry.toISOString(),
     );
+
+    // A leitura que a grade e a elegibilidade usam tambem devolve o vencimento
+    // original: a regra nova nao e recalculada na saida do banco.
+    const listed = await listStudentCredits(pg.db, studentId);
+    const listedOld = listed.find((item) => item.id === old.id);
+    expect(listedOld?.expiresAt.toISOString()).toBe(
+      originalExpiry.toISOString(),
+    );
   });
 
   it("keeps the absence credit available before the class", async () => {
@@ -579,6 +587,49 @@ describe("non attendance", () => {
     });
     expect(composition.fixedCount).toBe(1);
     expect(composition.availableSpots).toBe(7);
+
+    // Um credito cancelado manualmente tambem sai junto com o aviso (AVC-07)
+    const second = await setupOccurrence();
+    const secondNow = noticeInstant(second.date, 48);
+    const secondRegistered = await registerNonAttendance(
+      pg.db,
+      { studentId: second.studentId, classSessionId: second.sessionId },
+      secondNow,
+    );
+    expect(secondRegistered.ok).toBe(true);
+    if (!secondRegistered.ok) return;
+    const cancelledCredit = secondRegistered.value.credit;
+    expect(cancelledCredit).not.toBeNull();
+    if (!cancelledCredit) return;
+    await pg.db
+      .update(credits)
+      .set({ status: "CANCELADO" })
+      .where(eq(credits.id, cancelledCredit.id));
+
+    const cancelled = await withdrawNonAttendance(
+      pg.db,
+      { bookingId: secondRegistered.value.booking.id },
+      secondNow,
+    );
+    expect(cancelled.ok).toBe(true);
+    if (cancelled.ok) expect(cancelled.value.removedCredit).toBe(true);
+
+    const [goneCredit] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, cancelledCredit.id));
+    expect(goneCredit).toBeUndefined();
+    expect(await pg.db.select().from(bookings)).toHaveLength(0);
+    expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
+
+    const secondComposition = await getOccurrenceComposition(pg.db, {
+      classSlotId: second.slotId,
+      sessionId: second.sessionId,
+      date: second.date,
+      capacity: 8,
+    });
+    expect(secondComposition.fixedCount).toBe(1);
+    expect(secondComposition.availableSpots).toBe(7);
   });
 
   it("withdraws an absence without a credit", async () => {
@@ -613,6 +664,40 @@ describe("non attendance", () => {
     });
     expect(composition.fixedCount).toBe(1);
     expect(composition.availableSpots).toBe(7);
+
+    // Sem vinculo que cubra mais a data, o aviso sai mas o aluno nao volta (AVC-08)
+    const second = await setupOccurrence();
+    const secondNow = noticeInstant(second.date, 5);
+    const secondRegistered = await registerNonAttendance(
+      pg.db,
+      { studentId: second.studentId, classSessionId: second.sessionId },
+      secondNow,
+    );
+    expect(secondRegistered.ok).toBe(true);
+    if (!secondRegistered.ok) return;
+    expect(secondRegistered.value.credit).toBeNull();
+
+    // O vinculo termina na propria data da aula: nao cobre mais a ocorrencia
+    await pg.db
+      .update(fixedEnrollments)
+      .set({ endDate: second.date })
+      .where(eq(fixedEnrollments.id, second.enrollmentId));
+
+    const secondWithdrawn = await withdrawNonAttendance(
+      pg.db,
+      { bookingId: secondRegistered.value.booking.id },
+      secondNow,
+    );
+    expect(secondWithdrawn.ok).toBe(true);
+
+    const secondComposition = await getOccurrenceComposition(pg.db, {
+      classSlotId: second.slotId,
+      sessionId: second.sessionId,
+      date: second.date,
+      capacity: 8,
+    });
+    expect(secondComposition.fixedCount).toBe(0);
+    expect(secondComposition.availableSpots).toBe(8);
   });
 
   it("refuses to withdraw a reserved or used credit", async () => {
@@ -793,6 +878,58 @@ describe("non attendance", () => {
     expect(notice.status).toBe("CANCELADA");
     const [credit] = await pg.db.select().from(credits);
     expect(credit.status).toBe("DISPONIVEL");
+
+    // Duas retiradas simultaneas: o FOR UPDATE dentro da transacao deixa
+    // exatamente uma concluir e a outra recusar por nao achar o registro
+    // (AVC-14); o perdedor nao recria nem deixa sobras.
+    const second = await setupOccurrence();
+    const secondNow = noticeInstant(second.date, 48);
+    const secondRegistered = await registerNonAttendance(
+      pg.db,
+      { studentId: second.studentId, classSessionId: second.sessionId },
+      secondNow,
+    );
+    expect(secondRegistered.ok).toBe(true);
+    if (!secondRegistered.ok) return;
+    const secondCreditId = secondRegistered.value.credit?.id;
+    expect(secondCreditId).toBeTruthy();
+
+    const attempts = await Promise.all([
+      withdrawNonAttendance(
+        pg.db,
+        { bookingId: secondRegistered.value.booking.id },
+        secondNow,
+      ),
+      withdrawNonAttendance(
+        pg.db,
+        { bookingId: secondRegistered.value.booking.id },
+        secondNow,
+      ),
+    ]);
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    const failures = attempts.filter((attempt) => !attempt.ok);
+    expect(failures).toHaveLength(1);
+    const failure = failures[0];
+    if (!failure.ok) expect(failure.error).toContain("nao encontrado");
+
+    expect(
+      await pg.db
+        .select()
+        .from(bookings)
+        .where(eq(bookings.studentId, second.studentId)),
+    ).toHaveLength(0);
+    expect(
+      await pg.db
+        .select()
+        .from(credits)
+        .where(eq(credits.studentId, second.studentId)),
+    ).toHaveLength(0);
+    expect(
+      await pg.db
+        .select()
+        .from(creditTransactions)
+        .where(eq(creditTransactions.creditId, secondCreditId ?? "")),
+    ).toHaveLength(0);
   });
 
   it("grants a new credit when the notice is registered again after a withdrawal", async () => {
