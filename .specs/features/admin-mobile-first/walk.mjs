@@ -84,6 +84,24 @@ try {
     }
   }
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await page.route("**/grade", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await page.locator('nav[aria-label="Navegação principal"] a[href="/grade"]').click();
+  let loadingVisible = false;
+  try {
+    await page.getByRole("heading", { name: "Respirando fundo…", exact: true }).waitFor({ timeout: 5000 });
+    loadingVisible = true;
+  } catch {
+    loadingVisible = false;
+  }
+  check("loading da rota usa Respirando fundo", loadingVisible);
+  await page.waitForURL(/\/grade/);
+  await page.unroute("**/grade");
+
   await openGrade(390);
   const moreTrigger = page.getByRole("button", { name: "Mais", exact: true });
   await moreTrigger.click();

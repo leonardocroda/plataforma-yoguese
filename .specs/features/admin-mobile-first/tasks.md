@@ -395,10 +395,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Loading is visually distinct from empty and error and does not render fake rows with real-looking data
-- [ ] The header and content width remain stable during navigation
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route state); the walk verifies the state is reachable
+- [x] Loading is visually distinct from empty and error and does not render fake rows with real-looking data
+- [x] The header and content width remain stable during navigation
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (484 tests)
+- [x] Test count: e2e walk (route state); the walk verifies the state is reachable
 
 **Tests**: e2e
 **Gate**: build
