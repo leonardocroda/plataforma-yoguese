@@ -1615,7 +1615,7 @@ Proof: run walk | walk: every route, gesture and 8 captures passed
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Dispatched:** batch worker A (Phase 1: T1-T6) at HEAD e7dec42 - dispatched 2026-12-01 - pending.
+**Dispatched:** batch worker A (Phase 1: T1-T6) at HEAD e7dec42 - dispatched 2026-12-01 - returned 2026-12-01; commits T1 4f57159, T2 0073d4c, T3 b73f6dd, T5 23be75f, T4 bc5c015, T6 a120f08 (T5 before T4 per tasks.md T5 -> T4); 36 tests passed in `src/modules/ui/__tests__`; no blockers.
 
 ---
 
