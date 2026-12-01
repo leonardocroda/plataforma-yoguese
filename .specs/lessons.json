@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 44,
+  "next_id": 47,
   "lessons": [
     {
       "id": "L-001",
@@ -793,6 +793,60 @@
       ],
       "created": "2026-11-15T01:37:52Z",
       "last_seen": "2026-11-15T01:37:52Z"
+    },
+    {
+      "id": "L-044",
+      "key": "weak_test::a persisted value is asserted through the read path the application uses because the raw row alone passes when the read recomputes it",
+      "text": "A persisted value is asserted through the read path the application uses, because the raw row alone passes when the read recomputes it.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "credito-aviso-falta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C6 - cancellations.int.test.ts:259 (tests)"
+      ],
+      "created": "2026-12-01T01:57:34Z",
+      "last_seen": "2026-12-01T01:57:34Z"
+    },
+    {
+      "id": "L-045",
+      "key": "weak_test::a rule that deletes or transforms rows by status is proven on every status it must handle including the cancelled one",
+      "text": "A rule that deletes or transforms rows by status is proven on every status it must handle, including the cancelled one.",
+      "signal": "weak_test",
+      "scope": "credits",
+      "status": "candidate",
+      "features": [
+        "credito-aviso-falta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C7 - cancellations.int.test.ts:543 (credits)"
+      ],
+      "created": "2026-12-01T01:57:34Z",
+      "last_seen": "2026-12-01T01:57:34Z"
+    },
+    {
+      "id": "L-046",
+      "key": "weak_test::a transactional rule is proven with a concurrent duplicate or an injected failure after the first write because a guard that returns before writing passes without the transaction",
+      "text": "A transactional rule is proven with a concurrent duplicate or an injected failure after the first write, because a guard that returns before writing passes without the transaction.",
+      "signal": "weak_test",
+      "scope": "credits",
+      "status": "candidate",
+      "features": [
+        "credito-aviso-falta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14 - cancellations.int.test.ts:766 (credits)"
+      ],
+      "created": "2026-12-01T01:57:34Z",
+      "last_seen": "2026-12-01T01:57:34Z"
     }
   ]
 }

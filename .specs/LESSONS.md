@@ -270,6 +270,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: spec.md:198-206 (specs)
 - last seen: 2026-11-15T01:37:52Z
 
+### L-044 - A persisted value is asserted through the read path the application uses, because the raw row alone passes when the read recomputes it.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: credito-aviso-falta
+- evidence: C6 - cancellations.int.test.ts:259 (tests)
+- last seen: 2026-12-01T01:57:34Z
+
+### L-045 - A rule that deletes or transforms rows by status is proven on every status it must handle, including the cancelled one.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `credits` · harmful: 0
+- features: credito-aviso-falta
+- evidence: C7 - cancellations.int.test.ts:543 (credits)
+- last seen: 2026-12-01T01:57:34Z
+
+### L-046 - A transactional rule is proven with a concurrent duplicate or an injected failure after the first write, because a guard that returns before writing passes without the transaction.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `credits` · harmful: 0
+- features: credito-aviso-falta
+- evidence: C14 - cancellations.int.test.ts:766 (credits)
+- last seen: 2026-12-01T01:57:34Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

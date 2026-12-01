@@ -1,7 +1,7 @@
 # credito-aviso-falta verification
 
 **Verdict**: PASS
-**Proofs**: `proofs.md` at 77d0789
+**Proofs**: `proofs.md` at eafcb70
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -32,3 +32,7 @@
 | C6 checks the stored row, not the expiry the app reads | `cancellations.int.test.ts:259` asserts `credits.expires_at` only; `listStudentCredits`, which the grade and eligibility read, is never called for that credit | after the new notice, assert `listStudentCredits` returns the old credit with the original `expiresAt` | `68e60fc` - o teste também lê o crédito antigo por `listStudentCredits` e afirma o vencimento original; C6 volta a `yes` |
 | C7 misses the cancelled-credit case the spec names | `cancellations.int.test.ts:543` withdraws a `DISPONIVEL` credit only; Edge Cases line 121 (AVC-07) says a manually cancelled credit is deleted too, and no test covers it | withdraw a notice whose credit is `CANCELADO` and assert the notice, credit and transactions are gone and the student counts as fixed | `68e60fc` - o teste retira também um aviso com crédito `CANCELADO` e afirma aviso, crédito e transações apagados com o aluno de volta aos fixos; C7 volta a `yes` |
 | C8 misses the closed-enrollment branch the spec names | `cancellations.int.test.ts:584` keeps the enrollment active; Edge Cases line 123 (AVC-08) says the student counts back only when the enrollment still covers the date | end the enrollment before the withdrawal and assert the notice is gone and the student does not count as fixed | `68e60fc` - o teste encerra o vínculo na data da aula e afirma que o aviso sai sem o aluno voltar (`fixedCount` 0, 8 vagas); C8 volta a `yes` |
+
+## Rodada 2 - correções
+
+Os 4 findings foram fechados em `68e60fc`; as linhas C6, C7, C8 e C14 voltaram a `yes` porque os testes que elas nomeiam passaram a segurar o valor do critério. Depois das correções, `check_proofs.py credito-aviso-falta` rodou 17 provas, 17 pass, 0 fail, no HEAD `eafcb70`, com a árvore limpa.
