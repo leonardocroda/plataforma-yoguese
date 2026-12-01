@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  absenceCreditExpiresAt,
   creditExpiresAt,
   hoursUntilOccurrence,
+  isCreditValidForDate,
+  isCreditValidForOccurrence,
   isEligibleForCredit,
 } from "../credit-rules";
 
@@ -41,5 +44,41 @@ describe("credit rules", () => {
     expect(creditExpiresAt(new Date("2026-11-30T12:00:00Z")).toISOString()).toBe(
       "2026-12-30T12:00:00.000Z",
     );
+  });
+
+  it("absence credit expires at the end of the 30th day after the class", () => {
+    // 2026-11-30 + 30 dias = 2026-12-30; no fuso do estudio (UTC-3) o fim do
+    // dia e 2026-12-31T02:59:59.999Z
+    expect(absenceCreditExpiresAt("2026-11-30").toISOString()).toBe(
+      "2026-12-31T02:59:59.999Z",
+    );
+    // Vira o mes no meio do caminho
+    expect(absenceCreditExpiresAt("2026-11-09").toISOString()).toBe(
+      "2026-12-10T02:59:59.999Z",
+    );
+  });
+
+  it("accepts a makeup that starts on the credit expiry day", () => {
+    const expiresAt = absenceCreditExpiresAt("2026-11-30");
+
+    // A aula do proprio dia do vencimento vale, inclusive no fim do dia
+    expect(
+      isCreditValidForOccurrence(expiresAt, "2026-12-30", "19:00:00"),
+    ).toBe(true);
+    expect(
+      isCreditValidForOccurrence(expiresAt, "2026-12-30", "23:59:00"),
+    ).toBe(true);
+    // A do dia seguinte comeca depois do vencimento
+    expect(
+      isCreditValidForOccurrence(expiresAt, "2026-12-31", "19:00:00"),
+    ).toBe(false);
+  });
+
+  it("accepts only dates up to the credit expiry day", () => {
+    const expiresAt = absenceCreditExpiresAt("2026-11-30");
+
+    expect(isCreditValidForDate(expiresAt, "2026-12-29")).toBe(true);
+    expect(isCreditValidForDate(expiresAt, "2026-12-30")).toBe(true);
+    expect(isCreditValidForDate(expiresAt, "2026-12-31")).toBe(false);
   });
 });

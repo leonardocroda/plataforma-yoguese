@@ -114,3 +114,30 @@ export function creditExpiresAt(generatedAt: Date): Date {
     local.time,
   );
 }
+
+/**
+ * Vencimento do credito de aviso de falta: o fim do 30o dia apos a data da
+ * aula perdida, no fuso do estudio (AD-047). O aluno tem o prazo cheio para
+ * repor, mesmo quando avisa com muita antecedencia.
+ */
+export function absenceCreditExpiresAt(sessionDate: string): Date {
+  const lastDay = addDays(sessionDate, CREDIT_VALIDITY_DAYS);
+  return new Date(studioInstant(lastDay, "23:59:59").getTime() + 999);
+}
+
+/**
+ * A ocorrencia de reposicao comeca ate o vencimento do credito? A aula
+ * precisa acontecer ate o vencimento, nao basta reservar antes (AD-047).
+ */
+export function isCreditValidForOccurrence(
+  expiresAt: Date,
+  sessionDate: string,
+  startTime: string,
+): boolean {
+  return studioInstant(sessionDate, startTime).getTime() <= expiresAt.getTime();
+}
+
+/** A data consultada cabe no dia do vencimento do credito (AD-047). */
+export function isCreditValidForDate(expiresAt: Date, date: string): boolean {
+  return date <= studioParts(expiresAt).date;
+}

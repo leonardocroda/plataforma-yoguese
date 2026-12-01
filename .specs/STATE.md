@@ -392,6 +392,32 @@ the AD-029 spirit (never rewriting the past of the grade) and it avoids rewritin
 past credits; today the guard is missing only because the 7-day window never
 surfaced it. Bookings/history of the past stay read-only.
 
+### AD-047 - ACTIVE - Crédito do aviso vence 30 dias após a aula perdida (2026-11-30)
+
+User decision: o crédito `CANCELAMENTO_AULA_FIXA` vence às 23:59:59.999 do
+30º dia após a data da aula que o aluno faltou, no fuso do estúdio, e não 30
+dias após o aviso. O aluno pode reservar antes da aula, mas a aula de reposição
+precisa acontecer até o vencimento: uma reposição marcada para depois é
+recusada mesmo que o agendamento seja feito antes. Créditos de aviso já
+gravados não são recalculados; a regra vale só para novos avisos. As origens
+`CANCELAMENTO_ESTUDIO` e `CONCESSAO_MANUAL` continuam vencendo 30 dias após a
+geração. Rationale: com a âncora no aviso, um aviso com muita antecedência
+podia vencer antes da própria aula, e um aviso próximo da aula dava menos de 30
+dias de reposição. Trade-off: a mesma origem passa a ter duas regras de
+vencimento conforme a data do aviso.
+
+### AD-048 - ACTIVE - Aviso de falta pode ser retirado antes do início da aula (2026-11-30)
+
+User decision: o admin pode retirar um aviso de não comparecimento registrado
+por engano até o início da aula. A retirada apaga o registro `BOOKING` FIXED do
+aviso, o crédito gerado e as transações dele, como se o aviso nunca tivesse
+existido; o aluno volta a ocupar a vaga pelo vínculo fixo. Se o crédito já
+estiver `RESERVADO` ou `UTILIZADO`, a retirada é recusada e nada muda; o admin
+precisa resolver a reposição antes. A ação fica na grade, junto do aviso, e
+exige sessão de ADMIN. Rationale: sem a retirada, um erro de operação deixava o
+aluno fora da aula e criava um crédito indevido. Trade-off: o histórico do
+aviso errado desaparece, em vez de ficar registrado como cancelado.
+
 ## Handoff
 
 Snapshot - updated when work pauses.
