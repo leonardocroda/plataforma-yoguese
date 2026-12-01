@@ -456,10 +456,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Time and date helpers use the studio timezone and return `HH:MM` / `dd/mm/aaaa` without locale surprises
-- [ ] An occurrence title names modality, weekday and time; a month summary names the day and count without raw enum values
-- [ ] Quick gate passes: `npx vitest run src/modules/bookings/domain/__tests__/presentation.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including both time and month-day branches
+- [x] Time and date helpers use the studio timezone and return `HH:MM` / `dd/mm/aaaa` without locale surprises
+- [x] An occurrence title names modality, weekday and time; a month summary names the day and count without raw enum values
+- [x] Quick gate passes: `npx vitest run src/modules/bookings/domain/__tests__/presentation.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including both time and month-day branches (4 tests)
 
 **Tests**: unit
 **Gate**: quick
