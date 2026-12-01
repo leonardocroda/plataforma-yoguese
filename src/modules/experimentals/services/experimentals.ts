@@ -30,6 +30,12 @@ import {
   todayInStudio,
 } from "../../classes/domain/occurrences";
 import { isUniqueViolation } from "../../students/services/students";
+import {
+  buildExperimentalBoard,
+  parseExperimentalBoardParams,
+  type ExperimentalBoard,
+  type ExperimentalBoardSearchParams,
+} from "../domain/list";
 import { normalizePhone } from "../domain/phone";
 import {
   canCancel,
@@ -1102,6 +1108,20 @@ export async function listExperimentals(
       endTime: row.endTime,
     },
   }));
+}
+
+/** Recorte operacional da listagem, sem alterar o contrato legado acima. */
+export async function listExperimentalBoard(
+  db: DbClient,
+  params: ExperimentalBoardSearchParams = {},
+  now: Date = new Date(),
+): Promise<ExperimentalBoard<ExperimentalListItem>> {
+  const items = await listExperimentals(db);
+  return buildExperimentalBoard(
+    items,
+    parseExperimentalBoardParams(params),
+    now,
+  );
 }
 
 /**

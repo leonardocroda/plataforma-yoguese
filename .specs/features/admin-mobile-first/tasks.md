@@ -889,11 +889,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] `listExperimentalBoard` returns the three groups for a normal view
-- [ ] A phone query returns every attempt, including past and duplicate rows
-- [ ] Existing `listExperimentals` behavior stays intact for other consumers
-- [ ] Integration gate passes: `npm test`
-- [ ] Test count: every selected integration test passes, including phone history and future partition
+- [x] `listExperimentalBoard` returns the three groups for a normal view
+- [x] A phone query returns every attempt, including past and duplicate rows
+- [x] Existing `listExperimentals` behavior stays intact for other consumers
+- [x] Integration gate passes: `npm test` (74 files, 514 tests)
+- [x] Test count: every selected integration test passes, including phone history and future partition (6 tests in the read suite)
 
 **Tests**: integration
 **Gate**: full

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { experimentals } from "../../../../db/schema";
+import { classSessions, experimentals } from "../../../../db/schema";
 import {
   createExperimental,
   createStudents,
@@ -8,7 +8,11 @@ import {
   clearTables,
 } from "../../../../test/fixtures";
 import { PostgresTestInstance, startPostgres } from "../../../../test/postgres";
-import { nextOccurrence, todayInStudio } from "../../../classes/domain/occurrences";
+import {
+  addDays,
+  nextOccurrence,
+  todayInStudio,
+} from "../../../classes/domain/occurrences";
 import { materializeSession } from "../../../bookings/services/sessions";
 import {
   approveExperimental,
@@ -17,6 +21,7 @@ import {
   createExperimentalRequest,
   getExperimental,
   listApprovedExperimentalsBySession,
+  listExperimentalBoard,
   listExperimentals,
   refuseExperimental,
   registerPayment,
@@ -158,6 +163,89 @@ describe("experimental reads", () => {
     // A listagem sem busca mostra tudo
     const todas = await listExperimentals(pg.db);
     expect(todas).toHaveLength(4);
+  });
+
+  it("lists every attempt for a phone and separates future from history", async () => {
+    const { sessionId, slotId, date } = await occurrence(3, 2);
+    const pastDate = addDays(date, -7);
+    const [pastSession] = await pg.db
+      .insert(classSessions)
+      .values({ classSlotId: slotId, sessionDate: pastDate, status: "AGENDADA" })
+      .returning();
+
+    const pending = await createExperimental(pg.db, {
+      classSessionId: sessionId,
+      name: "Pendente agora",
+      status: "PENDENTE",
+      phone: "(11) 91111-1111",
+    });
+    const upcoming = await createExperimental(pg.db, {
+      classSessionId: sessionId,
+      name: "Aprovada futura",
+      status: "APROVADA",
+      phone: "(11) 92222-2222",
+    });
+    const past = await createExperimental(pg.db, {
+      classSessionId: pastSession.id,
+      name: "Aprovada passada",
+      status: "APROVADA",
+      phone: "(11) 93333-3333",
+    });
+    const canonical = await createExperimental(pg.db, {
+      classSessionId: sessionId,
+      name: "Canonica do telefone",
+      status: "CANCELADA_COM_DIREITO",
+      phone: "(11) 98888-7777",
+      phoneNormalized: "11988887777",
+    });
+    const duplicate = await createExperimental(pg.db, {
+      classSessionId: sessionId,
+      name: "Duplicada do telefone",
+      status: "DUPLICADA",
+      phone: "11988887777",
+      phoneNormalized: "11988887777",
+      duplicateOfId: canonical.id,
+    });
+    const refused = await createExperimental(pg.db, {
+      classSessionId: pastSession.id,
+      name: "Recusada do telefone",
+      status: "RECUSADA",
+      phone: "+55 (11) 98888-7777",
+      phoneNormalized: "11988887777",
+    });
+
+    const now = new Date(`${today}T15:00:00.000Z`);
+    const board = await listExperimentalBoard(pg.db, { visao: "agora" }, now);
+
+    expect(board.pending.map((item) => item.id)).toEqual([pending.id]);
+    expect(board.upcoming.map((item) => item.id)).toEqual([upcoming.id]);
+    expect(board.items.map((item) => item.id)).toEqual([pending.id, upcoming.id]);
+    expect(board.history.map((item) => item.id).sort()).toEqual(
+      [past.id, canonical.id, duplicate.id, refused.id].sort(),
+    );
+    expect(board.history.find((item) => item.id === past.id)?.occurrence.date).toBe(
+      pastDate,
+    );
+
+    const phoneBoard = await listExperimentalBoard(
+      pg.db,
+      { visao: "proximas", telefone: "+55 (11) 98888-7777" },
+      now,
+    );
+    expect(phoneBoard.items.map((item) => item.id).sort()).toEqual(
+      [canonical.id, duplicate.id, refused.id].sort(),
+    );
+    expect(phoneBoard.items.map((item) => item.status).sort()).toEqual([
+      "CANCELADA_COM_DIREITO",
+      "DUPLICADA",
+      "RECUSADA",
+    ]);
+    expect(phoneBoard.pending).toEqual([]);
+    expect(phoneBoard.upcoming).toEqual([]);
+    expect(phoneBoard.history).toEqual([]);
+
+    // O contrato antigo continua completo para os demais consumidores.
+    expect(await listExperimentals(pg.db)).toHaveLength(6);
   });
 
   it("detalhe mostra os dados e a aluna convertida", async () => {
