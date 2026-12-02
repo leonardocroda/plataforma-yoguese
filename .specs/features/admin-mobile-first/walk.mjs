@@ -660,6 +660,78 @@ try {
       !closedStudentUrl.searchParams.has("nova"),
   );
 
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/turmas`, { waitUntil: "load" });
+  check(
+    "turmas abre as duas seções sem formulários montados",
+    await page.locator('[data-class-config="true"]').isVisible() &&
+      await page.getByRole("link", { name: "Turmas", exact: true }).isVisible() &&
+      await page.getByRole("link", { name: "Modalidades", exact: true }).isVisible() &&
+      (await page.locator("main form").count()) === 0,
+  );
+  const classStatusOrder = await page.locator("[data-class-status]").evaluateAll(
+    (sections) => sections.map((section) => section.getAttribute("data-class-status")),
+  );
+  check(
+    "turmas ativas agrupadas por modalidade vêm antes das inativas",
+    classStatusOrder.join(",") === "active,inactive" &&
+      (await page.locator('[data-class-status="active"] [data-class-modality]').count()) > 0 &&
+      await page.locator("[data-class-id]").first().evaluate(
+        (row) => /(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)/.test(row.textContent ?? "") &&
+          /\d{2}:\d{2}/.test(row.textContent ?? "") &&
+          /(Ativa|Inativa)/.test(row.textContent ?? ""),
+      ),
+    classStatusOrder.join(","),
+  );
+
+  await page.getByRole("link", { name: "Nova turma", exact: true }).click();
+  await page.locator("#turma-modalidade").waitFor();
+  check(
+    "Nova turma abre criação sob demanda ao lado da lista",
+    new URL(page.url()).searchParams.get("nova") === "1" &&
+      await page.locator('[data-workflow-panel="true"]').isVisible() &&
+      await page.locator('[data-class-config="true"]').isVisible(),
+  );
+  await page.getByRole("link", { name: "Fechar Nova turma e voltar", exact: true }).click();
+  const editableClass = page.locator("[data-class-id]").first();
+  const editableClassId = await editableClass.getAttribute("data-class-id");
+  await editableClass.getByRole("link", { name: "Editar", exact: true }).click();
+  await page.locator(`#turma-dia-${editableClassId}`).waitFor();
+  check(
+    "edição de turma mantém a lista e avisa a consequência de horário",
+    await page.locator('[data-class-config="true"]').isVisible() &&
+      (await page.locator('[data-workflow-panel="true"]').innerText()).includes("ocorrências") &&
+      (await page.locator('[data-workflow-panel="true"]').innerText()).includes("créditos"),
+  );
+  await page.getByRole("link", { name: "Fechar Editar turma e voltar", exact: true }).click();
+
+  await page.getByRole("link", { name: "Modalidades", exact: true }).click();
+  await page.locator('[data-class-resource="modalidades"]').waitFor();
+  check(
+    "Modalidades abre lista própria sem formulários",
+    new URL(page.url()).searchParams.get("recurso") === "modalidades" &&
+      (await page.locator("main form").count()) === 0 &&
+      (await page.locator("[data-modality-id]").count()) > 0,
+  );
+  await page.getByRole("link", { name: "Nova modalidade", exact: true }).click();
+  await page.locator("#modalidade-nome").waitFor();
+  check(
+    "Nova modalidade abre criação sob demanda",
+    new URL(page.url()).searchParams.get("nova") === "1" &&
+      await page.locator('[data-class-resource="modalidades"]').isVisible(),
+  );
+  await page.getByRole("link", { name: "Fechar Nova modalidade e voltar", exact: true }).click();
+  const editableModality = page.locator("[data-modality-id]").first();
+  const editableModalityId = await editableModality.getAttribute("data-modality-id");
+  await editableModality.getByRole("link", { name: "Editar", exact: true }).click();
+  await page.locator(`#modalidade-nome-${editableModalityId}`).waitFor();
+  check(
+    "edição de modalidade abre preenchida ao lado da lista",
+    await page.locator('[data-class-resource="modalidades"]').isVisible() &&
+      (await page.locator(`#modalidade-nome-${editableModalityId}`).inputValue()).length > 0,
+  );
+  await page.getByRole("link", { name: "Fechar Editar modalidade e voltar", exact: true }).click();
+
   await openGrade(390);
   const bookableOccurrence = page.locator('a[href*="ocorrencia="]')
     .filter({ hasText: "Agendada" })

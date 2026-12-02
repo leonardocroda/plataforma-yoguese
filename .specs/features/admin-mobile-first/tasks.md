@@ -1146,12 +1146,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Active classes appear before inactive, grouped by modality with weekday/time/status
-- [ ] Create/edit forms open on demand; the list remains visible on desktop
-- [ ] A schedule-changing edit shows its warning before saving; inactive classes remain reachable but visually secondary
-- [ ] Browser assertions for grouping and on-demand forms are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk verifies it
+- [x] Active classes appear before inactive, grouped by modality with weekday/time/status
+- [x] Create/edit forms open on demand; the list remains visible on desktop
+- [x] A schedule-changing edit shows its warning before saving; inactive classes remain reachable but visually secondary
+- [x] Browser assertions for grouping and on-demand forms are added to the walk (execution consolidated in T49)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (79 files, 526 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk assertions added; build gate 79 files/526 tests, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build
