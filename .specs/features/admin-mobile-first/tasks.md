@@ -1059,12 +1059,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Only actions allowed by T40 are visible; cancellation uses T8 and states the consequence
-- [ ] Return/cancel reason is labelled and required when the domain requires it
-- [ ] Two consecutive successes refresh both times; pending only disables the active form
-- [ ] Browser assertions for grant, return and cancel confirmation are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies them
+- [x] Only actions allowed by T40 are visible; cancellation uses T8 and states the consequence
+- [x] Return/cancel reason is labelled and required when the domain requires it
+- [x] Two consecutive successes refresh both times; pending only disables the active form
+- [x] Browser assertions for grant, return and cancel confirmation are added to the walk (execution consolidated in T44)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (77 files, 521 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk assertions added; build gate 77 files/521 tests, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

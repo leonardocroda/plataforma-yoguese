@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { listStudentCreditsAction } from "../../../modules/credits/actions";
 import { STUDIO_TIMEZONE } from "../../../modules/classes/domain/occurrences";
 import { listActiveStudents } from "../../../modules/students/services/students";
@@ -20,7 +21,7 @@ function formatDate(value: Date): string {
 export default async function AdminCreditsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aluno?: string }>;
+  searchParams: Promise<{ aluno?: string; acao?: string }>;
 }) {
   // O client so e necessario em tempo de execucao: o build roda sem
   // DATABASE_URL configurada.
@@ -71,10 +72,19 @@ export default async function AdminCreditsPage({
         <section className="mt-8">
           <h2 className="text-[24px]">{student.name}</h2>
 
-          <div className="mt-3 max-w-[430px] rounded-[var(--r-lg)] border-2 border-[var(--preto)] bg-[var(--pena)] p-5">
-            <h3 className="text-[20px]">Conceder crédito</h3>
-            <GrantCreditForm studentId={student.id} />
-          </div>
+          {params.acao === "conceder" ? (
+            <div className="mt-3 max-w-[430px] rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] p-5">
+              <h3 className="text-[20px]">Conceder crédito</h3>
+              <GrantCreditForm studentId={student.id} />
+            </div>
+          ) : (
+            <Link
+              className="btn btn-prim mt-3 inline-flex"
+              href={`/creditos?aluno=${student.id}&acao=conceder`}
+            >
+              Conceder crédito
+            </Link>
+          )}
 
           <h3 className="mt-8 text-[20px]">Créditos</h3>
           {credits.length === 0 ? (
@@ -86,6 +96,9 @@ export default async function AdminCreditsPage({
               {credits.map((credit) => (
                 <li
                   key={credit.id}
+                  data-credit-id={credit.id}
+                  data-credit-source={credit.source}
+                  data-credit-status={credit.status}
                   className="border-t border-t-[var(--linha)] py-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -127,7 +140,7 @@ export default async function AdminCreditsPage({
                     </ul>
                   )}
 
-                  <CreditChangeForms creditId={credit.id} />
+                  <CreditChangeForms creditId={credit.id} status={credit.status} />
                 </li>
               ))}
             </ul>

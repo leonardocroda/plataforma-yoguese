@@ -758,6 +758,70 @@ try {
       new URL(page.url()).searchParams.get("aluna") === studentWalk.id,
     page.url(),
   );
+
+  await page.goto(`${BASE}/creditos?aluno=${studentWalk.id}`, { waitUntil: "load" });
+  check(
+    "concessão de crédito fica oculta até a escolha",
+    (await page.locator('form[aria-label="Conceder crédito"]').count()) === 0 &&
+      await page.getByRole("link", { name: "Conceder crédito", exact: true }).isVisible(),
+  );
+  await page.getByRole("link", { name: "Conceder crédito", exact: true }).click();
+  const grantForm = page.locator('form[aria-label="Conceder crédito"]');
+  await grantForm.waitFor();
+  const manualCredits = page.locator('[data-credit-source="CONCESSAO_MANUAL"]');
+  const creditsBeforeGrant = await manualCredits.count();
+  await grantForm.getByLabel("Motivo da concessão").fill(`Bonificação walk ${Date.now()}`);
+  await grantForm.getByRole("button", { name: "Conceder crédito", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Crédito concedido" }).waitFor();
+  await page.waitForFunction(
+    (previous) => document.querySelectorAll('[data-credit-source="CONCESSAO_MANUAL"]').length > previous,
+    creditsBeforeGrant,
+  );
+  check("conceder crédito atualiza o ledger", await manualCredits.first().isVisible());
+
+  const changedCredit = manualCredits.first();
+  const changedCreditId = await changedCredit.getAttribute("data-credit-id");
+  const changedCreditSelector = `[data-credit-id="${changedCreditId}"]`;
+  const cancelForm = changedCredit.locator('form[aria-label="Cancelar crédito"]');
+  await cancelForm.getByLabel("Motivo do cancelamento").fill(`Ajuste walk ${Date.now()}`);
+  await cancelForm.getByRole("button", { name: "Cancelar crédito", exact: true }).click();
+  const cancelDialog = page.getByRole("dialog").filter({ hasText: "Cancelar este crédito?" });
+  await cancelDialog.waitFor({ state: "visible" });
+  check(
+    "cancelamento de crédito exige confirmação com consequência",
+    (await cancelDialog.innerText()).includes("não poderá ser usado") &&
+      (await cancelDialog.innerText()).includes("histórico será preservado"),
+  );
+  await cancelDialog.getByRole("button", { name: "Manter crédito", exact: true }).click();
+  check(
+    "desistir do cancelamento conserva o crédito",
+    (await changedCredit.getAttribute("data-credit-status")) === "DISPONIVEL",
+  );
+  await cancelForm.getByRole("button", { name: "Cancelar crédito", exact: true }).click();
+  await cancelDialog.getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
+  await page.waitForFunction(
+    (selector) => document.querySelector(selector)?.getAttribute("data-credit-status") === "CANCELADO",
+    changedCreditSelector,
+  );
+  const returnForm = changedCredit.locator('form[aria-label="Devolver crédito"]');
+  await returnForm.waitFor();
+  check(
+    "cancelar crédito refaz as ações permitidas",
+    (await changedCredit.getAttribute("data-credit-status")) === "CANCELADO" &&
+      await returnForm.isVisible(),
+  );
+
+  await returnForm.getByLabel("Motivo da devolução").fill(`Devolução walk ${Date.now()}`);
+  await returnForm.getByRole("button", { name: "Devolver crédito", exact: true }).click();
+  await page.waitForFunction(
+    (selector) => document.querySelector(selector)?.getAttribute("data-credit-status") === "DISPONIVEL",
+    changedCreditSelector,
+  );
+  check(
+    "devolver crédito atualiza o status e remove a ação indisponível",
+    (await changedCredit.getAttribute("data-credit-status")) === "DISPONIVEL" &&
+      (await changedCredit.locator('form[aria-label="Devolver crédito"]').count()) === 0,
+  );
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {
