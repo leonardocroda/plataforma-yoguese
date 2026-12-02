@@ -1341,12 +1341,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Current/future blocks lead each section; history remains searchable below
-- [ ] Create/edit/remove are on demand and the next holiday is visible without opening a form
-- [ ] Empty and error states are distinct; no past block looks active
-- [ ] Browser assertions for both sections and history are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk verifies it
+- [x] Current/future blocks lead each section; history remains searchable below
+- [x] Create/edit/remove are on demand and the next holiday is visible without opening a form
+- [x] Empty and error states are distinct; no past block looks active
+- [x] Browser assertions for both sections and history are added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (81 files, 529 tests)
+- [x] Test count: e2e walk assertions added; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

@@ -1,122 +1,235 @@
+import Link from "next/link";
+
+import { partitionBlocks } from "../../../modules/classes/domain/blocks-list";
+import { todayInStudio } from "../../../modules/classes/domain/occurrences";
 import {
   listHolidays,
   listStudioClosures,
+  type Holiday,
+  type StudioClosure,
 } from "../../../modules/classes/services/blocks";
+import { formatGradeDate } from "../../../modules/bookings/domain/presentation";
 import {
+  FilterBar,
+  PageHeader,
+  StatePanel,
+} from "../../../modules/ui/components/admin-primitives";
+import { ResponsiveWorkflow } from "../../../modules/ui/components/responsive-workflow";
+import {
+  ClosureRowForms,
   CreateClosureForm,
   CreateHolidayForm,
-  ClosureRowForms,
   FeedbackHost,
   HolidayRowForms,
 } from "./feriados-forms";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Tela de feriados e recessos (FER-16 a FER-25): o admin cadastra, edita e
- * remove os bloqueios de datas e ve o resultado de cada operacao. O cadastro
- * bloqueia as ocorrencias de hoje em diante na hora e nao gera credito
- * (PRD 7.1/7.2); remover ou editar o bloqueio reabre as ocorrencias.
- *
- * A pele e a do admin do guia: pena para os formularios, as duas listas em
- * divisores e o resultado de qualquer operacao na pilula preta, no topo.
- */
-export default async function AdminBlocksPage() {
-  // O client so e necessario em tempo de execucao: o build roda sem
-  // DATABASE_URL configurada.
-  const { db } = await import("../../../db");
+type Resource = "feriados" | "recessos";
+type BlockSearchParams = {
+  recurso?: string | string[];
+  nova?: string | string[];
+  editar?: string | string[];
+  busca?: string | string[];
+};
+function single(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? undefined : value;
+}
+function blocksHref(
+  resource: Resource,
+  workflow?: { nova?: boolean; editar?: string },
+  search = "",
+): string {
+  const params = new URLSearchParams();
+  if (resource === "recessos") params.set("recurso", resource);
+  if (search) params.set("busca", search);
+  if (workflow?.nova) params.set("nova", "1");
+  if (workflow?.editar) params.set("editar", workflow.editar);
+  const suffix = params.toString();
+  return `/feriados${suffix ? `?${suffix}` : ""}`;
+}
 
-  const holidays = await listHolidays(db);
-  const closures = await listStudioClosures(db);
+function HolidayRows({ items, search }: { items: Holiday[]; search: string }) {
+  if (items.length === 0) return <StatePanel kind="empty" title="Nenhum feriado neste grupo" />;
+  return (
+    <ul className="m-0 grid list-none gap-3 p-0">
+      {items.map((holiday) => (
+        <li key={holiday.id} data-holiday-id={holiday.id} className="rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="tnum font-extrabold">{formatGradeDate(holiday.date)}</p>
+              <p className="text-[14px] text-[color:var(--cinza)]">{holiday.name}</p>
+            </div>
+            <Link className="btn btn-txt peq min-h-11" href={blocksHref("feriados", { editar: holiday.id }, search)}>
+              Editar
+            </Link>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ClosureRows({ items, search }: { items: StudioClosure[]; search: string }) {
+  if (items.length === 0) return <StatePanel kind="empty" title="Nenhum recesso neste grupo" />;
+  return (
+    <ul className="m-0 grid list-none gap-3 p-0">
+      {items.map((closure) => (
+        <li key={closure.id} data-closure-id={closure.id} className="rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="tnum font-extrabold">
+                {formatGradeDate(closure.startDate)} a {formatGradeDate(closure.endDate)}
+              </p>
+              <p className="text-[14px] text-[color:var(--cinza)]">{closure.reason}</p>
+            </div>
+            <Link className="btn btn-txt peq min-h-11" href={blocksHref("recessos", { editar: closure.id }, search)}>
+              Editar
+            </Link>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Feriados e recessos: operacao atual primeiro, historico pesquisavel depois. */
+export default async function AdminBlocksPage({
+  searchParams,
+}: {
+  searchParams: Promise<BlockSearchParams>;
+}) {
+  const { db } = await import("../../../db");
+  const [params, holidays, closures] = await Promise.all([
+    searchParams,
+    listHolidays(db),
+    listStudioClosures(db),
+  ]);
+  const resource: Resource = single(params.recurso) === "recessos" ? "recessos" : "feriados";
+  const search = single(params.busca)?.trim() ?? "";
+  const normalizedSearch = search.toLocaleLowerCase("pt-BR");
+  const editId = single(params.editar)?.trim();
+  const editingHoliday = resource === "feriados" && editId
+    ? holidays.find((item) => item.id === editId)
+    : undefined;
+  const editingClosure = resource === "recessos" && editId
+    ? closures.find((item) => item.id === editId)
+    : undefined;
+  const showCreate = !editId && single(params.nova) === "1";
+  const hasWorkflow = Boolean(editingHoliday || editingClosure || showCreate);
+  const groups = partitionBlocks({ holidays, closures }, todayInStudio());
+  const filteredHolidays = holidays.filter((item) => item.name.toLocaleLowerCase("pt-BR").includes(normalizedSearch));
+  const filteredClosures = closures.filter((item) => item.reason.toLocaleLowerCase("pt-BR").includes(normalizedSearch));
+  const filtered = partitionBlocks(
+    { holidays: filteredHolidays, closures: filteredClosures },
+    todayInStudio(),
+  );
+  const closeHref = blocksHref(resource, undefined, search);
+
+  const overview = (
+    <div data-block-list="true">
+      <PageHeader
+        title="Feriados e recessos"
+        description="Bloqueios atuais primeiro; o histórico continua pesquisável."
+        action={!hasWorkflow ? (
+          <Link className="btn btn-prim" href={blocksHref(resource, { nova: true }, search)}>
+            {resource === "feriados" ? "Novo feriado" : "Novo recesso"}
+          </Link>
+        ) : undefined}
+      />
+      <FeedbackHost />
+
+      <nav aria-label="Tipos de bloqueio" className="mb-6 flex flex-wrap gap-3">
+        {(["feriados", "recessos"] as const).map((item) => (
+          <Link
+            key={item}
+            href={blocksHref(item, undefined, search)}
+            aria-current={resource === item ? "page" : undefined}
+            className={resource === item ? "btn btn-prim" : "btn btn-sec"}
+          >
+            {item === "feriados" ? "Feriados" : "Recessos"}
+          </Link>
+        ))}
+      </nav>
+
+      <FilterBar action="/feriados" activeCount={search ? 1 : 0} clearHref={blocksHref(resource)}>
+        {resource === "recessos" ? <input type="hidden" name="recurso" value="recessos" /> : null}
+        <label className="grid gap-1 text-[13px] font-semibold">
+          <span>Buscar no histórico</span>
+          <input
+            type="search"
+            name="busca"
+            defaultValue={search}
+            aria-label="Buscar no histórico"
+            className="min-h-11 rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3"
+          />
+        </label>
+        <button type="submit" className="btn btn-sec peq min-h-11">Filtrar</button>
+      </FilterBar>
+
+      {resource === "feriados" && groups.holidays.upcoming[0] ? (
+        <p data-next-block="true" className="mb-5 rounded-[var(--r-md)] bg-[var(--pessego-claro)] p-4 text-[15px] font-semibold">
+          Próximo feriado: {formatGradeDate(groups.holidays.upcoming[0].date)} · {groups.holidays.upcoming[0].name}
+        </p>
+      ) : null}
+      {resource === "recessos" && groups.closures.upcoming[0] ? (
+        <p data-next-block="true" className="mb-5 rounded-[var(--r-md)] bg-[var(--pessego-claro)] p-4 text-[15px] font-semibold">
+          Próximo recesso: {formatGradeDate(groups.closures.upcoming[0].startDate)} a {formatGradeDate(groups.closures.upcoming[0].endDate)} · {groups.closures.upcoming[0].reason}
+        </p>
+      ) : null}
+
+      {editId && !editingHoliday && !editingClosure ? (
+        <div className="mb-6">
+          <StatePanel
+            kind="empty"
+            title={resource === "feriados" ? "Feriado não encontrado" : "Recesso não encontrado"}
+            body="O endereço não corresponde a um registro cadastrado. Nenhum outro registro foi selecionado."
+          />
+        </div>
+      ) : null}
+
+      <div className="grid gap-8">
+        <section data-block-group="upcoming" aria-labelledby="upcoming-blocks">
+          <h2 id="upcoming-blocks" className="mb-3 text-[22px] font-extrabold">Atuais e próximos</h2>
+          {resource === "feriados" ? (
+            <HolidayRows items={filtered.holidays.upcoming} search={search} />
+          ) : (
+            <ClosureRows items={filtered.closures.upcoming} search={search} />
+          )}
+        </section>
+        <section data-block-group="history" aria-labelledby="history-blocks">
+          <h2 id="history-blocks" className="mb-3 text-[22px] font-extrabold">Histórico</h2>
+          {resource === "feriados" ? (
+            <HolidayRows items={filtered.holidays.history} search={search} />
+          ) : (
+            <ClosureRows items={filtered.closures.history} search={search} />
+          )}
+        </section>
+      </div>
+    </div>
+  );
 
   return (
     <main>
-      <header className="mb-6">
-        <h1 className="text-[34px]">Feriados e recessos</h1>
-        <p className="mt-1.5 max-w-[48em] text-[15px] text-[color:var(--cinza)]">
-          Feriado e recesso bloqueiam as turmas das datas correspondentes e não
-          geram crédito. Remover ou editar o bloqueio reabre as ocorrências de
-          hoje em diante.
-        </p>
-        <FeedbackHost />
-      </header>
-
-      <section className="grid gap-5 xl:grid-cols-2">
-        <div className="rounded-[var(--r-lg)] border-2 border-[var(--preto)] bg-[var(--pena)] p-5">
-          <h2 className="text-[20px]">Cadastrar feriado</h2>
+      {editingHoliday ? (
+        <ResponsiveWorkflow title="Editar feriado" closeHref={closeHref} overview={overview}>
+          <HolidayRowForms key={editingHoliday.id} holiday={editingHoliday} />
+        </ResponsiveWorkflow>
+      ) : editingClosure ? (
+        <ResponsiveWorkflow title="Editar recesso" closeHref={closeHref} overview={overview}>
+          <ClosureRowForms key={editingClosure.id} closure={editingClosure} />
+        </ResponsiveWorkflow>
+      ) : showCreate && resource === "feriados" ? (
+        <ResponsiveWorkflow title="Novo feriado" closeHref={closeHref} overview={overview}>
           <CreateHolidayForm />
-        </div>
-        <div className="rounded-[var(--r-lg)] border-2 border-[var(--preto)] bg-[var(--pena)] p-5">
-          <h2 className="text-[20px]">Cadastrar recesso</h2>
+        </ResponsiveWorkflow>
+      ) : showCreate ? (
+        <ResponsiveWorkflow title="Novo recesso" closeHref={closeHref} overview={overview}>
           <CreateClosureForm />
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-[20px]">Feriados</h2>
-        {holidays.length === 0 ? (
-          <p className="mt-2 text-[15px] text-[color:var(--cinza)]">
-            Nenhum feriado cadastrado.
-          </p>
-        ) : (
-          <ul className="mt-2 list-none p-0">
-            {holidays.map((holiday) => (
-              <li
-                key={holiday.id}
-                className="border-t border-t-[var(--linha)] py-3"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <p className="tnum text-[17px] font-extrabold tracking-[-0.02em]">
-                    {new Date(`${holiday.date}T12:00:00Z`).toLocaleDateString(
-                      "pt-BR",
-                      { timeZone: "UTC" },
-                    )}
-                  </p>
-                  <p className="text-[14px] text-[color:var(--cinza)]">
-                    {holiday.name}
-                  </p>
-                </div>
-                <HolidayRowForms holiday={holiday} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-[20px]">Recessos</h2>
-        {closures.length === 0 ? (
-          <p className="mt-2 text-[15px] text-[color:var(--cinza)]">
-            Nenhum recesso cadastrado.
-          </p>
-        ) : (
-          <ul className="mt-2 list-none p-0">
-            {closures.map((closure) => (
-              <li
-                key={closure.id}
-                className="border-t border-t-[var(--linha)] py-3"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <p className="tnum text-[17px] font-extrabold tracking-[-0.02em]">
-                    {new Date(
-                      `${closure.startDate}T12:00:00Z`,
-                    ).toLocaleDateString("pt-BR", { timeZone: "UTC" })}{" "}
-                    a{" "}
-                    {new Date(`${closure.endDate}T12:00:00Z`).toLocaleDateString(
-                      "pt-BR",
-                      { timeZone: "UTC" },
-                    )}
-                  </p>
-                  <p className="text-[14px] text-[color:var(--cinza)]">
-                    {closure.reason}
-                  </p>
-                </div>
-                <ClosureRowForms closure={closure} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </ResponsiveWorkflow>
+      ) : (
+        overview
+      )}
     </main>
   );
 }
