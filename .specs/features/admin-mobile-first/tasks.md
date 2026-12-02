@@ -1363,11 +1363,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The test reads every touched admin route/component and fails on mascot, raw enum, emoji or old palette use
-- [ ] It asserts the Agenda failure branch renders error/retry instead of the empty list
-- [ ] It asserts the project keeps `prefers-reduced-motion` and Outfit as the only font
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/admin-mobile-first.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including the failure/empty distinction
+- [x] The test reads every touched admin route/component and fails on mascot, raw enum, emoji or old palette use
+- [x] It asserts the Agenda failure branch renders error/retry instead of the empty list
+- [x] It asserts the project keeps `prefers-reduced-motion` and Outfit as the only font
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/admin-mobile-first.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including the failure/empty distinction (4 tests)
 
 **Tests**: unit
 **Gate**: quick
