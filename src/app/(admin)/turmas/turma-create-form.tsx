@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+
 import { createSlotAction } from "../../../modules/classes/actions";
-import { Button, Field, Toast } from "../../../modules/ui/components/kit";
+import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
+import { Button, Field } from "../../../modules/ui/components/kit";
 
 type ActionState = {
   ok: boolean;
@@ -12,8 +14,6 @@ type ActionState = {
 
 const INITIAL_STATE: ActionState = { ok: false, message: "" };
 
-// O dia da semana no banco vai de 1 (domingo) a 7 (sabado), como o
-// validador de turma (RES-03).
 const WEEKDAYS = [
   { value: 1, label: "Domingo" },
   { value: 2, label: "Segunda" },
@@ -24,13 +24,17 @@ const WEEKDAYS = [
   { value: 7, label: "Sábado" },
 ];
 
+const FIELD_IDS: Record<string, string> = {
+  classTypeId: "turma-modalidade",
+  weekday: "turma-dia",
+  startTime: "turma-inicio",
+  endTime: "turma-fim",
+  capacity: "turma-capacidade",
+};
+
 const NUMBER_CLASS =
   "w-full min-h-[50px] rounded-[var(--r-md)] border-2 border-[var(--preto)] bg-[var(--pena)] px-4";
 
-/**
- * O servidor nomeia o campo invalido em cada erro e separa os erros por
- * "; " (validators.ts). A tela mostra cada um no seu campo.
- */
 function fieldError(message: string, field: string): string {
   const part = message
     .split("; ")
@@ -38,47 +42,22 @@ function fieldError(message: string, field: string): string {
   return part ? part.slice(field.length + 1).trim() : "";
 }
 
-function Feedback({ ok, message }: { ok: boolean; message: string }) {
-  if (!message) return null;
-  if (ok) {
-    return (
-      <div className="mt-3">
-        <Toast>{message}</Toast>
-      </div>
-    );
-  }
-  return (
-    <p
-      role="alert"
-      className="mt-2 text-[14px] font-medium text-[color:var(--erro)]"
-    >
-      {message}
-    </p>
-  );
-}
-
-/**
- * Cadastro de turma (TURM-08 a TURM-11): modalidade, dia da semana, horarios
- * e capacidade. Sem capacidade informada a turma nasce com 8 (RES-02); o
- * servidor recusa dado invalido nomeando o campo.
- */
+/** Criação sob demanda, com oito vagas explícitas e refresh por resposta inteira. */
 export function CreateClassForm({
   classTypes,
 }: {
   classTypes: { id: string; name: string }[];
 }) {
   const router = useRouter();
-
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
-      const capacity = String(formData.get("capacity") ?? "").trim();
       const result = await createSlotAction({
         classTypeId: String(formData.get("classTypeId") ?? ""),
         weekday: Number(formData.get("weekday") ?? 0),
         startTime: String(formData.get("startTime") ?? ""),
         endTime: String(formData.get("endTime") ?? ""),
-        // Sem capacidade: o servidor grava 8 (RES-02)
-        capacity: capacity === "" ? undefined : Number(capacity),
+        capacity: Number(formData.get("capacity") ?? 8),
       });
       return result.ok
         ? { ok: true, message: "Turma criada." }
@@ -87,26 +66,27 @@ export function CreateClassForm({
     INITIAL_STATE,
   );
 
-  // O refresh depende do estado inteiro: com so `state.ok` no array, a
-  // segunda operacao bem-sucedida nao atualizava a listagem.
   useEffect(() => {
-    if (state.ok) router.refresh();
+    if (state.ok) {
+      formRef.current?.reset();
+      router.refresh();
+      return;
+    }
+    const firstInvalid = Object.keys(FIELD_IDS).find((field) =>
+      fieldError(state.message, field),
+    );
+    if (firstInvalid) {
+      document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+    }
   }, [state, router]);
 
   const error = state.ok ? "" : state.message;
-  const namedFields = [
-    "classTypeId",
-    "weekday",
-    "startTime",
-    "endTime",
-    "capacity",
-  ];
-  const generalError = namedFields.some((field) => fieldError(error, field))
-    ? ""
-    : error;
+  const hasFieldError = Object.keys(FIELD_IDS).some((field) =>
+    fieldError(error, field),
+  );
 
   return (
-    <form action={formAction}>
+    <form ref={formRef} action={formAction} aria-label="Criar nova turma">
       <div className="mt-4 grid gap-x-4 sm:grid-cols-2">
         <Field
           label="Modalidade"
@@ -131,7 +111,11 @@ export function CreateClassForm({
           </select>
         </Field>
 
-        <Field label="Dia da semana" id="turma-dia" error={fieldError(error, "weekday")}>
+        <Field
+          label="Dia da semana"
+          id="turma-dia"
+          error={fieldError(error, "weekday")}
+        >
           <select id="turma-dia" name="weekday" required>
             {WEEKDAYS.map((weekday) => (
               <option key={weekday.value} value={weekday.value}>
@@ -141,35 +125,51 @@ export function CreateClassForm({
           </select>
         </Field>
 
-        <Field label="Horário de início" id="turma-inicio" error={fieldError(error, "startTime")}>
+        <Field
+          label="Horário de início"
+          id="turma-inicio"
+          error={fieldError(error, "startTime")}
+        >
           <input id="turma-inicio" name="startTime" type="time" required />
         </Field>
 
-        <Field label="Horário de término" id="turma-fim" error={fieldError(error, "endTime")}>
+        <Field
+          label="Horário de término"
+          id="turma-fim"
+          error={fieldError(error, "endTime")}
+        >
           <input id="turma-fim" name="endTime" type="time" required />
         </Field>
 
         <Field
-          label="Capacidade (opcional)"
+          label="Capacidade"
           id="turma-capacidade"
           error={fieldError(error, "capacity")}
-          help="Sem capacidade, a turma fica com 8 vagas."
+          help="O padrão é 8 vagas por horário."
         >
           <input
             id="turma-capacidade"
             name="capacity"
             type="number"
             min={1}
-            placeholder="8"
+            defaultValue={8}
+            required
             className={NUMBER_CLASS}
           />
         </Field>
       </div>
 
-      <Button type="submit" variant="prim" disabled={pending || classTypes.length === 0}>
+      <Button
+        type="submit"
+        variant="prim"
+        disabled={pending || classTypes.length === 0}
+        aria-disabled={pending || classTypes.length === 0}
+      >
         {pending ? "Criando…" : "Criar turma"}
       </Button>
-      <Feedback ok={state.ok} message={state.ok ? state.message : generalError} />
+      <ActionFeedback
+        state={hasFieldError && !state.ok ? { ...state, message: "" } : state}
+      />
     </form>
   );
 }

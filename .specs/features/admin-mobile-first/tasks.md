@@ -1168,12 +1168,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The form never mounts until `Nova turma` is chosen; cancel/close restores the list
-- [ ] Modality, weekday, time and capacity are labelled; capacity defaults to 8 and cannot be submitted empty
-- [ ] Success refreshes the group and clears the form; two successes both refresh
-- [ ] Browser assertion for create is added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client form); the walk verifies it
+- [x] The form never mounts until `Nova turma` is chosen; cancel/close restores the list
+- [x] Modality, weekday, time and capacity are labelled; capacity defaults to 8 and cannot be submitted empty
+- [x] Success refreshes the group and clears the form; two successes both refresh
+- [x] Browser assertion for create is added to the walk (execution consolidated in T49)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (79 files, 526 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk assertions added; build gate 79 files/526 tests, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

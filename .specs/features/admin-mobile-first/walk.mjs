@@ -28,6 +28,7 @@ const studentWalk = {
   id: "",
   planId: "",
 };
+const classWalk = { slotId: "", secondSlotId: "" };
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
@@ -685,12 +686,55 @@ try {
   );
 
   await page.getByRole("link", { name: "Nova turma", exact: true }).click();
-  await page.locator("#turma-modalidade").waitFor();
+  const classCreateForm = page.locator('form[aria-label="Criar nova turma"]');
+  await classCreateForm.waitFor();
   check(
     "Nova turma abre criação sob demanda ao lado da lista",
     new URL(page.url()).searchParams.get("nova") === "1" &&
       await page.locator('[data-workflow-panel="true"]').isVisible() &&
       await page.locator('[data-class-config="true"]').isVisible(),
+  );
+  check(
+    "criação de turma nomeia os campos e exige o default de 8 vagas",
+    (await classCreateForm.getByLabel("Capacidade", { exact: true }).inputValue()) === "8" &&
+      (await classCreateForm.getByLabel("Capacidade", { exact: true }).getAttribute("required")) !== null &&
+      await classCreateForm.getByLabel("Modalidade", { exact: true }).isVisible() &&
+      await classCreateForm.getByLabel("Dia da semana", { exact: true }).isVisible() &&
+      await classCreateForm.getByLabel("Horário de início", { exact: true }).isVisible() &&
+      await classCreateForm.getByLabel("Horário de término", { exact: true }).isVisible(),
+  );
+  await classCreateForm.getByLabel("Dia da semana", { exact: true }).selectOption({ label: "Sábado" });
+  await classCreateForm.getByLabel("Horário de início", { exact: true }).fill("23:05");
+  await classCreateForm.getByLabel("Horário de término", { exact: true }).fill("23:55");
+  await classCreateForm.getByRole("button", { name: "Criar turma", exact: true }).click();
+  const createdClassRow = page.locator("[data-class-id]")
+    .filter({ hasText: "Sábado" })
+    .filter({ hasText: "23:05" })
+    .last();
+  await createdClassRow.waitFor();
+  classWalk.slotId = await createdClassRow.getAttribute("data-class-id") ?? "";
+  check(
+    "criar turma usa 8 vagas atualiza o grupo e limpa o formulário",
+    (await createdClassRow.innerText()).includes("Capacidade 8 alunas") &&
+      (await classCreateForm.getByLabel("Horário de início", { exact: true }).inputValue()) === "" &&
+      (await classCreateForm.getByLabel("Capacidade", { exact: true }).inputValue()) === "8",
+  );
+  await classCreateForm.getByLabel("Dia da semana", { exact: true }).selectOption({ label: "Sábado" });
+  await classCreateForm.getByLabel("Horário de início", { exact: true }).fill("23:10");
+  await classCreateForm.getByLabel("Horário de término", { exact: true }).fill("23:56");
+  await classCreateForm.getByRole("button", { name: "Criar turma", exact: true }).click();
+  const secondCreatedClassRow = page.locator("[data-class-id]")
+    .filter({ hasText: "Sábado" })
+    .filter({ hasText: "23:10" })
+    .last();
+  await secondCreatedClassRow.waitFor();
+  classWalk.secondSlotId = await secondCreatedClassRow.getAttribute("data-class-id") ?? "";
+  check(
+    "segunda criação de turma também atualiza o grupo",
+    classWalk.slotId.length > 0 &&
+      classWalk.secondSlotId.length > 0 &&
+      classWalk.slotId !== classWalk.secondSlotId &&
+      (await secondCreatedClassRow.innerText()).includes("Capacidade 8 alunas"),
   );
   await page.getByRole("link", { name: "Fechar Nova turma e voltar", exact: true }).click();
   const editableClass = page.locator("[data-class-id]").first();
