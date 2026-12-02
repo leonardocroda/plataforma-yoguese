@@ -1234,10 +1234,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] `formatPlanPrice("120.00")` renders `R$ 120,00` and the help text explains the accepted stored format
-- [ ] No price table or new currency rule is introduced
-- [ ] Quick gate passes: `npx vitest run src/modules/plans/domain/__tests__/presentation.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including zero/decimal formatting
+- [x] `formatPlanPrice("120.00")` renders `R$ 120,00` and the help text explains the accepted stored format
+- [x] No price table or new currency rule is introduced
+- [x] Quick gate passes: `npx vitest run src/modules/plans/domain/__tests__/presentation.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including zero/decimal formatting (1 test)
 
 **Tests**: unit
 **Gate**: quick
