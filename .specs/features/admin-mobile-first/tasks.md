@@ -1019,10 +1019,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Return, cancel and reason requirements are derived from status, never from route state
-- [ ] A cancellation is flagged as requiring a consequence confirmation; unavailable actions are absent, not disabled
-- [ ] Quick gate passes: `npx vitest run src/modules/credits/domain/__tests__/credit-actions.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including every status/action combination
+- [x] Return, cancel and reason requirements are derived from status, never from route state
+- [x] A cancellation is flagged as requiring a consequence confirmation; unavailable actions are absent, not disabled
+- [x] Quick gate passes: `npx vitest run src/modules/credits/domain/__tests__/credit-actions.test.ts --reporter=verbose` (1 test)
+- [x] Test count: every selected test passes, including every status/action combination (1 test)
 
 **Tests**: unit
 **Gate**: quick
