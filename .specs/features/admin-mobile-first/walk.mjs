@@ -1620,6 +1620,9 @@ try {
 }
 
 const failed = results.filter((result) => !result.ok);
+for (const result of failed) {
+  console.log(`FAILED ${result.name}${result.detail ? ` - ${result.detail}` : ""}`);
+}
 console.log(`shell walk: ${results.length - failed.length}/${results.length} assertions passed`);
 if (failed.length === 0) {
   console.log("walk: every route, gesture and 8 captures passed");
