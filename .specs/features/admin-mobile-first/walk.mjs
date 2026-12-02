@@ -1,8 +1,8 @@
 // Walk do admin mobile-first. Este arquivo cresce com as tasks de rota e e
-// concluido na T57. Requer o dev server em ADMIN_WALK_BASE_URL (padrao 3005),
-// o Postgres de desenvolvimento e o Edge/Chromium instalado.
+// concluido na T57. Usa ADMIN_WALK_BASE_URL (padrao 3005), iniciando o dev
+// server quando necessario. Requer o Postgres de desenvolvimento e Edge/Chromium.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "file:///C:/Users/leona/projects/plataforma-yoguese/node_modules/playwright-core/index.mjs";
 
 const BASE = process.env.ADMIN_WALK_BASE_URL ?? "http://localhost:3005";
@@ -87,6 +87,41 @@ function pngSize(path) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
+async function serverResponds() {
+  try {
+    const response = await fetch(`${BASE}/login`, { signal: AbortSignal.timeout(3000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+let ownedServer = null;
+if (!(await serverResponds())) {
+  const url = new URL(BASE);
+  ownedServer = spawn(
+    process.execPath,
+    [
+      "node_modules/next/dist/bin/next",
+      "dev",
+      "--hostname",
+      url.hostname,
+      "--port",
+      url.port || "3000",
+    ],
+    { cwd: process.cwd(), stdio: "ignore", windowsHide: true },
+  );
+  let ready = false;
+  for (let attempt = 0; attempt < 180 && !ready; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    ready = await serverResponds();
+  }
+  if (!ready) {
+    ownedServer.kill();
+    throw new Error(`dev server did not start at ${BASE}`);
+  }
+}
+
 const browser = await chromium.launch({ headless: true, channel: "msedge" });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript(() => {
@@ -125,7 +160,7 @@ function nextWeekday(date, weekday) {
 
 async function openGrade(width) {
   await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
-  await page.goto(`${BASE}/grade`, { waitUntil: "load" });
+  await page.goto(`${BASE}/grade`, { waitUntil: "networkidle" });
   await page.locator("main").last().waitFor();
 }
 
@@ -142,7 +177,7 @@ async function capture(options) {
 }
 
 async function requestExperimental(name, phone) {
-  await page.goto(`${BASE}/experimental`, { waitUntil: "load" });
+  await page.goto(`${BASE}/experimental`, { waitUntil: "networkidle" });
   await page.locator('button[aria-pressed]').first().click();
   await page.getByLabel("Seu nome", { exact: true }).fill(name);
   await page.getByLabel("Telefone", { exact: true }).fill(phone);
@@ -152,7 +187,7 @@ async function requestExperimental(name, phone) {
 }
 
 try {
-  await page.goto(`${BASE}/login`, { waitUntil: "load" });
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
   await page.getByLabel("E-mail").fill(ADMIN.email);
   await page.getByLabel("Senha").fill(ADMIN.password);
   await Promise.all([
@@ -172,7 +207,7 @@ try {
   );
   await capture({ path: `${OUT}/agenda-mobile.running.png`, fullPage: false });
 
-  await page.goto(`${BASE}/grade?view=dia&data=${studioToday}&ocorrencia=missing`, { waitUntil: "load" });
+  await page.goto(`${BASE}/grade?view=dia&data=${studioToday}&ocorrencia=missing`, { waitUntil: "networkidle" });
   check(
     "ocorrencia invalida mostra estado explicito",
     await page.getByText("A aula não foi encontrada", { exact: true }).isVisible(),
@@ -226,7 +261,7 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos`, { waitUntil: "networkidle" });
   await page.route("**/grade", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue();
@@ -243,7 +278,7 @@ try {
   await page.waitForURL(/\/grade/);
   await page.unroute("**/grade");
 
-  await page.goto(`${BASE}/walk-error-check`, { waitUntil: "load" });
+  await page.goto(`${BASE}/walk-error-check`, { waitUntil: "networkidle" });
   let errorVisible = false;
   try {
     await page.getByRole("heading", { name: "Não foi possível carregar", exact: true }).waitFor({ timeout: 45000 });
@@ -258,7 +293,7 @@ try {
   );
   if (errorVisible) {
     await page.getByRole("button", { name: "Tentar de novo", exact: true }).click();
-    await page.waitForTimeout(500);
+    await page.waitForLoadState("networkidle");
     check(
       "retry do error boundary permanece no shell administrativo",
       page.url().includes("/walk-error-check") &&
@@ -283,7 +318,7 @@ try {
     await moreTrigger.evaluate((element) => element === document.activeElement),
   );
 
-  await page.goto(`${BASE}/grade?view=dia&data=2026-12-01&ocorrencia=slot-antigo`, { waitUntil: "load" });
+  await page.goto(`${BASE}/grade?view=dia&data=2026-12-01&ocorrencia=slot-antigo`, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Semana", exact: true }).click();
   await page.waitForURL(/view=semana/);
   let url = new URL(page.url());
@@ -350,7 +385,7 @@ try {
     );
     const fixedUrl = new URL(page.url());
     fixedUrl.searchParams.set("acao", "fixo");
-    await page.goto(fixedUrl.toString(), { waitUntil: "load" });
+    await page.goto(fixedUrl.toString(), { waitUntil: "networkidle" });
     await page.locator('form[aria-label="Vincular horário fixo"]').waitFor();
     check(
       "fixo abre com a mesma ocorrencia e sem submeter",
@@ -365,7 +400,7 @@ try {
 
     const occurrenceUrl = new URL(page.url());
     occurrenceUrl.searchParams.delete("acao");
-    await page.goto(occurrenceUrl.toString(), { waitUntil: "load" });
+    await page.goto(occurrenceUrl.toString(), { waitUntil: "networkidle" });
     const lessonActions = page.locator('section[aria-label="Ações da aula"]');
     if ((await lessonActions.count()) > 0) {
       check(
@@ -433,7 +468,7 @@ try {
   await requestExperimental(experimentalWalk.conversionName, experimentalWalk.conversionPhone);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
+  await page.goto(`${BASE}/experimentais`, { waitUntil: "networkidle" });
   check(
     "experimentais abre pendencias antes das proximas",
     await page.locator('[data-experimental-list="true"]').isVisible() &&
@@ -513,7 +548,7 @@ try {
     page.url(),
   );
 
-  await page.goto(`${BASE}/experimentais?visao=invalida&telefone=abc`, { waitUntil: "load" });
+  await page.goto(`${BASE}/experimentais?visao=invalida&telefone=abc`, { waitUntil: "networkidle" });
   check(
     "filtros invalidos de experimentais voltam ao quadro seguro",
     (await page.getByLabel("Buscar por telefone", { exact: true }).inputValue()) === "" &&
@@ -522,7 +557,7 @@ try {
       await page.locator('[data-section="upcoming"]').isVisible(),
   );
 
-  await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
+  await page.goto(`${BASE}/experimentais`, { waitUntil: "networkidle" });
   const approvalRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.approvalName }).first();
   await approvalRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
   await page.locator('[data-detail-section="summary"]').waitFor();
@@ -562,7 +597,7 @@ try {
     (await paymentValue.innerText()) === "Reembolsado",
   );
 
-  await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "load" });
+  await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "networkidle" });
   const conversionRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.conversionName }).first();
   await conversionRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
   await page.locator('[data-detail-section="summary"]').waitFor();
@@ -575,7 +610,7 @@ try {
     if ((await dismiss.count()) > 0) await dismiss.click();
   }
   sql(`UPDATE class_sessions SET session_date = CURRENT_DATE - (1 + floor(random() * 1000))::int WHERE id = (SELECT class_session_id FROM experimentals WHERE id = '${conversionId}')`);
-  await page.reload({ waitUntil: "load" });
+  await page.reload({ waitUntil: "networkidle" });
   const conversionForm = page.locator('form[aria-label="Converter experimental em aluna"]');
   await conversionForm.waitFor();
   const conversionSlotId = sql(`SELECT cs.id FROM class_slots cs JOIN class_types ct ON ct.id = cs.class_type_id WHERE cs.status = 'ATIVA' AND ct.status = 'ATIVA' AND (SELECT COUNT(*) FROM fixed_enrollments fe WHERE fe.class_slot_id = cs.id AND fe.status = 'ATIVA' AND (fe.end_date IS NULL OR fe.end_date >= CURRENT_DATE)) < cs.capacity ORDER BY cs.created_at DESC LIMIT 1`);
@@ -616,7 +651,7 @@ try {
   );
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos`, { waitUntil: "networkidle" });
   check(
     "lista de alunas abre sem formularios montados",
     (await page.locator('[data-student-list="true"]').isVisible()) &&
@@ -684,7 +719,7 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos`, { waitUntil: "networkidle" });
   await capture({ path: `${OUT}/students-mobile.running.png`, fullPage: false });
   await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(studentWalk.editedName);
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
@@ -696,7 +731,7 @@ try {
       (await page.locator("main li").first().innerText()).includes(studentWalk.editedName),
     page.url(),
   );
-  await page.reload({ waitUntil: "load" });
+  await page.reload({ waitUntil: "networkidle" });
   check(
     "busca sobrevive ao refresh",
     (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === studentWalk.editedName &&
@@ -713,35 +748,35 @@ try {
       (await page.locator("main li").first().innerText()).includes(studentWalk.editedName),
   );
 
-  await page.goto(`${BASE}/alunos?status=ATIVO&plano=${studentWalk.planId}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos?status=ATIVO&plano=${studentWalk.planId}`, { waitUntil: "networkidle" });
   check(
     "status e plano ficam explícitos na URL e nos controles",
     (await page.locator("#student-status").inputValue()) === "ATIVO" &&
       (await page.locator("#student-plan").inputValue()) === studentWalk.planId &&
       await page.getByText(studentWalk.editedName, { exact: true }).first().isVisible(),
   );
-  await page.goto(`${BASE}/alunos?status=INATIVO&plano=${studentWalk.planId}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos?status=INATIVO&plano=${studentWalk.planId}`, { waitUntil: "networkidle" });
   check(
     "status e plano combinam com AND",
     await page.getByRole("heading", { name: "Nenhuma aluna encontrada", exact: true }).isVisible() &&
       (await page.getByText(studentWalk.editedName, { exact: true }).count()) === 0,
   );
 
-  await page.goto(`${BASE}/alunos?status=REMOVIDA&plano=missing`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos?status=REMOVIDA&plano=missing`, { waitUntil: "networkidle" });
   check(
     "filtros inválidos voltam ao default seguro",
     (await page.locator("#student-status").inputValue()) === "" &&
       (await page.locator("#student-plan").inputValue()) === "" &&
       await page.getByText(studentWalk.editedName, { exact: true }).first().isVisible(),
   );
-  await page.goto(`${BASE}/alunos?busca=${encodeURIComponent(studentWalk.editedName)}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos?busca=${encodeURIComponent(studentWalk.editedName)}`, { waitUntil: "networkidle" });
   check(
     "deep link legado busca continua resolvendo",
     (await page.locator("main li").count()) === 1 &&
       (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === studentWalk.editedName,
   );
 
-  await page.goto(`${BASE}/alunos?editar=${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos?editar=${studentWalk.id}`, { waitUntil: "networkidle" });
   check(
     "edicao mobile usa a pagina inteira sem duplicar a lista",
     await page.locator('[data-workflow-panel="true"]').isVisible() &&
@@ -749,7 +784,7 @@ try {
   );
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE}/alunos?search=${encodeURIComponent(studentWalk.editedName)}&editar=${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos?search=${encodeURIComponent(studentWalk.editedName)}&editar=${studentWalk.id}`, { waitUntil: "networkidle" });
   const studentOverviewBox = await page.locator('[data-student-list="true"]').boundingBox();
   const studentPanelBox = await page.locator('[data-workflow-panel="true"]').boundingBox();
   check(
@@ -768,7 +803,7 @@ try {
   );
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE}/turmas`, { waitUntil: "load" });
+  await page.goto(`${BASE}/turmas`, { waitUntil: "networkidle" });
   check(
     "turmas abre as duas seções sem formulários montados",
     await page.locator('[data-class-config="true"]').isVisible() &&
@@ -860,7 +895,7 @@ try {
   );
   await page.getByRole("link", { name: "Fechar Editar turma e voltar", exact: true }).click();
 
-  await page.goto(`${BASE}/turmas?recurso=turmas&editar=${classWalk.slotId}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/turmas?recurso=turmas&editar=${classWalk.slotId}`, { waitUntil: "networkidle" });
   const classEditForm = page.locator('form[aria-label="Editar turma"]');
   await classEditForm.waitFor();
   check(
@@ -978,7 +1013,7 @@ try {
   );
   await page.getByRole("link", { name: "Fechar Editar modalidade e voltar", exact: true }).click();
 
-  await page.goto(`${BASE}/planos`, { waitUntil: "load" });
+  await page.goto(`${BASE}/planos`, { waitUntil: "networkidle" });
   check(
     "planos abrem lista antes de qualquer formulário",
     await page.locator('[data-plan-list="true"]').isVisible() &&
@@ -1032,7 +1067,7 @@ try {
   await createdPlanRow.getByText("Inativo", { exact: true }).waitFor();
   check("inativar plano atualiza o status sem esconder o registro", await createdPlanRow.isVisible());
 
-  await page.goto(`${BASE}/feriados`, { waitUntil: "load" });
+  await page.goto(`${BASE}/feriados`, { waitUntil: "networkidle" });
   check(
     "feriados abrem lista sem formulários e com grupos ordenados",
     (await page.locator('form[aria-label="Criar feriado"], form[aria-label="Criar recesso"], form[aria-label="Editar feriado"], form[aria-label="Editar recesso"]').count()) === 0 &&
@@ -1135,12 +1170,13 @@ try {
 
   const bookingDate = nextWeekday(studioToday, 6);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${BASE}/grade?view=dia&data=${bookingDate}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/grade?view=dia&data=${bookingDate}`, { waitUntil: "networkidle" });
   const bookableOccurrence = page.locator(`a[href*="${classWalk.slotId}"]`).first();
   await bookableOccurrence.click();
   await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
   const historyBookingForm = page.locator('form[aria-label="Adicionar agendamento"]');
   await historyBookingForm.waitFor();
+  await page.waitForLoadState("networkidle");
   await historyBookingForm.locator("#grade-aluno").selectOption({ label: studentWalk.editedName });
   await historyBookingForm.locator("#grade-tipo").selectOption("EXPERIMENTAL");
   const bookingResponsePromise = page.waitForResponse(
@@ -1167,7 +1203,7 @@ try {
   const bookedDate = bookedOccurrenceUrl.searchParams.get("data") ?? "";
   const bookedOccurrence = bookedOccurrenceUrl.searchParams.get("ocorrencia") ?? "";
 
-  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "networkidle" });
   const profileHeadings = await page.locator("main h1, main h2").allTextContents();
   const requiredProfileSections = [
     "Dados cadastrais",
@@ -1224,7 +1260,7 @@ try {
     new URL(page.url()).searchParams.get("ocorrencia") === bookedOccurrence,
   );
 
-  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Editar", exact: true }).click();
   await page.locator('form[aria-label="Editar cadastro da aluna"]').waitFor();
   check(
@@ -1232,7 +1268,7 @@ try {
     new URL(page.url()).searchParams.get("editar") === studentWalk.id &&
       (await page.locator("#aluno-nome").inputValue()) === studentWalk.editedName,
   );
-  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Ver créditos", exact: true }).click();
   await page.waitForURL(/\/creditos/);
   await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).waitFor();
@@ -1347,7 +1383,7 @@ try {
       (await secondHistory.getAttribute("open")) !== null,
   );
   const deepLinkedCreditId = await manualCredits.nth(1).getAttribute("data-credit-id");
-  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=${deepLinkedCreditId}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=${deepLinkedCreditId}`, { waitUntil: "networkidle" });
   const deepLinkedHistory = page.locator(`details[data-credit-history="${deepLinkedCreditId}"]`);
   await deepLinkedHistory.waitFor();
   check(
@@ -1356,20 +1392,20 @@ try {
       (await page.locator("details[data-credit-history][open]").count()) === 1,
   );
 
-  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=missing`, { waitUntil: "load" });
+  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=missing`, { waitUntil: "networkidle" });
   check(
     "credito inválido não escolhe outro histórico",
     await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible() &&
       (await page.locator("details[data-credit-history][open]").count()) === 0,
   );
-  await page.goto(`${BASE}/creditos?aluna=missing&credito=${deepLinkedCreditId}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/creditos?aluna=missing&credito=${deepLinkedCreditId}`, { waitUntil: "networkidle" });
   check(
     "aluna inválida mostra estado seguro sem vazar créditos",
     await page.getByRole("heading", { name: "Aluna não encontrada", exact: true }).isVisible() &&
       (await page.locator('[data-credit-list="true"], details[data-credit-history]').count()) === 0,
   );
 
-  await page.goto(`${BASE}/creditos`, { waitUntil: "load" });
+  await page.goto(`${BASE}/creditos`, { waitUntil: "networkidle" });
   check(
     "créditos sem aluna oferece busca e nenhum ledger",
     await page.getByLabel("Buscar aluna", { exact: true }).isVisible() &&
@@ -1393,14 +1429,14 @@ try {
     await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible(),
   );
 
-  await page.goto(`${BASE}/creditos?aluno=${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/creditos?aluno=${studentWalk.id}`, { waitUntil: "networkidle" });
   check(
     "parâmetro legado aluno conserva a seleção correta",
     await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible(),
   );
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}`, { waitUntil: "networkidle" });
   await page.locator('[data-credit-summary="true"]').waitFor();
   await capture({ path: `${OUT}/credits-desktop.running.png`, fullPage: false });
 
@@ -1420,7 +1456,7 @@ try {
   for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
     for (const route of matrixRoutes) {
-      await page.goto(route, { waitUntil: "load" });
+      await page.goto(route, { waitUntil: "networkidle" });
       const path = new URL(route).pathname;
       const metrics = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -1467,7 +1503,7 @@ try {
 
   for (const route of matrixRoutes.slice(0, 7)) {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(route, { waitUntil: "load" });
+    await page.goto(route, { waitUntil: "networkidle" });
     const smallTargets = await page.evaluate(() =>
       [...document.querySelectorAll("main a, main button, main summary, nav a, nav button")]
         .filter((element) => {
@@ -1498,7 +1534,7 @@ try {
   await page.keyboard.press("Escape");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`${BASE}/grade`, { waitUntil: "load" });
+  await page.goto(`${BASE}/grade`, { waitUntil: "networkidle" });
   const reduced = await page.evaluate(() => ({
     scroll: getComputedStyle(document.documentElement).scrollBehavior,
     durations: [...document.querySelectorAll("main a, main button, nav a, nav button")]
@@ -1511,7 +1547,7 @@ try {
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
-  await page.goto(`${BASE}/planos?nova=1`, { waitUntil: "load" });
+  await page.goto(`${BASE}/planos?nova=1`, { waitUntil: "networkidle" });
   const pendingForm = page.locator('form[aria-label="Criar plano"]');
   await pendingForm.getByLabel("Nome", { exact: true }).fill(`Plano Pending ${Date.now()}`);
   await pendingForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("50.00");
@@ -1542,7 +1578,7 @@ try {
     [`${BASE}/feriados?recurso=invalido&editar=missing`, "Feriado não encontrado"],
   ];
   for (const [route, expected] of invalidCases) {
-    await page.goto(route, { waitUntil: "load" });
+    await page.goto(route, { waitUntil: "networkidle" });
     const text = await page.locator("body").innerText();
     check(
       `URL inválida tem fallback seguro: ${new URL(route).pathname}`,
@@ -1552,7 +1588,7 @@ try {
 
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const guest = await guestContext.newPage();
-  await guest.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  await guest.goto(`${BASE}/alunos`, { waitUntil: "networkidle" });
   check("admin sem sessão redireciona para login", guest.url().includes("/login"), guest.url());
   await guestContext.close();
 
@@ -1580,6 +1616,7 @@ try {
   check("shell sem pageerror", pageErrors.length === 0, pageErrors.join(" | "));
   await browser.close();
   rmSync(ERROR_ROUTE, { recursive: true, force: true });
+  ownedServer?.kill();
 }
 
 const failed = results.filter((result) => !result.ok);
