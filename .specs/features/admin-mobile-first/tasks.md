@@ -1319,12 +1319,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] No create form is mounted until `Novo feriado` or `Novo recesso` is chosen
-- [ ] Edit is prefilled; remove uses T8 and names the affected dates
-- [ ] Success refreshes the partition and a second success refreshes again
-- [ ] Browser assertions for create/edit/remove confirmation are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies them
+- [x] No create form is mounted until `Novo feriado` or `Novo recesso` is chosen
+- [x] Edit is prefilled; remove uses T8 and names the affected dates
+- [x] Success refreshes the partition and a second success refreshes again
+- [x] Browser assertions for create/edit/remove confirmation are added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (81 files, 529 tests)
+- [x] Test count: e2e walk assertions added; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

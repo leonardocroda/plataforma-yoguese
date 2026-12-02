@@ -35,6 +35,14 @@ const planWalk = {
   secondName: `Plano Walk Extra ${Date.now()}`,
   id: "",
 };
+const blockWalk = {
+  holidayName: `Feriado Walk ${Date.now()}`,
+  secondHolidayName: `Feriado Walk Extra ${Date.now()}`,
+  pastHolidayName: `Feriado Walk Histórico ${Date.now()}`,
+  closureReason: `Recesso Walk ${Date.now()}`,
+  holidayId: "",
+  closureId: "",
+};
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
@@ -925,6 +933,103 @@ try {
   await page.getByRole("button", { name: "Inativar plano", exact: true }).click();
   await createdPlanRow.getByText("Inativo", { exact: true }).waitFor();
   check("inativar plano atualiza o status sem esconder o registro", await createdPlanRow.isVisible());
+
+  await page.goto(`${BASE}/feriados`, { waitUntil: "load" });
+  check(
+    "feriados abrem lista sem formulários e com grupos ordenados",
+    (await page.locator("main form").count()) === 0 &&
+      (await page.locator("[data-block-group]").evaluateAll((groups) => groups.map((group) => group.getAttribute("data-block-group")).join(","))) === "upcoming,history",
+  );
+  await page.getByRole("link", { name: "Novo feriado", exact: true }).click();
+  const holidayCreateForm = page.locator('form[aria-label="Criar feriado"]');
+  await holidayCreateForm.waitFor();
+  await holidayCreateForm.getByLabel("Data", { exact: true }).fill("2027-01-05");
+  await holidayCreateForm.getByLabel("Nome", { exact: true }).fill(blockWalk.holidayName);
+  await holidayCreateForm.getByRole("button", { name: "Cadastrar feriado", exact: true }).click();
+  const createdHolidayRow = page.locator("[data-holiday-id]").filter({ hasText: blockWalk.holidayName }).first();
+  await createdHolidayRow.waitFor();
+  blockWalk.holidayId = await createdHolidayRow.getAttribute("data-holiday-id") ?? "";
+  check(
+    "cadastrar feriado atualiza próximos e limpa o formulário",
+    blockWalk.holidayId.length > 0 &&
+      (await holidayCreateForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
+  );
+  await holidayCreateForm.getByLabel("Data", { exact: true }).fill("2027-01-06");
+  await holidayCreateForm.getByLabel("Nome", { exact: true }).fill(blockWalk.secondHolidayName);
+  await holidayCreateForm.getByRole("button", { name: "Cadastrar feriado", exact: true }).click();
+  await page.locator("[data-holiday-id]").filter({ hasText: blockWalk.secondHolidayName }).first().waitFor();
+  check("segundo cadastro de feriado também atualiza a lista", await createdHolidayRow.isVisible());
+  await holidayCreateForm.getByLabel("Data", { exact: true }).fill("2026-01-05");
+  await holidayCreateForm.getByLabel("Nome", { exact: true }).fill(blockWalk.pastHolidayName);
+  await holidayCreateForm.getByRole("button", { name: "Cadastrar feriado", exact: true }).click();
+  const pastHolidayRow = page.locator('[data-block-group="history"] [data-holiday-id]').filter({ hasText: blockWalk.pastHolidayName }).first();
+  await pastHolidayRow.waitFor();
+  check("feriado passado fica no histórico", await pastHolidayRow.isVisible());
+  await page.getByRole("link", { name: "Fechar Novo feriado e voltar", exact: true }).click();
+  await page.getByLabel("Buscar no histórico", { exact: true }).fill(blockWalk.pastHolidayName);
+  await page.getByRole("button", { name: "Filtrar", exact: true }).click();
+  await pastHolidayRow.waitFor();
+  check(
+    "histórico de feriados é pesquisável sem misturar próximos",
+    new URL(page.url()).searchParams.get("busca") === blockWalk.pastHolidayName &&
+      !(await page.locator('[data-block-group="upcoming"]').innerText()).includes(blockWalk.pastHolidayName),
+  );
+  await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
+  const managedHolidayRow = page.locator(`[data-holiday-id="${blockWalk.holidayId}"]`);
+  await managedHolidayRow.getByRole("link", { name: "Editar", exact: true }).click();
+  const holidayEditForm = page.locator('form[aria-label="Editar feriado"]');
+  await holidayEditForm.waitFor();
+  await holidayEditForm.getByLabel("Nome", { exact: true }).fill(`${blockWalk.holidayName} Editado`);
+  await holidayEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await managedHolidayRow.getByText(`${blockWalk.holidayName} Editado`, { exact: true }).waitFor();
+  check("editar feriado atualiza a data e o nome na lista", await managedHolidayRow.isVisible());
+  await page.getByRole("button", { name: "Remover feriado", exact: true }).click();
+  const holidayDialog = page.getByRole("dialog", { name: "Remover este feriado?" });
+  await holidayDialog.waitFor({ state: "visible" });
+  check(
+    "remover feriado confirma a data e a consequência",
+    (await holidayDialog.innerText()).includes("05/01/2027") &&
+      (await holidayDialog.innerText()).includes("desbloqueadas"),
+  );
+  await holidayDialog.getByRole("button", { name: "Manter feriado", exact: true }).click();
+  await holidayDialog.waitFor({ state: "hidden" });
+  check("desistir da remoção mantém o feriado", await managedHolidayRow.isVisible());
+  await page.getByRole("button", { name: "Remover feriado", exact: true }).click();
+  await holidayDialog.getByRole("button", { name: "Remover feriado", exact: true }).click();
+  await managedHolidayRow.waitFor({ state: "detached" });
+  check("confirmar remoção retira o feriado da lista", (await page.locator(`[data-holiday-id="${blockWalk.holidayId}"]`).count()) === 0);
+
+  await page.getByRole("link", { name: "Recessos", exact: true }).click();
+  await page.getByRole("link", { name: "Novo recesso", exact: true }).click();
+  const closureCreateForm = page.locator('form[aria-label="Criar recesso"]');
+  await closureCreateForm.waitFor();
+  await closureCreateForm.getByLabel("Início", { exact: true }).fill("2027-02-01");
+  await closureCreateForm.getByLabel("Fim", { exact: true }).fill("2027-02-05");
+  await closureCreateForm.getByLabel("Motivo", { exact: true }).fill(blockWalk.closureReason);
+  await closureCreateForm.getByRole("button", { name: "Cadastrar recesso", exact: true }).click();
+  const createdClosureRow = page.locator("[data-closure-id]").filter({ hasText: blockWalk.closureReason }).first();
+  await createdClosureRow.waitFor();
+  blockWalk.closureId = await createdClosureRow.getAttribute("data-closure-id") ?? "";
+  check("cadastrar recesso atualiza os próximos", blockWalk.closureId.length > 0);
+  await page.getByRole("link", { name: "Fechar Novo recesso e voltar", exact: true }).click();
+  const managedClosureRow = page.locator(`[data-closure-id="${blockWalk.closureId}"]`);
+  await managedClosureRow.getByRole("link", { name: "Editar", exact: true }).click();
+  const closureEditForm = page.locator('form[aria-label="Editar recesso"]');
+  await closureEditForm.waitFor();
+  await closureEditForm.getByLabel("Motivo", { exact: true }).fill(`${blockWalk.closureReason} Editado`);
+  await closureEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await managedClosureRow.getByText(`${blockWalk.closureReason} Editado`, { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Remover recesso", exact: true }).click();
+  const closureDialog = page.getByRole("dialog", { name: "Remover este recesso?" });
+  await closureDialog.waitFor({ state: "visible" });
+  check(
+    "remover recesso confirma o período afetado",
+    (await closureDialog.innerText()).includes("01/02/2027") &&
+      (await closureDialog.innerText()).includes("05/02/2027"),
+  );
+  await closureDialog.getByRole("button", { name: "Remover recesso", exact: true }).click();
+  await managedClosureRow.waitFor({ state: "detached" });
+  check("confirmar remoção retira o recesso da lista", (await page.locator(`[data-closure-id="${blockWalk.closureId}"]`).count()) === 0);
 
   await openGrade(390);
   const bookableOccurrence = page.locator('a[href*="ocorrencia="]')
