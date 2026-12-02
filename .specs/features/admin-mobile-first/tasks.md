@@ -1254,12 +1254,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] No form mounts on bare `/planos`; `Novo plano` and `Editar` open it prefilled/empty
-- [ ] Price is shown as BRL with help and field errors stay server-authoritative
-- [ ] Two successes refresh twice; pending only disables the active form
-- [ ] Browser assertions for create/edit are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies them
+- [x] No form mounts on bare `/planos`; `Novo plano` and `Editar` open it prefilled/empty
+- [x] Price is shown as BRL with help and field errors stay server-authoritative
+- [x] Two successes refresh twice; pending only disables the active form
+- [x] Browser assertions for create/edit are added to the walk (execution consolidated with T52)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (80 files, 527 tests)
+- [x] Test count: e2e walk assertions added; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

@@ -30,6 +30,11 @@ const studentWalk = {
 };
 const classWalk = { slotId: "", secondSlotId: "" };
 const modalityWalk = { name: `Modalidade Walk ${Date.now()}`, editedName: "", id: "" };
+const planWalk = {
+  name: `Plano Walk ${Date.now()}`,
+  secondName: `Plano Walk Extra ${Date.now()}`,
+  id: "",
+};
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
@@ -866,6 +871,60 @@ try {
       (await editedModalityRow.innerText()).includes("Ativa"),
   );
   await page.getByRole("link", { name: "Fechar Editar modalidade e voltar", exact: true }).click();
+
+  await page.goto(`${BASE}/planos`, { waitUntil: "load" });
+  check(
+    "planos abrem lista antes de qualquer formulário",
+    await page.locator('[data-plan-list="true"]').isVisible() &&
+      (await page.locator("main form").count()) === 0,
+  );
+  await page.getByRole("link", { name: "Novo plano", exact: true }).click();
+  const planCreateForm = page.locator('form[aria-label="Criar plano"]');
+  await planCreateForm.waitFor();
+  check(
+    "novo plano explica o formato do preço",
+    (await planCreateForm.innerText()).includes("ponto decimal") &&
+      (await planCreateForm.getByLabel("Valor mensal (R$)", { exact: true }).getAttribute("placeholder")) === "Ex.: 180.00",
+  );
+  await planCreateForm.getByLabel("Nome", { exact: true }).fill(planWalk.name);
+  await planCreateForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("123.45");
+  await planCreateForm.getByLabel("Aulas por semana", { exact: true }).fill("1");
+  await planCreateForm.getByRole("button", { name: "Criar plano", exact: true }).click();
+  const createdPlanRow = page.locator("[data-plan-id]").filter({ hasText: planWalk.name }).first();
+  await createdPlanRow.waitFor();
+  planWalk.id = await createdPlanRow.getAttribute("data-plan-id") ?? "";
+  check(
+    "criar plano atualiza a lista em BRL e limpa o formulário",
+    planWalk.id.length > 0 &&
+      (await createdPlanRow.innerText()).includes("R$ 123,45") &&
+      (await planCreateForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
+  );
+  await planCreateForm.getByLabel("Nome", { exact: true }).fill(planWalk.secondName);
+  await planCreateForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("99.00");
+  await planCreateForm.getByLabel("Aulas por semana", { exact: true }).fill("2");
+  await planCreateForm.getByRole("button", { name: "Criar plano", exact: true }).click();
+  await page.locator("[data-plan-id]").filter({ hasText: planWalk.secondName }).first().waitFor();
+  check(
+    "segunda criação de plano também atualiza a lista",
+    await createdPlanRow.isVisible() &&
+      (await page.locator("[data-plan-id]").filter({ hasText: planWalk.secondName }).count()) === 1,
+  );
+  await page.getByRole("link", { name: "Fechar Novo plano e voltar", exact: true }).click();
+  await createdPlanRow.getByRole("link", { name: "Editar", exact: true }).click();
+  const planEditForm = page.locator('form[aria-label="Editar plano"]');
+  await planEditForm.waitFor();
+  check(
+    "edição de plano abre preenchida com o valor atual em BRL",
+    (await planEditForm.getByLabel("Valor mensal (R$)", { exact: true }).inputValue()) === "123.45" &&
+      (await planEditForm.innerText()).includes("R$ 123,45"),
+  );
+  await planEditForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("124.00");
+  await planEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await createdPlanRow.getByText(/R\$\s*124,00/).waitFor();
+  check("salvar plano atualiza o preço na lista", await createdPlanRow.isVisible());
+  await page.getByRole("button", { name: "Inativar plano", exact: true }).click();
+  await createdPlanRow.getByText("Inativo", { exact: true }).waitFor();
+  check("inativar plano atualiza o status sem esconder o registro", await createdPlanRow.isVisible());
 
   await openGrade(390);
   const bookableOccurrence = page.locator('a[href*="ocorrencia="]')

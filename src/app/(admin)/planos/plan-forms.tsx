@@ -1,53 +1,49 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+
 import {
   createPlanAction,
   deactivatePlanAction,
   updatePlanAction,
 } from "../../../modules/plans/actions";
-import { Button, Field, Toast } from "../../../modules/ui/components/kit";
+import {
+  formatPlanPrice,
+  PLAN_PRICE_HELP,
+} from "../../../modules/plans/domain/presentation";
+import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
+import { Button, Field } from "../../../modules/ui/components/kit";
 
-type ActionState = {
-  ok: boolean;
-  message: string;
-};
-
+type ActionState = { ok: boolean; message: string; field?: string };
 const INITIAL_STATE: ActionState = { ok: false, message: "" };
-
-// O guia estiliza os campos pelo tipo; o campo numerico de aulas por semana
-// completa a forma do campo com os mesmos tokens.
 const NUMBER_CLASS =
   "w-full min-h-[50px] rounded-[var(--r-md)] border-2 border-[var(--preto)] bg-[var(--pena)] px-4";
 
-/** Sucesso na pilula preta do guia; falha em texto puro no token de erro. */
-function Feedback({ state }: { state: ActionState }) {
-  if (!state.message) return null;
-  if (state.ok) {
-    return (
-      <div className="mt-3">
-        <Toast>{state.message}</Toast>
-      </div>
-    );
-  }
-  return (
-    <p
-      role="alert"
-      className="mt-2 text-[14px] font-medium text-[color:var(--erro)]"
-    >
-      {state.message}
-    </p>
-  );
+function fieldError(state: ActionState, field: string): string {
+  if (state.ok) return "";
+  const part = state.message
+    .split("; ")
+    .find((piece) => piece.startsWith(`${field}:`));
+  if (part) return part.slice(field.length + 1).trim();
+  return state.field === field && !state.message.includes(": ")
+    ? state.message
+    : "";
 }
 
-/**
- * Formularios de plano (PLAN-01 a PLAN-04): criar, editar e inativar. O
- * feedback da operacao aparece no formulario, fora da listagem.
- */
+function focusFirstError(state: ActionState, ids: Record<string, string>) {
+  const first = Object.keys(ids).find((field) => fieldError(state, field));
+  if (first) document.getElementById(ids[first])?.focus();
+}
+
 export function CreatePlanForm() {
   const router = useRouter();
-
+  const formRef = useRef<HTMLFormElement>(null);
+  const fieldIds = {
+    name: "plano-nome",
+    price: "plano-valor",
+    weeklyFrequency: "plano-aulas",
+  };
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
       const result = await createPlanAction({
@@ -58,54 +54,68 @@ export function CreatePlanForm() {
       });
       return result.ok
         ? { ok: true, message: `Plano "${result.value.name}" criado.` }
-        : { ok: false, message: result.error };
+        : { ok: false, message: result.error, field: result.field };
     },
     INITIAL_STATE,
   );
 
   useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
+    if (state.ok) {
+      formRef.current?.reset();
+      router.refresh();
+      return;
+    }
+    focusFirstError(state, fieldIds);
+    // Os ids pertencem a este formulario durante toda a vida do painel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, router]);
 
+  const hasFieldError = Object.keys(fieldIds).some((field) => fieldError(state, field));
   return (
-    <form action={formAction}>
-      <div className="mt-4">
-        <Field label="Nome" id="plano-nome">
-          <input id="plano-nome" name="name" type="text" required />
-        </Field>
-        <Field label="Valor mensal (R$)" id="plano-valor">
-          <input
-            id="plano-valor"
-            name="price"
-            type="text"
-            inputMode="decimal"
-            required
-            placeholder="Ex.: 180.00"
-          />
-        </Field>
-        <Field label="Aulas por semana" id="plano-aulas">
-          <input
-            id="plano-aulas"
-            name="weeklyFrequency"
-            type="number"
-            min={1}
-            required
-            className={NUMBER_CLASS}
-          />
-        </Field>
-        <Field label="Descrição (opcional)" id="plano-descricao">
-          <input id="plano-descricao" name="description" type="text" />
-        </Field>
-      </div>
-      <Button type="submit" variant="prim" disabled={pending}>
+    <form ref={formRef} action={formAction} aria-label="Criar plano" className="space-y-4">
+      <Field label="Nome" id="plano-nome" error={fieldError(state, "name")}>
+        <input id="plano-nome" name="name" type="text" required />
+      </Field>
+      <Field
+        label="Valor mensal (R$)"
+        id="plano-valor"
+        error={fieldError(state, "price")}
+        help={PLAN_PRICE_HELP}
+      >
+        <input
+          id="plano-valor"
+          name="price"
+          type="text"
+          inputMode="decimal"
+          required
+          placeholder="Ex.: 180.00"
+        />
+      </Field>
+      <Field
+        label="Aulas por semana"
+        id="plano-aulas"
+        error={fieldError(state, "weeklyFrequency")}
+      >
+        <input
+          id="plano-aulas"
+          name="weeklyFrequency"
+          type="number"
+          min={1}
+          required
+          className={NUMBER_CLASS}
+        />
+      </Field>
+      <Field label="Descrição (opcional)" id="plano-descricao">
+        <input id="plano-descricao" name="description" type="text" />
+      </Field>
+      <Button type="submit" variant="prim" disabled={pending} aria-disabled={pending}>
         {pending ? "Criando…" : "Criar plano"}
       </Button>
-      <Feedback state={state} />
+      <ActionFeedback state={hasFieldError ? { ...state, message: "" } : state} />
     </form>
   );
 }
 
-/** Edicao e inativacao de um plano, no proprio item da lista. */
 export function PlanCardForms({
   planId,
   name,
@@ -122,23 +132,26 @@ export function PlanCardForms({
   status: "ATIVO" | "INATIVO";
 }) {
   const router = useRouter();
-
-  const [edited, editAction, editPending] = useActionState<
-    ActionState,
-    FormData
-  >(async (_previous, formData) => {
-    const result = await updatePlanAction({
-      planId,
-      name: String(formData.get("name") ?? ""),
-      price: String(formData.get("price") ?? ""),
-      weeklyFrequency: Number(formData.get("weeklyFrequency") ?? 0),
-      description: String(formData.get("description") ?? ""),
-    });
-    return result.ok
-      ? { ok: true, message: "Plano atualizado." }
-      : { ok: false, message: result.error };
-  }, INITIAL_STATE);
-
+  const fieldIds = {
+    name: `plano-nome-${planId}`,
+    price: `plano-valor-${planId}`,
+    weeklyFrequency: `plano-aulas-${planId}`,
+  };
+  const [edited, editAction, editPending] = useActionState<ActionState, FormData>(
+    async (_previous, formData) => {
+      const result = await updatePlanAction({
+        planId,
+        name: String(formData.get("name") ?? ""),
+        price: String(formData.get("price") ?? ""),
+        weeklyFrequency: Number(formData.get("weeklyFrequency") ?? 0),
+        description: String(formData.get("description") ?? ""),
+      });
+      return result.ok
+        ? { ok: true, message: "Plano atualizado." }
+        : { ok: false, message: result.error, field: result.field };
+    },
+    INITIAL_STATE,
+  );
   const [deactivated, deactivateAction, deactivatePending] = useActionState<
     ActionState,
     FormData
@@ -146,29 +159,34 @@ export function PlanCardForms({
     const result = await deactivatePlanAction(planId);
     return result.ok
       ? { ok: true, message: "Plano inativado." }
-      : { ok: false, message: result.error };
+      : { ok: false, message: result.error, field: result.field };
   }, INITIAL_STATE);
 
   useEffect(() => {
     if (edited.ok || deactivated.ok) router.refresh();
-  }, [edited.ok, deactivated.ok, router]);
+  }, [edited, deactivated, router]);
+  useEffect(() => {
+    if (!edited.ok) focusFirstError(edited, fieldIds);
+    // Os ids pertencem a este plano durante toda a vida do painel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edited]);
 
+  const hasFieldError = Object.keys(fieldIds).some((field) => fieldError(edited, field));
   return (
     <div className="mt-3 space-y-4">
-      <form action={editAction}>
+      <form action={editAction} aria-label="Editar plano" className="space-y-4">
         <div className="grid gap-x-4 sm:grid-cols-2">
-          <Field label="Nome" id={`plano-nome-${planId}`}>
-            <input
-              id={`plano-nome-${planId}`}
-              name="name"
-              type="text"
-              defaultValue={name}
-              required
-            />
+          <Field label="Nome" id={fieldIds.name} error={fieldError(edited, "name")}>
+            <input id={fieldIds.name} name="name" type="text" defaultValue={name} required />
           </Field>
-          <Field label="Valor mensal (R$)" id={`plano-valor-${planId}`}>
+          <Field
+            label="Valor mensal (R$)"
+            id={fieldIds.price}
+            error={fieldError(edited, "price")}
+            help={`${PLAN_PRICE_HELP} Valor atual: ${formatPlanPrice(price)}.`}
+          >
             <input
-              id={`plano-valor-${planId}`}
+              id={fieldIds.price}
               name="price"
               type="text"
               inputMode="decimal"
@@ -176,9 +194,13 @@ export function PlanCardForms({
               required
             />
           </Field>
-          <Field label="Aulas por semana" id={`plano-aulas-${planId}`}>
+          <Field
+            label="Aulas por semana"
+            id={fieldIds.weeklyFrequency}
+            error={fieldError(edited, "weeklyFrequency")}
+          >
             <input
-              id={`plano-aulas-${planId}`}
+              id={fieldIds.weeklyFrequency}
               name="weeklyFrequency"
               type="number"
               min={1}
@@ -196,23 +218,24 @@ export function PlanCardForms({
             />
           </Field>
         </div>
-        <Button type="submit" variant="sec" small disabled={editPending}>
+        <Button type="submit" variant="sec" small disabled={editPending} aria-disabled={editPending}>
           {editPending ? "Salvando…" : "Salvar alterações"}
         </Button>
-        <Feedback state={edited} />
+        <ActionFeedback state={hasFieldError ? { ...edited, message: "" } : edited} />
       </form>
 
       {status === "ATIVO" ? (
-        <form action={deactivateAction}>
+        <form action={deactivateAction} aria-label="Inativar plano">
           <Button
             type="submit"
             variant="sec"
             small
             disabled={deactivatePending}
+            aria-disabled={deactivatePending}
           >
             {deactivatePending ? "Inativando…" : "Inativar plano"}
           </Button>
-          <Feedback state={deactivated} />
+          <ActionFeedback state={deactivated} />
         </form>
       ) : null}
     </div>
