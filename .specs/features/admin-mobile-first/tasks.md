@@ -1276,12 +1276,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Bare route shows plans and no form; active plans appear before inactive
-- [ ] Each plan shows name, price and status; edit/deactivate are row actions
-- [ ] Empty and error states are distinct
-- [ ] Browser assertions for list-first and on-demand edit are added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk verifies it
+- [x] Bare route shows plans and no form; active plans appear before inactive
+- [x] Each plan shows name, price and status; edit/deactivate are row actions
+- [x] Empty and error states are distinct
+- [x] Browser assertions for list-first and on-demand edit are added to the walk
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (80 files, 527 tests)
+- [x] Test count: e2e walk assertions added; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build
