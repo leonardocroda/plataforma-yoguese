@@ -109,7 +109,7 @@ describe("bookings", () => {
       endTime: "21:00:00",
     });
     const olderDate = nextOccurrence({ weekday: 3 }, today);
-    const newerDate = nextOccurrence({ weekday: 4 }, today);
+    const newerDate = nextOccurrence({ weekday: 4 }, olderDate);
 
     const olderBooking = await createBooking(pg.db, {
       studentId,
