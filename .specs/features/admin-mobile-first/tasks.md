@@ -1081,11 +1081,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Summary appears before transactions; the ledger is the second block
-- [ ] Each credit expands its own transaction history without opening or closing another credit
-- [ ] No raw enum, source code or empty placeholder is shown
-- [ ] Quick gate passes: `npx vitest run src/modules/ui/__tests__/credit-list.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including independent expansion and summary-first order
+- [x] Summary appears before transactions; the ledger is the second block
+- [x] Each credit expands its own transaction history without opening or closing another credit
+- [x] No raw enum, source code or empty placeholder is shown
+- [x] Quick gate passes: `npx vitest run src/modules/ui/__tests__/credit-list.test.ts --reporter=verbose` (3 tests)
+- [x] Test count: every selected test passes, including independent expansion and summary-first order (3 tests)
 
 **Tests**: unit
 **Gate**: quick
