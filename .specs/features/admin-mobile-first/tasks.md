@@ -1125,11 +1125,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Active records precede inactive records and are grouped by modality
-- [ ] Each group is ordered by weekday and start time; labels never expose weekday numbers
-- [ ] An empty configuration produces distinct empty groups, not a blank panel
-- [ ] Quick gate passes: `npx vitest run src/modules/classes/domain/__tests__/list.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including active/inactive order and time sorting
+- [x] Active records precede inactive records and are grouped by modality
+- [x] Each group is ordered by weekday and start time; labels never expose weekday numbers
+- [x] An empty configuration produces distinct empty groups, not a blank panel
+- [x] Quick gate passes: `npx vitest run src/modules/classes/domain/__tests__/list.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including active/inactive order and time sorting (2 tests)
 
 **Tests**: unit
 **Gate**: quick
