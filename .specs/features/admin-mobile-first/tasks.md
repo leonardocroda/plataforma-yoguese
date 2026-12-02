@@ -1212,12 +1212,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Modality creation is behind `Nova modalidade`; edit is prefilled and list-first
-- [ ] Inactive modalities stay reachable but do not look active
-- [ ] Success refreshes groups and retains the open section
-- [ ] Browser assertion for modality edit is added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies it
+- [x] Modality creation is behind `Nova modalidade`; edit is prefilled and list-first
+- [x] Inactive modalities stay reachable but do not look active
+- [x] Success refreshes groups and retains the open section
+- [x] Browser assertion for modality edit is added to the walk (execution remains for the final walk)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (79 files, 526 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk assertions added; build gate 79 files/526 tests, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

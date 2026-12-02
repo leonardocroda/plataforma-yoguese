@@ -29,6 +29,7 @@ const studentWalk = {
   planId: "",
 };
 const classWalk = { slotId: "", secondSlotId: "" };
+const modalityWalk = { name: `Modalidade Walk ${Date.now()}`, editedName: "", id: "" };
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
@@ -813,21 +814,56 @@ try {
       (await page.locator("[data-modality-id]").count()) > 0,
   );
   await page.getByRole("link", { name: "Nova modalidade", exact: true }).click();
-  await page.locator("#modalidade-nome").waitFor();
+  const modalityCreateForm = page.locator('form[aria-label="Criar modalidade"]');
+  await modalityCreateForm.waitFor();
   check(
     "Nova modalidade abre criação sob demanda",
     new URL(page.url()).searchParams.get("nova") === "1" &&
       await page.locator('[data-class-resource="modalidades"]').isVisible(),
   );
+  await modalityCreateForm.getByLabel("Nome da modalidade", { exact: true }).fill(modalityWalk.name);
+  await modalityCreateForm.getByRole("button", { name: "Criar modalidade", exact: true }).click();
+  const createdModalityRow = page.locator("[data-modality-id]").filter({ hasText: modalityWalk.name }).first();
+  await createdModalityRow.waitFor();
+  modalityWalk.id = await createdModalityRow.getAttribute("data-modality-id") ?? "";
+  check(
+    "criar modalidade atualiza a lista e limpa o formulário",
+    modalityWalk.id.length > 0 &&
+      (await modalityCreateForm.getByLabel("Nome da modalidade", { exact: true }).inputValue()) === "",
+  );
   await page.getByRole("link", { name: "Fechar Nova modalidade e voltar", exact: true }).click();
-  const editableModality = page.locator("[data-modality-id]").first();
-  const editableModalityId = await editableModality.getAttribute("data-modality-id");
-  await editableModality.getByRole("link", { name: "Editar", exact: true }).click();
-  await page.locator(`#modalidade-nome-${editableModalityId}`).waitFor();
+  await createdModalityRow.getByRole("link", { name: "Editar", exact: true }).click();
+  const modalityEditForm = page.locator('form[aria-label="Editar modalidade"]');
+  await modalityEditForm.waitFor();
   check(
     "edição de modalidade abre preenchida ao lado da lista",
     await page.locator('[data-class-resource="modalidades"]').isVisible() &&
-      (await page.locator(`#modalidade-nome-${editableModalityId}`).inputValue()).length > 0,
+      (await modalityEditForm.getByLabel("Nome", { exact: true }).inputValue()) === modalityWalk.name,
+  );
+  modalityWalk.editedName = `${modalityWalk.name} Editada`;
+  await modalityEditForm.getByLabel("Nome", { exact: true }).fill(modalityWalk.editedName);
+  await modalityEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  const editedModalityRow = page.locator(`[data-modality-id="${modalityWalk.id}"]`);
+  await editedModalityRow.getByText(modalityWalk.editedName, { exact: true }).waitFor();
+  check(
+    "edição de modalidade atualiza o grupo e mantém a seção aberta",
+    new URL(page.url()).searchParams.get("recurso") === "modalidades" &&
+      new URL(page.url()).searchParams.get("editar") === modalityWalk.id,
+  );
+  await modalityEditForm.getByLabel("Status", { exact: true }).selectOption("INATIVA");
+  await modalityEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await editedModalityRow.getByText("Inativa", { exact: true }).waitFor();
+  check(
+    "desativar modalidade atualiza o status sem esconder o registro",
+    (await editedModalityRow.getAttribute("class"))?.includes("border-dashed") === true,
+  );
+  await modalityEditForm.getByLabel("Status", { exact: true }).selectOption("ATIVA");
+  await modalityEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await editedModalityRow.getByText("Ativa", { exact: true }).waitFor();
+  check(
+    "segunda atualização consecutiva de modalidade também refresca",
+    (await editedModalityRow.innerText()).includes(modalityWalk.editedName) &&
+      (await editedModalityRow.innerText()).includes("Ativa"),
   );
   await page.getByRole("link", { name: "Fechar Editar modalidade e voltar", exact: true }).click();
 

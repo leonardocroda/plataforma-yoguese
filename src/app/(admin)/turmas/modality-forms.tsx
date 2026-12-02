@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+
 import {
   createClassTypeAction,
   updateClassTypeAction,
 } from "../../../modules/classes/actions";
-import { Button, Field, Toast } from "../../../modules/ui/components/kit";
+import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
+import { Button, Field } from "../../../modules/ui/components/kit";
 
 type ActionState = {
   ok: boolean;
@@ -16,33 +18,10 @@ type ActionState = {
 
 const INITIAL_STATE: ActionState = { ok: false, message: "" };
 
-/** Sucesso na pilula preta do guia; falha em texto puro no token de erro. */
-function Feedback({ ok, message }: { ok: boolean; message: string }) {
-  if (!message) return null;
-  if (ok) {
-    return (
-      <div className="mt-3">
-        <Toast>{message}</Toast>
-      </div>
-    );
-  }
-  return (
-    <p
-      role="alert"
-      className="mt-2 text-[14px] font-medium text-[color:var(--erro)]"
-    >
-      {message}
-    </p>
-  );
-}
-
-/**
- * Cadastro de modalidade (TURM-03): nome da modalidade. O erro do servidor
- * aparece no proprio campo.
- */
+/** Cadastro sob demanda (TURM-03): o servidor mantem a validacao do nome. */
 export function CreateModalityForm() {
   const router = useRouter();
-
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
       const result = await createClassTypeAction({
@@ -55,41 +34,37 @@ export function CreateModalityForm() {
     INITIAL_STATE,
   );
 
-  // O refresh depende do estado inteiro: com so `state.ok` no array, a
-  // segunda operacao bem-sucedida nao atualizava a listagem.
+  // A resposta inteira dispara o refresh: duas criacoes seguidas atualizam a
+  // lista duas vezes, sem trocar `recurso=modalidades` nem fechar o painel.
   useEffect(() => {
-    if (state.ok) router.refresh();
+    if (state.ok) {
+      formRef.current?.reset();
+      router.refresh();
+    }
   }, [state, router]);
 
   const fieldError = !state.ok && state.field === "name" ? state.message : "";
-  const generalError = !state.ok && !state.field ? state.message : "";
 
   return (
-    <form action={formAction}>
-      <div className="mt-4">
-        <Field label="Nome da modalidade" id="modalidade-nome" error={fieldError}>
-          <input
-            id="modalidade-nome"
-            name="name"
-            type="text"
-            required
-            placeholder="Ex.: Superioga Clássico"
-          />
-        </Field>
-      </div>
-      <Button type="submit" variant="prim" disabled={pending}>
+    <form ref={formRef} action={formAction} aria-label="Criar modalidade" className="mt-4 space-y-4">
+      <Field label="Nome da modalidade" id="modalidade-nome" error={fieldError}>
+        <input
+          id="modalidade-nome"
+          name="name"
+          type="text"
+          required
+          placeholder="Ex.: Superioga Clássico"
+        />
+      </Field>
+      <Button type="submit" variant="prim" disabled={pending} aria-disabled={pending}>
         {pending ? "Criando…" : "Criar modalidade"}
       </Button>
-      <Feedback ok={state.ok} message={state.ok ? state.message : generalError} />
+      <ActionFeedback state={fieldError ? { ...state, message: "" } : state} />
     </form>
   );
 }
 
-/**
- * Edicao de uma modalidade (TURM-05): nome e status. O campo status e a
- * desativacao - a modalidade inativa deixa de aparecer nos formularios de
- * turma (TURM-06).
- */
+/** Edicao e transicoes ATIVA/INATIVA aceitas pelo servidor (TURM-05/06). */
 export function ModalityCardForms({
   classTypeId,
   name,
@@ -100,7 +75,6 @@ export function ModalityCardForms({
   status: "ATIVA" | "INATIVA";
 }) {
   const router = useRouter();
-
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
       const result = await updateClassTypeAction(classTypeId, {
@@ -114,17 +88,14 @@ export function ModalityCardForms({
     INITIAL_STATE,
   );
 
-  // O refresh depende do estado inteiro: com so `state.ok` no array, a
-  // segunda operacao bem-sucedida nao atualizava a listagem.
   useEffect(() => {
     if (state.ok) router.refresh();
   }, [state, router]);
 
   const fieldError = !state.ok && state.field === "name" ? state.message : "";
-  const generalError = !state.ok && !state.field ? state.message : "";
 
   return (
-    <form action={formAction} className="mt-3 space-y-4">
+    <form action={formAction} aria-label="Editar modalidade" className="mt-3 space-y-4">
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field label="Nome" id={`modalidade-nome-${classTypeId}`} error={fieldError}>
           <input
@@ -146,10 +117,10 @@ export function ModalityCardForms({
           </select>
         </Field>
       </div>
-      <Button type="submit" variant="sec" small disabled={pending}>
+      <Button type="submit" variant="sec" small disabled={pending} aria-disabled={pending}>
         {pending ? "Salvando…" : "Salvar alterações"}
       </Button>
-      <Feedback ok={state.ok} message={state.ok ? state.message : generalError} />
+      <ActionFeedback state={fieldError ? { ...state, message: "" } : state} />
     </form>
   );
 }
