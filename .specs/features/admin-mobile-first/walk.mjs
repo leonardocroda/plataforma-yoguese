@@ -158,6 +158,20 @@ function nextWeekday(date, weekday) {
   return value.toISOString().slice(0, 10);
 }
 
+async function waitForReactControl(selector) {
+  await page.waitForFunction((target) => {
+    const element = document.querySelector(target);
+    return element && Object.keys(element).some((key) => key.startsWith("__reactProps$"));
+  }, selector, { timeout: 30000 });
+}
+
+async function openMoreMenu() {
+  const trigger = page.getByRole("button", { name: "Mais", exact: true });
+  await waitForReactControl('nav[aria-label="Navegação principal"] button');
+  await trigger.click();
+  await page.locator("#admin-more-menu").waitFor({ state: "visible" });
+}
+
 async function openGrade(width) {
   await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
   await page.goto(`${BASE}/grade`, { waitUntil: "networkidle" });
@@ -303,9 +317,8 @@ try {
 
   await openGrade(390);
   const moreTrigger = page.getByRole("button", { name: "Mais", exact: true });
-  await moreTrigger.click();
+  await openMoreMenu();
   const dialog = page.locator("#admin-more-menu");
-  await dialog.waitFor({ state: "visible" });
   const dialogText = await dialog.innerText();
   for (const label of ["Créditos", "Turmas e modalidades", "Planos", "Feriados e recessos", "Sair"]) {
     check(`Mais contem ${label}`, dialogText.includes(label));
@@ -1177,6 +1190,7 @@ try {
   const historyBookingForm = page.locator('form[aria-label="Adicionar agendamento"]');
   await historyBookingForm.waitFor();
   await page.waitForLoadState("networkidle");
+  await waitForReactControl('form[aria-label="Adicionar agendamento"] select');
   await historyBookingForm.locator("#grade-aluno").selectOption({ label: studentWalk.editedName });
   await historyBookingForm.locator("#grade-tipo").selectOption("EXPERIMENTAL");
   const bookingResponsePromise = page.waitForResponse(
@@ -1519,9 +1533,8 @@ try {
     check(`${new URL(route).pathname} tem alvos de pelo menos 44px`, smallTargets.length === 0, smallTargets.join(" | "));
   }
 
-  await page.getByRole("button", { name: "Mais", exact: true }).click();
+  await openMoreMenu();
   const moreDialog = page.locator("#admin-more-menu");
-  await moreDialog.waitFor({ state: "visible" });
   const smallDialogTargets = await moreDialog.evaluate((dialog) =>
     [...dialog.querySelectorAll("a, button")]
       .filter((element) => {
@@ -1559,6 +1572,7 @@ try {
     await route.continue();
   });
   const pendingButton = pendingForm.getByRole("button", { name: "Criar plano", exact: true });
+  await waitForReactControl('form[aria-label="Criar plano"] button[type="submit"]');
   await pendingButton.evaluate((button) => button.click());
   const pendingDisabled = await page.waitForFunction(() => {
     const button = document.querySelector('form[aria-label="Criar plano"] button[type="submit"]');
