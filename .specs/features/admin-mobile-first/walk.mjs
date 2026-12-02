@@ -749,6 +749,61 @@ try {
   );
   await page.getByRole("link", { name: "Fechar Editar turma e voltar", exact: true }).click();
 
+  await page.goto(`${BASE}/turmas?recurso=turmas&editar=${classWalk.slotId}`, { waitUntil: "load" });
+  const classEditForm = page.locator('form[aria-label="Editar turma"]');
+  await classEditForm.waitFor();
+  check(
+    "edição contextual da turma abre preenchida sem esconder a lista desktop",
+    (await classEditForm.getByLabel("Horário de início", { exact: true }).inputValue()) === "23:05" &&
+      await page.locator('[data-class-config="true"]').isVisible(),
+  );
+  await classEditForm.getByLabel("Horário de início", { exact: true }).fill("23:06");
+  await classEditForm.getByRole("button", { name: "Revisar alterações", exact: true }).click();
+  const scheduleDialog = page.getByRole("dialog", { name: /Alterar dia ou horário da turma/ });
+  await scheduleDialog.waitFor({ state: "visible" });
+  check(
+    "mudança de horário exige confirmação com a consequência",
+    (await scheduleDialog.innerText()).includes("próximas ocorrências") &&
+      (await scheduleDialog.innerText()).includes("canceladas") &&
+      (await scheduleDialog.innerText()).includes("créditos"),
+  );
+  await scheduleDialog.getByRole("button", { name: "Manter horário atual", exact: true }).click();
+  await scheduleDialog.waitFor({ state: "hidden" });
+  check(
+    "desistir da mudança de horário não salva a turma",
+    (await classEditForm.getByLabel("Horário de início", { exact: true }).inputValue()) === "23:06" &&
+      (await page.locator(`[data-class-id="${classWalk.slotId}"]`).innerText()).includes("23:05"),
+  );
+  await classEditForm.getByLabel("Horário de início", { exact: true }).fill("23:05");
+  await classEditForm.getByLabel("Capacidade", { exact: true }).fill("7");
+  await classEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  const managedClassRow = page.locator(`[data-class-id="${classWalk.slotId}"]`);
+  await managedClassRow.getByText("Capacidade 7 alunas", { exact: true }).waitFor();
+  check(
+    "edição sem mudança de horário salva e atualiza a lista",
+    (await managedClassRow.innerText()).includes("Capacidade 7 alunas") &&
+      (await page.getByRole("dialog", { name: /Alterar dia ou horário da turma/ }).count()) === 0,
+  );
+
+  await page.locator('form[aria-label="Desativar turma"]')
+    .getByRole("button", { name: "Desativar turma", exact: true })
+    .click();
+  await managedClassRow.getByText("Inativa", { exact: true }).waitFor();
+  check(
+    "desativar turma atualiza o status e oferece somente reativação",
+    await page.locator('form[aria-label="Reativar turma"]').isVisible() &&
+      (await page.locator('form[aria-label="Desativar turma"]').count()) === 0,
+  );
+  await page.locator('form[aria-label="Reativar turma"]')
+    .getByRole("button", { name: "Reativar turma", exact: true })
+    .click();
+  await managedClassRow.getByText("Ativa", { exact: true }).waitFor();
+  check(
+    "reativar turma atualiza o grupo e restaura a transição permitida",
+    await page.locator('form[aria-label="Desativar turma"]').isVisible() &&
+      (await page.locator('form[aria-label="Reativar turma"]').count()) === 0,
+  );
+
   await page.getByRole("link", { name: "Modalidades", exact: true }).click();
   await page.locator('[data-class-resource="modalidades"]').waitFor();
   check(

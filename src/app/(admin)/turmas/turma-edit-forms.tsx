@@ -1,22 +1,29 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import {
+  useActionState,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
+
 import {
   deactivateSlotAction,
   updateSlotAction,
 } from "../../../modules/classes/actions";
-import { Button, Field, Toast } from "../../../modules/ui/components/kit";
+import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
+import { ConfirmDialog } from "../../../modules/ui/components/confirm-dialog";
+import { Button, Field } from "../../../modules/ui/components/kit";
 
 type ActionState = {
   ok: boolean;
   message: string;
+  field?: string;
 };
 
 const INITIAL_STATE: ActionState = { ok: false, message: "" };
 
-// O dia da semana no banco vai de 1 (domingo) a 7 (sabado), como o
-// validador de turma (RES-03).
 const WEEKDAYS = [
   { value: 1, label: "Domingo" },
   { value: 2, label: "Segunda" },
@@ -34,31 +41,18 @@ function plural(count: number, singular: string, many: string): string {
   return `${count} ${count === 1 ? singular : many}`;
 }
 
-function Feedback({ ok, message }: { ok: boolean; message: string }) {
-  if (!message) return null;
-  if (ok) {
-    return (
-      <div className="mt-3">
-        <Toast>{message}</Toast>
-      </div>
-    );
-  }
-  return (
-    <p
-      role="alert"
-      className="mt-2 text-[14px] font-medium text-[color:var(--erro)]"
-    >
-      {message}
-    </p>
-  );
+function fieldError(state: ActionState, field: string): string {
+  if (state.ok) return "";
+  const part = state.message
+    .split("; ")
+    .find((piece) => piece.startsWith(`${field}:`));
+  if (part) return part.slice(field.length + 1).trim();
+  return state.field === field && !state.message.includes(": ")
+    ? state.message
+    : "";
 }
 
-/**
- * Edicao, desativacao e reativacao de uma turma (TURM-13 a TURM-18). Quando
- * o dia ou o horario muda, o servidor cancela as ocorrencias futuras da grade
- * antiga (AD-013) e devolve o resumo: quantas ocorrencias foram canceladas e
- * quantos creditos de estudio foram gerados (TURM-16).
- */
+/** Edição e somente as transições de status aceitas pelo servidor. */
 export function ClassCardForms({
   slotId,
   weekday,
@@ -75,6 +69,14 @@ export function ClassCardForms({
   status: "ATIVA" | "INATIVA";
 }) {
   const router = useRouter();
+  const [scheduleChanged, setScheduleChanged] = useState(false);
+  const editFormId = `turma-edit-form-${slotId}`;
+  const fieldIds: Record<string, string> = {
+    weekday: `turma-dia-${slotId}`,
+    startTime: `turma-inicio-${slotId}`,
+    endTime: `turma-fim-${slotId}`,
+    capacity: `turma-capacidade-${slotId}`,
+  };
 
   const [edited, editAction, editPending] = useActionState<ActionState, FormData>(
     async (_previous, formData) => {
@@ -84,7 +86,9 @@ export function ClassCardForms({
         endTime: String(formData.get("endTime") ?? ""),
         capacity: Number(formData.get("capacity") ?? 0),
       });
-      if (!result.ok) return { ok: false, message: result.error };
+      if (!result.ok) {
+        return { ok: false, message: result.error, field: result.field };
+      }
       const summary = result.value.scheduleEdit;
       if (!summary) return { ok: true, message: "Turma atualizada." };
       return {
@@ -102,7 +106,7 @@ export function ClassCardForms({
     const result = await deactivateSlotAction(slotId);
     return result.ok
       ? { ok: true, message: "Turma desativada. O histórico foi preservado." }
-      : { ok: false, message: result.error };
+      : { ok: false, message: result.error, field: result.field };
   }, INITIAL_STATE);
 
   const [reactivated, reactivateAction, reactivatePending] = useActionState<
@@ -112,20 +116,54 @@ export function ClassCardForms({
     const result = await updateSlotAction(slotId, { status: "ATIVA" });
     return result.ok
       ? { ok: true, message: "Turma reativada." }
-      : { ok: false, message: result.error };
+      : { ok: false, message: result.error, field: result.field };
   }, INITIAL_STATE);
 
-  // O refresh depende do estado inteiro: com so `edited.ok` no array, a
-  // segunda operacao bem-sucedida nao atualizava a listagem.
   useEffect(() => {
     if (edited.ok || deactivated.ok || reactivated.ok) router.refresh();
   }, [edited, deactivated, reactivated, router]);
 
+  useEffect(() => {
+    if (edited.ok) {
+      setScheduleChanged(false);
+      return;
+    }
+    const firstInvalid = Object.keys(fieldIds).find((field) =>
+      fieldError(edited, field),
+    );
+    if (firstInvalid) document.getElementById(fieldIds[firstInvalid])?.focus();
+    // Os ids pertencem a esta turma durante toda a vida do painel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edited]);
+
+  function handleEditChange(event: FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    setScheduleChanged(
+      Number(data.get("weekday")) !== weekday ||
+        String(data.get("startTime")).slice(0, 5) !== startTime.slice(0, 5) ||
+        String(data.get("endTime")).slice(0, 5) !== endTime.slice(0, 5),
+    );
+  }
+
+  const editError = edited.ok ? "" : edited.message;
+  const hasFieldError = Object.keys(fieldIds).some((field) =>
+    fieldError(edited, field),
+  );
+
   return (
     <div className="mt-3 space-y-4">
-      <form action={editAction}>
+      <form
+        id={editFormId}
+        action={editAction}
+        aria-label="Editar turma"
+        onChange={handleEditChange}
+      >
         <div className="grid gap-x-4 sm:grid-cols-2">
-          <Field label="Dia da semana" id={`turma-dia-${slotId}`}>
+          <Field
+            label="Dia da semana"
+            id={`turma-dia-${slotId}`}
+            error={fieldError(edited, "weekday")}
+          >
             <select
               id={`turma-dia-${slotId}`}
               name="weekday"
@@ -140,7 +178,11 @@ export function ClassCardForms({
             </select>
           </Field>
 
-          <Field label="Capacidade" id={`turma-capacidade-${slotId}`}>
+          <Field
+            label="Capacidade"
+            id={`turma-capacidade-${slotId}`}
+            error={fieldError(edited, "capacity")}
+          >
             <input
               id={`turma-capacidade-${slotId}`}
               name="capacity"
@@ -152,7 +194,11 @@ export function ClassCardForms({
             />
           </Field>
 
-          <Field label="Horário de início" id={`turma-inicio-${slotId}`}>
+          <Field
+            label="Horário de início"
+            id={`turma-inicio-${slotId}`}
+            error={fieldError(edited, "startTime")}
+          >
             <input
               id={`turma-inicio-${slotId}`}
               name="startTime"
@@ -162,7 +208,11 @@ export function ClassCardForms({
             />
           </Field>
 
-          <Field label="Horário de término" id={`turma-fim-${slotId}`}>
+          <Field
+            label="Horário de término"
+            id={`turma-fim-${slotId}`}
+            error={fieldError(edited, "endTime")}
+          >
             <input
               id={`turma-fim-${slotId}`}
               name="endTime"
@@ -172,35 +222,60 @@ export function ClassCardForms({
             />
           </Field>
         </div>
-        <Button type="submit" variant="sec" small disabled={editPending}>
-          {editPending ? "Salvando…" : "Salvar alterações"}
-        </Button>
-        <Feedback ok={edited.ok} message={edited.message} />
+
+        {scheduleChanged && !editPending ? (
+          <ConfirmDialog
+            formId={editFormId}
+            trigger="Revisar alterações"
+            title="Alterar dia ou horário da turma?"
+            consequence="As próximas ocorrências da grade antiga poderão ser canceladas. As alunas fixas afetadas poderão receber créditos, conforme as regras do estúdio."
+            confirmLabel="Sim, alterar horário"
+            cancelLabel="Manter horário atual"
+            confirmDisabled={editPending}
+          />
+        ) : (
+          <Button
+            type="submit"
+            variant="sec"
+            small
+            disabled={editPending}
+            aria-disabled={editPending}
+          >
+            {editPending ? "Salvando…" : "Salvar alterações"}
+          </Button>
+        )}
+        <ActionFeedback
+          state={hasFieldError && editError
+            ? { ...edited, message: "" }
+            : edited}
+        />
       </form>
 
       {status === "ATIVA" ? (
-        <form action={deactivateAction}>
+        <form action={deactivateAction} aria-label="Desativar turma">
           <Button
             type="submit"
             variant="sec"
             small
             disabled={deactivatePending}
+            aria-disabled={deactivatePending}
           >
             {deactivatePending ? "Desativando…" : "Desativar turma"}
           </Button>
-          <Feedback ok={deactivated.ok} message={deactivated.message} />
+          <ActionFeedback state={deactivated} />
         </form>
       ) : (
-        <form action={reactivateAction}>
+        <form action={reactivateAction} aria-label="Reativar turma">
           <Button
             type="submit"
             variant="sec"
             small
             disabled={reactivatePending}
+            aria-disabled={reactivatePending}
           >
             {reactivatePending ? "Reativando…" : "Reativar turma"}
           </Button>
-          <Feedback ok={reactivated.ok} message={reactivated.message} />
+          <ActionFeedback state={reactivated} />
         </form>
       )}
     </div>

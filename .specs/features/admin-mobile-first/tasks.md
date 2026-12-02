@@ -1190,12 +1190,12 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Edit is prefilled and opens next to/above the same class without hiding the list
-- [ ] A weekday/time change displays the schedule consequence and requires confirmation
-- [ ] Deactivate/reactivate use server-allowed transitions and show refusals inline
-- [ ] Browser assertion for edit warning and reactivation is added to the walk
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (client forms); the walk verifies it
+- [x] Edit is prefilled and opens next to/above the same class without hiding the list
+- [x] A weekday/time change displays the schedule consequence and requires confirmation
+- [x] Deactivate/reactivate use server-allowed transitions and show refusals inline
+- [x] Browser assertion for edit warning and reactivation is added to the walk (execution consolidated in T49)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (79 files, 526 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk assertions added; build gate 79 files/526 tests, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build
