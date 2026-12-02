@@ -264,6 +264,48 @@ describe("credits", () => {
     }
   });
 
+  it("refuses to return an available credit without changing its ledger", async () => {
+    const now = new Date("2026-11-09T15:00:00Z");
+    const [student] = await createStudents(pg.db, 1);
+    const granted = await grantCredit(
+      pg.db,
+      {
+        studentId: student,
+        source: "CONCESSAO_MANUAL",
+        reason: "Bonificacao do estudio",
+        adminLabel: "admin",
+      },
+      now,
+    );
+    expect(granted.ok).toBe(true);
+    if (!granted.ok) return;
+
+    const returned = await returnCredit(
+      pg.db,
+      {
+        creditId: granted.value.credit.id,
+        reason: "Devolucao indevida",
+        adminLabel: "admin",
+      },
+      now,
+    );
+
+    expect(returned).toEqual({
+      ok: false,
+      error: "credito nao pode ser devolvido no status atual",
+      field: "status",
+    });
+    const [stored] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, granted.value.credit.id));
+    expect(stored.status).toBe("DISPONIVEL");
+    const listed = await listStudentCredits(pg.db, student, now);
+    expect(listed[0].transactions.map((row) => row.action)).toEqual([
+      "CONCESSAO",
+    ]);
+  });
+
   it("cancels a credit and keeps the history", async () => {
     const now = new Date("2026-11-09T15:00:00Z");
     const later = new Date("2026-11-09T16:00:00Z");

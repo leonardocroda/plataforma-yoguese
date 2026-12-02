@@ -1039,10 +1039,10 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] The service has one source of truth for returnable statuses and all existing refusals remain invariant
-- [ ] Existing actions and credits integration suites stay green
-- [ ] Integration gate passes: `npm test`
-- [ ] Test count: every selected integration test passes; no assertion is weakened
+- [x] The service has one source of truth for returnable statuses and all existing refusals remain invariant
+- [x] Existing actions and credits integration suites stay green
+- [x] Integration gate passes: `npm test` (77 files, 521 tests)
+- [x] Test count: every selected integration test passes; no assertion is weakened (77 files, 521 tests)
 
 **Tests**: integration
 **Gate**: full

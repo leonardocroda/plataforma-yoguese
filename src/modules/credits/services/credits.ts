@@ -17,6 +17,7 @@ import {
   type CreditStatus,
 } from "../domain/credit-status";
 import { creditExpiresAt } from "../domain/credit-rules";
+import { canReturnCredit } from "../domain/credit-actions";
 import { STUDIO_TIMEZONE, todayInStudio } from "../../classes/domain/occurrences";
 import {
   recordCreditTransaction,
@@ -37,13 +38,6 @@ export type CreditChange = {
 export type CreditResult =
   | { ok: true; value: CreditChange }
   | { ok: false; error: string; field?: string };
-
-/** Credito que o admin pode devolver (AD-021). */
-const RETURNABLE_STATUSES: CreditStatus[] = [
-  "RESERVADO",
-  "UTILIZADO",
-  "CANCELADO",
-];
 
 /** Janela dos creditos proximos do vencimento (PRD 4.1). */
 const EXPIRING_SOON_DAYS = 7;
@@ -185,7 +179,7 @@ export async function returnCredit(
     if (!credit) {
       return { ok: false, error: "credito nao encontrado", field: "creditId" };
     }
-    if (!RETURNABLE_STATUSES.includes(credit.status)) {
+    if (!canReturnCredit(credit.status)) {
       return {
         ok: false,
         error: "credito nao pode ser devolvido no status atual",
