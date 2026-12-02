@@ -46,6 +46,18 @@ async function openGrade(width) {
   await page.locator("main").last().waitFor();
 }
 
+async function capture(options) {
+  // O indicador do Next Dev nao faz parte da tela do produto nem das capturas.
+  const style = await page.addStyleTag({
+    content: "nextjs-portal{display:none!important}",
+  });
+  try {
+    await page.screenshot(options);
+  } finally {
+    await style.evaluate((element) => element.remove());
+  }
+}
+
 try {
   await page.goto(`${BASE}/login`, { waitUntil: "load" });
   await page.getByLabel("E-mail").fill(ADMIN.email);
@@ -65,7 +77,7 @@ try {
     "opcoes de alunas e creditos ficam fora da leitura inicial",
     (await page.locator('select[name="studentId"], select[name="creditId"]').count()) === 0,
   );
-  await page.screenshot({ path: `${OUT}/agenda-mobile.running.png`, fullPage: false });
+  await capture({ path: `${OUT}/agenda-mobile.running.png`, fullPage: false });
 
   await page.goto(`${BASE}/grade?view=dia&data=${studioToday}&ocorrencia=missing`, { waitUntil: "load" });
   check(
@@ -170,7 +182,7 @@ try {
   for (const label of ["Créditos", "Turmas e modalidades", "Planos", "Feriados e recessos", "Sair"]) {
     check(`Mais contem ${label}`, dialogText.includes(label));
   }
-  await page.screenshot({ path: `${OUT}/more-mobile.running.png`, fullPage: false });
+  await capture({ path: `${OUT}/more-mobile.running.png`, fullPage: false });
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   check(
@@ -223,7 +235,7 @@ try {
         (links) => links.every((link) => !link.getAttribute("href")?.includes("ocorrencia=")),
       ),
     );
-    await page.screenshot({ path: `${OUT}/occurrence-mobile.running.png`, fullPage: false });
+    await capture({ path: `${OUT}/occurrence-mobile.running.png`, fullPage: false });
 
     await page.setViewportSize({ width: 1280, height: 900 });
     const overviewBox = await page.locator('section[aria-label="Aulas do dia"]').boundingBox();
@@ -232,7 +244,7 @@ try {
       "detalhe desktop fica adjacente a agenda",
       Boolean(overviewBox && detailBox && overviewBox.x + overviewBox.width <= detailBox.x + 1),
     );
-    await page.screenshot({ path: `${OUT}/agenda-desktop.running.png`, fullPage: false });
+    await capture({ path: `${OUT}/agenda-desktop.running.png`, fullPage: false });
     await page.setViewportSize({ width: 390, height: 844 });
 
     await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
@@ -333,7 +345,7 @@ try {
         (element) => Boolean(element.compareDocumentPosition(document.querySelector('[data-section="upcoming"]')) & Node.DOCUMENT_POSITION_FOLLOWING),
       ),
   );
-  await page.screenshot({ path: `${OUT}/experimentals-mobile.running.png`, fullPage: false });
+  await capture({ path: `${OUT}/experimentals-mobile.running.png`, fullPage: false });
 
   await page.getByRole("link", { name: "Histórico", exact: true }).click();
   await page.waitForURL(/visao=historico/);
@@ -459,7 +471,8 @@ try {
   await conversionRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
   const conversionForm = page.locator('form[aria-label="Converter experimental em aluna"]');
   await conversionForm.waitFor();
-  const scheduleChoice = conversionForm.locator('input[name="classSlotIds"]').first();
+  const conversionModality = await page.locator("dt").filter({ hasText: /^Modalidade$/ }).locator("xpath=following-sibling::dd[1]").innerText();
+  const scheduleChoice = conversionForm.locator("label").filter({ hasText: conversionModality }).locator('input[name="classSlotIds"]');
   const scheduleLabel = await scheduleChoice.locator("xpath=..").innerText();
   check(
     "conversão descreve dia horário e modalidade em cada escolha",
@@ -565,7 +578,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/alunos`, { waitUntil: "load" });
-  await page.screenshot({ path: `${OUT}/students-mobile.running.png`, fullPage: false });
+  await capture({ path: `${OUT}/students-mobile.running.png`, fullPage: false });
   await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(studentWalk.editedName);
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
   await page.waitForURL(/search=/);
@@ -636,7 +649,7 @@ try {
     "edicao desktop fica ao lado da lista",
     Boolean(studentOverviewBox && studentPanelBox && studentOverviewBox.x + studentOverviewBox.width <= studentPanelBox.x + 1),
   );
-  await page.screenshot({ path: `${OUT}/students-desktop.running.png`, fullPage: false });
+  await capture({ path: `${OUT}/students-desktop.running.png`, fullPage: false });
   await page.getByRole("link", { name: "Fechar Editar aluna e voltar", exact: true }).click();
   await page.waitForURL((url) => !url.searchParams.has("editar"));
   const closedStudentUrl = new URL(page.url());
