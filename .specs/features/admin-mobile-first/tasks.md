@@ -1298,11 +1298,11 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Current/future holidays and closures are in the first group and history in the second
-- [ ] Boundary dates count as current/future; dates in the past count as history
-- [ ] Groups are ordered ascending by start date and empty groups have their own label
-- [ ] Quick gate passes: `npx vitest run src/modules/classes/domain/__tests__/blocks-list.test.ts --reporter=verbose`
-- [ ] Test count: every selected test passes, including both boundary dates
+- [x] Current/future holidays and closures are in the first group and history in the second
+- [x] Boundary dates count as current/future; dates in the past count as history
+- [x] Groups are ordered ascending by start date and empty groups have their own label
+- [x] Quick gate passes: `npx vitest run src/modules/classes/domain/__tests__/blocks-list.test.ts --reporter=verbose`
+- [x] Test count: every selected test passes, including both boundary dates (2 tests)
 
 **Tests**: unit
 **Gate**: quick
