@@ -121,7 +121,7 @@ describe("credit list", () => {
 
   it("keeps transaction histories independent and opens only the requested credit", () => {
     const html = render("credit-2");
-    const details = [...html.matchAll(/<details([^>]*)>/g)].map((match) => match[1]);
+    const details = [...html.matchAll(/<details(?=[^>]*data-credit-history)([^>]*)>/g)].map((match) => match[1]);
 
     expect(details).toHaveLength(3);
     expect(details[0]).toContain('data-credit-history="credit-1"');
@@ -134,7 +134,7 @@ describe("credit list", () => {
       expect(attributes).not.toContain("name=");
     }
     expect(html.match(/<summary[^>]*>Histórico de transações<\/summary>/g)).toHaveLength(3);
-    const missingDetails = [...render("missing").matchAll(/<details([^>]*)>/g)];
+    const missingDetails = [...render("missing").matchAll(/<details(?=[^>]*data-credit-history)([^>]*)>/g)];
     expect(missingDetails.every((match) => !match[1].includes(" open"))).toBe(true);
   });
 

@@ -752,6 +752,7 @@ try {
   await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "load" });
   await page.getByRole("link", { name: "Ver créditos", exact: true }).click();
   await page.waitForURL(/\/creditos/);
+  await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).waitFor();
   check(
     "Ver créditos conserva a aluna na URL",
     new URL(page.url()).pathname === "/creditos" &&
@@ -759,7 +760,13 @@ try {
     page.url(),
   );
 
-  await page.goto(`${BASE}/creditos?aluno=${studentWalk.id}`, { waitUntil: "load" });
+  check(
+    "deep link de créditos abre a aluna selecionada com resumo antes do ledger",
+    await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible() &&
+      await page.locator('[data-credit-summary="true"]').evaluate(
+        (summary) => Boolean(summary.compareDocumentPosition(summary.ownerDocument.querySelector('[data-credit-ledger="true"]')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ),
+  );
   check(
     "concessão de crédito fica oculta até a escolha",
     (await page.locator('form[aria-label="Conceder crédito"]').count()) === 0 &&
@@ -777,14 +784,20 @@ try {
     (previous) => document.querySelectorAll('[data-credit-source="CONCESSAO_MANUAL"]').length > previous,
     creditsBeforeGrant,
   );
-  check("conceder crédito atualiza o ledger", await manualCredits.first().isVisible());
+  check(
+    "conceder crédito atualiza o ledger",
+    (await manualCredits.count()) > creditsBeforeGrant,
+  );
+  await page.getByRole("link", { name: "Fechar Conceder crédito e voltar", exact: true }).click();
+  await page.locator('[data-credit-summary="true"]').waitFor({ state: "visible" });
 
   const changedCredit = manualCredits.first();
   const changedCreditId = await changedCredit.getAttribute("data-credit-id");
   const changedCreditSelector = `[data-credit-id="${changedCreditId}"]`;
   const cancelForm = changedCredit.locator('form[aria-label="Cancelar crédito"]');
+  await changedCredit.locator('details[data-credit-action="cancel"] summary').click();
   await cancelForm.getByLabel("Motivo do cancelamento").fill(`Ajuste walk ${Date.now()}`);
-  await cancelForm.getByRole("button", { name: "Cancelar crédito", exact: true }).click();
+  await cancelForm.getByRole("button", { name: "Revisar cancelamento", exact: true }).click();
   const cancelDialog = page.getByRole("dialog").filter({ hasText: "Cancelar este crédito?" });
   await cancelDialog.waitFor({ state: "visible" });
   check(
@@ -797,22 +810,24 @@ try {
     "desistir do cancelamento conserva o crédito",
     (await changedCredit.getAttribute("data-credit-status")) === "DISPONIVEL",
   );
-  await cancelForm.getByRole("button", { name: "Cancelar crédito", exact: true }).click();
+  await cancelForm.getByRole("button", { name: "Revisar cancelamento", exact: true }).click();
   await cancelDialog.getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
   await page.waitForFunction(
     (selector) => document.querySelector(selector)?.getAttribute("data-credit-status") === "CANCELADO",
     changedCreditSelector,
   );
   const returnForm = changedCredit.locator('form[aria-label="Devolver crédito"]');
-  await returnForm.waitFor();
+  await returnForm.waitFor({ state: "attached" });
+  const returnActionSummary = changedCredit.locator('details[data-credit-action="return"] summary');
   check(
     "cancelar crédito refaz as ações permitidas",
     (await changedCredit.getAttribute("data-credit-status")) === "CANCELADO" &&
-      await returnForm.isVisible(),
+      await returnActionSummary.isVisible(),
   );
 
+  await returnActionSummary.click();
   await returnForm.getByLabel("Motivo da devolução").fill(`Devolução walk ${Date.now()}`);
-  await returnForm.getByRole("button", { name: "Devolver crédito", exact: true }).click();
+  await returnForm.getByRole("button", { name: "Confirmar devolução", exact: true }).click();
   await page.waitForFunction(
     (selector) => document.querySelector(selector)?.getAttribute("data-credit-status") === "DISPONIVEL",
     changedCreditSelector,
@@ -822,6 +837,89 @@ try {
     (await changedCredit.getAttribute("data-credit-status")) === "DISPONIVEL" &&
       (await changedCredit.locator('form[aria-label="Devolver crédito"]').count()) === 0,
   );
+
+  const creditsBeforeSecondGrant = await manualCredits.count();
+  await page.getByRole("link", { name: "Conceder crédito", exact: true }).click();
+  await grantForm.waitFor();
+  await grantForm.getByLabel("Motivo da concessão").fill(`Segunda bonificação walk ${Date.now()}`);
+  await grantForm.getByRole("button", { name: "Conceder crédito", exact: true }).click();
+  await page.waitForFunction(
+    (previous) => document.querySelectorAll('[data-credit-source="CONCESSAO_MANUAL"]').length > previous,
+    creditsBeforeSecondGrant,
+  );
+  check(
+    "duas concessões consecutivas atualizam o ledger nas duas vezes",
+    (await manualCredits.count()) > creditsBeforeSecondGrant,
+  );
+  await page.getByRole("link", { name: "Fechar Conceder crédito e voltar", exact: true }).click();
+  await page.locator('[data-credit-summary="true"]').waitFor({ state: "visible" });
+
+  const firstHistory = manualCredits.nth(0).locator("details[data-credit-history]");
+  const secondHistory = manualCredits.nth(1).locator("details[data-credit-history]");
+  await firstHistory.locator("summary").click();
+  await secondHistory.locator("summary").click();
+  check(
+    "históricos de créditos expandem independentemente",
+    (await firstHistory.getAttribute("open")) !== null &&
+      (await secondHistory.getAttribute("open")) !== null,
+  );
+  const deepLinkedCreditId = await manualCredits.nth(1).getAttribute("data-credit-id");
+  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=${deepLinkedCreditId}`, { waitUntil: "load" });
+  const deepLinkedHistory = page.locator(`details[data-credit-history="${deepLinkedCreditId}"]`);
+  await deepLinkedHistory.waitFor();
+  check(
+    "credito na URL abre somente o histórico correspondente",
+    (await deepLinkedHistory.getAttribute("open")) !== null &&
+      (await page.locator("details[data-credit-history][open]").count()) === 1,
+  );
+
+  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=missing`, { waitUntil: "load" });
+  check(
+    "credito inválido não escolhe outro histórico",
+    await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible() &&
+      (await page.locator("details[data-credit-history][open]").count()) === 0,
+  );
+  await page.goto(`${BASE}/creditos?aluna=missing&credito=${deepLinkedCreditId}`, { waitUntil: "load" });
+  check(
+    "aluna inválida mostra estado seguro sem vazar créditos",
+    await page.getByRole("heading", { name: "Aluna não encontrada", exact: true }).isVisible() &&
+      (await page.locator('[data-credit-list="true"], details[data-credit-history]').count()) === 0,
+  );
+
+  await page.goto(`${BASE}/creditos`, { waitUntil: "load" });
+  check(
+    "créditos sem aluna oferece busca e nenhum ledger",
+    await page.getByLabel("Buscar aluna", { exact: true }).isVisible() &&
+      (await page.locator('[data-credit-list="true"]').count()) === 0,
+  );
+  await page.getByLabel("Buscar aluna", { exact: true }).fill(studentWalk.editedName);
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get("busca") === studentWalk.editedName);
+  const studentCreditChoice = page.locator(`a[data-credit-student="${studentWalk.id}"]`);
+  await studentCreditChoice.waitFor();
+  check(
+    "busca de aluna filtra a seleção de créditos",
+    (await page.locator("[data-credit-student]").count()) === 1 &&
+      await studentCreditChoice.isVisible(),
+  );
+  await studentCreditChoice.click();
+  await page.waitForURL((url) => url.searchParams.get("aluna") === studentWalk.id);
+  await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).waitFor();
+  check(
+    "selecionar aluna grava aluna na URL",
+    await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible(),
+  );
+
+  await page.goto(`${BASE}/creditos?aluno=${studentWalk.id}`, { waitUntil: "load" });
+  check(
+    "parâmetro legado aluno conserva a seleção correta",
+    await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).isVisible(),
+  );
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}`, { waitUntil: "load" });
+  await page.locator('[data-credit-summary="true"]').waitFor();
+  await capture({ path: `${OUT}/credits-desktop.running.png`, fullPage: false });
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {

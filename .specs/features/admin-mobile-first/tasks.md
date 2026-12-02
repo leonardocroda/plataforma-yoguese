@@ -1102,13 +1102,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] No student selected shows a searchable student list; selecting one stores `aluna` in the URL
-- [ ] Credit summary comes first; grant form stays hidden until its action is chosen
-- [ ] `credito` opens the matching detail/transactions only for the selected student
-- [ ] Browser assertions for student selection and deep links are added to the walk
-- [ ] Target: `captures/credits-desktop.running.png`
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk (route); the walk and capture prove it
+- [x] No student selected shows a searchable student list; selecting one stores `aluna` in the URL
+- [x] Credit summary comes first; grant form stays hidden until its action is chosen
+- [x] `credito` opens the matching detail/transactions only for the selected student
+- [x] Browser assertions for student selection and deep links are added to the walk (focused credit walk 19/19; full-walk blocker documented in Handoff)
+- [x] Target: `captures/credits-desktop.running.png` (1280x900, captured and inspected)
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (78 files, 524 tests; 2 pre-existing lint warnings)
+- [x] Test count: focused credit walk 19/19 with no page error; build gate 78 files/524 tests, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

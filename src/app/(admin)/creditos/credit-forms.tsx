@@ -154,67 +154,78 @@ export function CreditChangeForms({
   useCreditActionEffects(cancelled, router, cancelReasonId);
 
   return (
-    <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-4">
+    <div className="mt-3 flex flex-wrap items-start gap-x-5 gap-y-3">
       {returnView ? (
-        <form action={returnAction} aria-label="Devolver crédito">
-          <Field
-            label="Motivo da devolução"
-            id={returnReasonId}
-            error={reasonError(returned)}
-          >
-            <input
-              id={returnReasonId}
-              name="reason"
-              type="text"
-              required={returnView.reasonRequired}
-              disabled={returnPending}
-              placeholder="Ex.: ajuste do estúdio"
-            />
-          </Field>
-          <Button
-            type="submit"
-            variant="txt"
-            small
-            disabled={returnPending}
-            aria-disabled={returnPending}
-          >
+        <details data-credit-action="return" className="min-w-0">
+          <summary className="btn btn-txt peq min-h-11 list-none">
             {returnPending ? "Devolvendo…" : returnView.label}
-          </Button>
-          <ActionFeedback state={feedbackWithoutFieldDuplication(returned)} />
-        </form>
+          </summary>
+          <form action={returnAction} aria-label="Devolver crédito" className="mt-3">
+            <Field
+              label="Motivo da devolução"
+              id={returnReasonId}
+              error={reasonError(returned)}
+            >
+              <input
+                id={returnReasonId}
+                name="reason"
+                type="text"
+                required={returnView.reasonRequired}
+                disabled={returnPending}
+                placeholder="Ex.: ajuste do estúdio"
+              />
+            </Field>
+            <Button
+              type="submit"
+              variant="txt"
+              small
+              disabled={returnPending}
+              aria-disabled={returnPending}
+            >
+              {returnPending ? "Devolvendo…" : "Confirmar devolução"}
+            </Button>
+            <ActionFeedback state={feedbackWithoutFieldDuplication(returned)} />
+          </form>
+        </details>
       ) : null}
 
       {cancelView ? (
-        <form
-          id={cancelFormId}
-          action={cancelAction}
-          aria-label="Cancelar crédito"
-        >
-          <Field
-            label="Motivo do cancelamento"
-            id={cancelReasonId}
-            error={reasonError(cancelled)}
+        <details data-credit-action="cancel" className="min-w-0">
+          <summary className="btn btn-txt peq min-h-11 list-none">
+            {cancelView.label}
+          </summary>
+          <form
+            id={cancelFormId}
+            action={cancelAction}
+            aria-label="Cancelar crédito"
+            className="mt-3"
           >
-            <input
+            <Field
+              label="Motivo do cancelamento"
               id={cancelReasonId}
-              name="reason"
-              type="text"
-              required={cancelView.reasonRequired}
-              disabled={cancelPending}
-              placeholder="Ex.: crédito indevido"
+              error={reasonError(cancelled)}
+            >
+              <input
+                id={cancelReasonId}
+                name="reason"
+                type="text"
+                required={cancelView.reasonRequired}
+                disabled={cancelPending}
+                placeholder="Ex.: crédito indevido"
+              />
+            </Field>
+            <ConfirmDialog
+              formId={cancelFormId}
+              trigger={cancelPending ? "Cancelando…" : "Revisar cancelamento"}
+              title="Cancelar este crédito?"
+              consequence="O crédito ficará cancelado e não poderá ser usado em novas reposições. O histórico será preservado."
+              confirmLabel="Confirmar cancelamento"
+              cancelLabel="Manter crédito"
+              confirmDisabled={cancelPending}
             />
-          </Field>
-          <ConfirmDialog
-            formId={cancelFormId}
-            trigger={cancelPending ? "Cancelando…" : cancelView.label}
-            title="Cancelar este crédito?"
-            consequence="O crédito ficará cancelado e não poderá ser usado em novas reposições. O histórico será preservado."
-            confirmLabel="Confirmar cancelamento"
-            cancelLabel="Manter crédito"
-            confirmDisabled={cancelPending}
-          />
-          <ActionFeedback state={feedbackWithoutFieldDuplication(cancelled)} />
-        </form>
+            <ActionFeedback state={feedbackWithoutFieldDuplication(cancelled)} />
+          </form>
+        </details>
       ) : null}
     </div>
   );
