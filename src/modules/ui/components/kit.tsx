@@ -56,7 +56,7 @@ export function Field({
   error?: string;
   children: ReactElement<FieldControlProps>;
 }) {
-  const message = error ?? help;
+  const message = error || help;
   const messageId = `${id}-message`;
   const describedBy = [children.props["aria-describedby"], messageId]
     .filter(Boolean)

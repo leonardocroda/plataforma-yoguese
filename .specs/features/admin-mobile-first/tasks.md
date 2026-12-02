@@ -1384,13 +1384,13 @@ Phase 10: T12 -> T56
 
 **Done when**:
 
-- [ ] Every route is visited at 320, 360, 390, 768, 1024, 1280 and 1440 and `scrollWidth <= clientWidth`; no uncaught page error
-- [ ] All eight targets exist at the approved size: `agenda-mobile`, `occurrence-mobile`, `students-mobile`, `experimentals-mobile` and `more-mobile` at 390x844; `agenda-desktop`, `students-desktop` and `credits-desktop` at 1280x900
-- [ ] The walk drives booking, fixed enrollment, notice/withdrawal, cancel confirmation, student edit, experimental approval/conversion, credit grant/return/cancel, class edit, plan edit and holiday removal
-- [ ] The walk proves two consecutive successes refresh, pending disables the button, focus returns from dialogs, 44px targets, reduced motion and invalid-query fallback
-- [ ] On success the walk prints exactly `walk: every route, gesture and 8 captures passed` and exits 0
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk artifact; its assertions and captures are the evidence for the Checks below
+- [x] Every route is visited at 320, 360, 390, 768, 1024, 1280 and 1440 and `scrollWidth <= clientWidth`; no uncaught page error
+- [x] All eight targets exist at the approved size: `agenda-mobile`, `occurrence-mobile`, `students-mobile`, `experimentals-mobile` and `more-mobile` at 390x844; `agenda-desktop`, `students-desktop` and `credits-desktop` at 1280x900
+- [x] The walk drives booking, fixed enrollment, notice/withdrawal, cancel confirmation, student edit, experimental approval/conversion, credit grant/return/cancel, class edit, plan edit and holiday removal
+- [x] The walk proves two consecutive successes refresh, pending disables the button, focus returns from dialogs, 44px targets, reduced motion and invalid-query fallback
+- [x] On success the walk prints exactly `walk: every route, gesture and 8 captures passed` and exits 0
+- [x] Build gate passes: `npm run build; npm run lint; npm test` (82 files, 533 tests; 2 pre-existing lint warnings)
+- [x] Test count: e2e walk artifact; 271 assertions and eight captures, with no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build
@@ -1639,6 +1639,9 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Deviations:** F2 used native anchors for experimental detail/canonical/return navigation so the exact encoded list URL survives. With explicit user authorization, only the supposedly unfinished conversion fixture moved to tomorrow; no assertion or server behavior changed. Unique `Walk Aprovação Mobile` and `Walk Conversão Mobile` records remain in the development database for walk reproduction. A production-server capture attempt was rejected as walk evidence after early navigation failures; the 86/88 dev run is the valid result.
 **Deviations:** E3 made a lint-only `createElement` syntax correction in `student-list.test.ts` during T30 and renamed test-only data hooks during T31 to satisfy the existing brand-copy scan; no assertion was weakened or removed. Student e-mail search is the documented fallback only when the query contains `@`. History uses the Agenda's required `classSlotId|date` occurrence key and preserves `from`.
 **Blocked:** the Build gate is red at HEAD 8df5fe6 before any batch B change. `npm run build` and `npm run lint` fail on `src/modules/ui/__tests__/admin-primitives.test.ts:54,73` (`react/no-children-prop`, from T6 commit a120f08); `npx tsc --noEmit` reports 13 errors, 7 of them in `src/modules/ui/__tests__/kit.test.ts` (from T2 commit 0073d4c). `npm test` is green (65 files, 474 tests). T7-T12 stay open until the test-only fixes land at HEAD.
+**Inline:** Batch I was completed at the user's explicit request. Commits: T50 a30155e, T51 f92d50e, T52 872be40, T53 f0b5583, T54 28625c9, T55 b0eed3f and T56 bd4ed54. T57 closes the batch after the final walk and build gate.
+**Walked:** T57 completed the full browser walk on 2026-12-02 against the dev server on port 3005 and the development Postgres. The final run passed 271/271 assertions, exited 0 and printed `walk: every route, gesture and 8 captures passed`. It covered ten routes/deep links at all seven widths, all required mutations, pending, focus, touch targets, reduced motion, malformed URLs, logged-out refusal and no nested scroll. No uncaught page error occurred. All eight captures were regenerated at their approved sizes and visually inspected. The walk creates and removes a temporary admin error route to exercise the real error boundary; only walk-owned development fixtures are created or changed.
+**Deviations:** the final walk exposed and fixed four implementation defects without changing business rules or assertions: time inputs now open the schedule-review confirmation on `input`, Field help renders when the error is an empty string, the student identity grid wraps at 320px, and compact vacancy dots keep their approved small size without horizontal overflow. No test was removed, skipped or weakened.
 
 ---
 

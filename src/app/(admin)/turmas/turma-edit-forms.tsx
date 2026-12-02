@@ -156,7 +156,7 @@ export function ClassCardForms({
         id={editFormId}
         action={editAction}
         aria-label="Editar turma"
-        onChange={handleEditChange}
+        onInput={handleEditChange}
       >
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Field

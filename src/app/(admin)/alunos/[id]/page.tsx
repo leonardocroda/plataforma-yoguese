@@ -108,7 +108,7 @@ export default async function StudentDetailPage({
       <div className="grid gap-8 xl:grid-cols-2">
         <section id="student-registration" className={sectionClass}>
           <h2 className={headingClass}>Dados cadastrais</h2>
-          <dl className="grid grid-cols-[9em_1fr] gap-x-4 gap-y-1 text-[15px]">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-[15px] sm:grid-cols-[9em_minmax(0,1fr)]">
             <dt className="text-[color:var(--cinza)]">Telefone</dt>
             <dd className="break-words">{student.phone}</dd>
             <dt className="text-[color:var(--cinza)]">E-mail</dt>

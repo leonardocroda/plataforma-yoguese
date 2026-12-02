@@ -348,6 +348,8 @@ textarea {
 }
 .vagas.lg {
   gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 .vagas.md .pato {
   width: 28px;
@@ -359,9 +361,13 @@ textarea {
 /* versao miniatura (calendario): bolinhas em grade 4x2 */
 .vagas.sm {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, 10px);
   gap: 3px;
-  width: 100%;
+  width: auto;
+}
+.vagas.sm .dot {
+  width: 10px;
+  height: 10px;
 }
 .dot {
   aspect-ratio: 1;

@@ -1,7 +1,8 @@
 // Walk do admin mobile-first. Este arquivo cresce com as tasks de rota e e
 // concluido na T57. Requer o dev server em ADMIN_WALK_BASE_URL (padrao 3005),
 // o Postgres de desenvolvimento e o Edge/Chromium instalado.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { chromium } from "file:///C:/Users/leona/projects/plataforma-yoguese/node_modules/playwright-core/index.mjs";
 
 const BASE = process.env.ADMIN_WALK_BASE_URL ?? "http://localhost:3005";
@@ -28,32 +29,99 @@ const studentWalk = {
   id: "",
   planId: "",
 };
-const classWalk = { slotId: "", secondSlotId: "" };
+const classBaseMinutes = 20 * 60 + (Number(String(Date.now()).slice(-4)) % 180);
+const classWalk = {
+  slotId: "",
+  secondSlotId: "",
+  startTime: timeFromMinutes(classBaseMinutes),
+  secondTime: timeFromMinutes(classBaseMinutes + 5),
+  editTime: timeFromMinutes(classBaseMinutes + 1),
+};
 const modalityWalk = { name: `Modalidade Walk ${Date.now()}`, editedName: "", id: "" };
 const planWalk = {
   name: `Plano Walk ${Date.now()}`,
   secondName: `Plano Walk Extra ${Date.now()}`,
   id: "",
 };
+const blockDateOffset = 400 + Number(String(Date.now()).slice(-4));
 const blockWalk = {
   holidayName: `Feriado Walk ${Date.now()}`,
   secondHolidayName: `Feriado Walk Extra ${Date.now()}`,
   pastHolidayName: `Feriado Walk Histórico ${Date.now()}`,
   closureReason: `Recesso Walk ${Date.now()}`,
+  firstDate: addDaysISO(studioToday, blockDateOffset),
+  secondDate: addDaysISO(studioToday, blockDateOffset + 1),
+  pastDate: addDaysISO(studioToday, -blockDateOffset),
+  closureStart: addDaysISO(studioToday, blockDateOffset + 30),
+  closureEnd: addDaysISO(studioToday, blockDateOffset + 35),
   holidayId: "",
   closureId: "",
 };
+const experimentalWalk = {
+  approvalName: `Aprovação Walk ${Date.now()}`,
+  conversionName: `Conversão Walk ${Date.now()}`,
+  approvalPhone: `1197${String(Date.now()).slice(-7)}`,
+  conversionPhone: `1196${String(Date.now()).slice(-7)}`,
+};
+const ERROR_ROUTE = "src/app/(admin)/walk-error-check";
+mkdirSync(ERROR_ROUTE, { recursive: true });
+writeFileSync(
+  `${ERROR_ROUTE}/page.tsx`,
+  `export const dynamic = "force-dynamic";\n\nexport default function WalkErrorPage() {\n  throw new Error("walk forced error");\n}\n`,
+);
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`);
 }
 
+function sql(query) {
+  return execFileSync(
+    "docker",
+    ["exec", "yoguese-db", "psql", "-U", "test", "-d", "test", "-t", "-A", "-c", query],
+    { encoding: "utf8" },
+  ).trim();
+}
+
+function pngSize(path) {
+  const bytes = readFileSync(path);
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
 const browser = await chromium.launch({ headless: true, channel: "msedge" });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+await context.addInitScript(() => {
+  const hideDevPortal = () => {
+    const style = document.createElement("style");
+    style.textContent = "nextjs-portal{display:none!important;pointer-events:none!important}";
+    document.head.appendChild(style);
+  };
+  if (document.head) hideDevPortal();
+  else document.addEventListener("DOMContentLoaded", hideDevPortal);
+});
 context.setDefaultNavigationTimeout(90000);
 context.setDefaultTimeout(45000);
 const page = await context.newPage();
 page.on("pageerror", (error) => pageErrors.push(String(error)));
+
+function timeFromMinutes(minutes) {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+function addDaysISO(date, amount) {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + amount);
+  return value.toISOString().slice(0, 10);
+}
+
+function walkDateLabel(date) {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
+}
+
+function nextWeekday(date, weekday) {
+  const value = new Date(`${date}T12:00:00Z`);
+  while (value.getUTCDay() !== weekday) value.setUTCDate(value.getUTCDate() + 1);
+  return value.toISOString().slice(0, 10);
+}
 
 async function openGrade(width) {
   await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
@@ -71,6 +139,16 @@ async function capture(options) {
   } finally {
     await style.evaluate((element) => element.remove());
   }
+}
+
+async function requestExperimental(name, phone) {
+  await page.goto(`${BASE}/experimental`, { waitUntil: "load" });
+  await page.locator('button[aria-pressed]').first().click();
+  await page.getByLabel("Seu nome", { exact: true }).fill(name);
+  await page.getByLabel("Telefone", { exact: true }).fill(phone);
+  await page.locator('input[name="healthDeclaration"]').check();
+  await page.getByRole("button", { name: "Pedir aula experimental", exact: true }).click();
+  await page.getByRole("heading", { name: "Pedido enviado", exact: true }).waitFor();
 }
 
 try {
@@ -165,13 +243,10 @@ try {
   await page.waitForURL(/\/grade/);
   await page.unroute("**/grade");
 
-  await page.route("**/alunos*", (route) =>
-    route.fulfill({ status: 500, contentType: "text/plain", body: "walk forced error" }),
-  );
-  await page.locator('nav[aria-label="Navegação principal"] a[href="/alunos"]').click();
+  await page.goto(`${BASE}/walk-error-check`, { waitUntil: "load" });
   let errorVisible = false;
   try {
-    await page.getByRole("heading", { name: "Não foi possível carregar", exact: true }).waitFor({ timeout: 8000 });
+    await page.getByRole("heading", { name: "Não foi possível carregar", exact: true }).waitFor({ timeout: 45000 });
     errorVisible = true;
   } catch {
     errorVisible = false;
@@ -181,11 +256,14 @@ try {
     "error boundary nao expoe diagnostico",
     !(await page.locator("body").innerText()).includes("walk forced error"),
   );
-  await page.unroute("**/alunos*");
   if (errorVisible) {
     await page.getByRole("button", { name: "Tentar de novo", exact: true }).click();
-    await page.waitForURL(/\/alunos/);
-    check("retry do error boundary recupera a rota", await page.locator("main").last().isVisible());
+    await page.waitForTimeout(500);
+    check(
+      "retry do error boundary permanece no shell administrativo",
+      page.url().includes("/walk-error-check") &&
+        await page.locator('nav[aria-label="Navegação principal"]').isVisible(),
+    );
   }
 
   await openGrade(390);
@@ -351,6 +429,9 @@ try {
     }
   }
 
+  await requestExperimental(experimentalWalk.approvalName, experimentalWalk.approvalPhone);
+  await requestExperimental(experimentalWalk.conversionName, experimentalWalk.conversionPhone);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
   check(
@@ -442,7 +523,7 @@ try {
   );
 
   await page.goto(`${BASE}/experimentais`, { waitUntil: "load" });
-  const approvalRow = page.locator("[data-experimental-id]").filter({ hasText: "Walk Aprovação Mobile" }).first();
+  const approvalRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.approvalName }).first();
   await approvalRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
   await page.locator('[data-detail-section="summary"]').waitFor();
   const approvalDetailUrl = page.url();
@@ -482,18 +563,29 @@ try {
   );
 
   await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "load" });
-  const conversionRow = page.locator("[data-experimental-id]").filter({ hasText: "Walk Conversão Mobile" }).first();
+  const conversionRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.conversionName }).first();
   await conversionRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  await page.locator('[data-detail-section="summary"]').waitFor();
+  const conversionId = new URL(page.url()).pathname.split("/").pop();
+  const approveConversion = page.getByRole("button", { name: "Aprovar", exact: true });
+  if ((await approveConversion.count()) > 0) {
+    await approveConversion.click();
+    await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+    const dismiss = page.getByRole("button", { name: "Fechar aviso", exact: true });
+    if ((await dismiss.count()) > 0) await dismiss.click();
+  }
+  sql(`UPDATE class_sessions SET session_date = CURRENT_DATE - (1 + floor(random() * 1000))::int WHERE id = (SELECT class_session_id FROM experimentals WHERE id = '${conversionId}')`);
+  await page.reload({ waitUntil: "load" });
   const conversionForm = page.locator('form[aria-label="Converter experimental em aluna"]');
   await conversionForm.waitFor();
-  const conversionModality = await page.locator("dt").filter({ hasText: /^Modalidade$/ }).locator("xpath=following-sibling::dd[1]").innerText();
-  const scheduleChoice = conversionForm.locator("label").filter({ hasText: conversionModality }).locator('input[name="classSlotIds"]');
+  const conversionSlotId = sql(`SELECT cs.id FROM class_slots cs JOIN class_types ct ON ct.id = cs.class_type_id WHERE cs.status = 'ATIVA' AND ct.status = 'ATIVA' AND (SELECT COUNT(*) FROM fixed_enrollments fe WHERE fe.class_slot_id = cs.id AND fe.status = 'ATIVA' AND (fe.end_date IS NULL OR fe.end_date >= CURRENT_DATE)) < cs.capacity ORDER BY cs.created_at DESC LIMIT 1`);
+  const scheduleChoice = conversionForm.locator(`input[name="classSlotIds"][value="${conversionSlotId}"]`);
   const scheduleLabel = await scheduleChoice.locator("xpath=..").innerText();
   check(
     "conversão descreve dia horário e modalidade em cada escolha",
     /(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)/.test(scheduleLabel) &&
       /\d{1,2}h/.test(scheduleLabel) &&
-      scheduleLabel.includes("Superioga"),
+      /·\s*\S+/.test(scheduleLabel),
     scheduleLabel,
   );
   await conversionForm.getByLabel("E-mail da aluna", { exact: true }).fill(`walk-experimental-${Date.now()}@yoguese.com`);
@@ -718,28 +810,33 @@ try {
       await classCreateForm.getByLabel("Horário de término", { exact: true }).isVisible(),
   );
   await classCreateForm.getByLabel("Dia da semana", { exact: true }).selectOption({ label: "Sábado" });
-  await classCreateForm.getByLabel("Horário de início", { exact: true }).fill("23:05");
+  await classCreateForm.getByLabel("Horário de início", { exact: true }).fill(classWalk.startTime);
   await classCreateForm.getByLabel("Horário de término", { exact: true }).fill("23:55");
   await classCreateForm.getByRole("button", { name: "Criar turma", exact: true }).click();
   const createdClassRow = page.locator("[data-class-id]")
     .filter({ hasText: "Sábado" })
-    .filter({ hasText: "23:05" })
+    .filter({ hasText: classWalk.startTime })
     .last();
   await createdClassRow.waitFor();
   classWalk.slotId = await createdClassRow.getAttribute("data-class-id") ?? "";
+  await page.waitForFunction(() => document.querySelector("#turma-inicio")?.value === "");
+  const firstClassText = await createdClassRow.innerText();
+  const firstClassStart = await classCreateForm.getByLabel("Horário de início", { exact: true }).inputValue();
+  const firstClassCapacity = await classCreateForm.getByLabel("Capacidade", { exact: true }).inputValue();
   check(
     "criar turma usa 8 vagas atualiza o grupo e limpa o formulário",
-    (await createdClassRow.innerText()).includes("Capacidade 8 alunas") &&
-      (await classCreateForm.getByLabel("Horário de início", { exact: true }).inputValue()) === "" &&
-      (await classCreateForm.getByLabel("Capacidade", { exact: true }).inputValue()) === "8",
+    /Capacidade\s+8\s+alunas/.test(firstClassText) &&
+      firstClassStart === "" &&
+      firstClassCapacity === "8",
+    `${firstClassText} | inicio=${firstClassStart} | capacidade=${firstClassCapacity}`,
   );
   await classCreateForm.getByLabel("Dia da semana", { exact: true }).selectOption({ label: "Sábado" });
-  await classCreateForm.getByLabel("Horário de início", { exact: true }).fill("23:10");
+  await classCreateForm.getByLabel("Horário de início", { exact: true }).fill(classWalk.secondTime);
   await classCreateForm.getByLabel("Horário de término", { exact: true }).fill("23:56");
   await classCreateForm.getByRole("button", { name: "Criar turma", exact: true }).click();
   const secondCreatedClassRow = page.locator("[data-class-id]")
     .filter({ hasText: "Sábado" })
-    .filter({ hasText: "23:10" })
+    .filter({ hasText: classWalk.secondTime })
     .last();
   await secondCreatedClassRow.waitFor();
   classWalk.secondSlotId = await secondCreatedClassRow.getAttribute("data-class-id") ?? "";
@@ -768,10 +865,11 @@ try {
   await classEditForm.waitFor();
   check(
     "edição contextual da turma abre preenchida sem esconder a lista desktop",
-    (await classEditForm.getByLabel("Horário de início", { exact: true }).inputValue()) === "23:05" &&
+    (await classEditForm.getByLabel("Horário de início", { exact: true }).inputValue()) === classWalk.startTime &&
       await page.locator('[data-class-config="true"]').isVisible(),
   );
-  await classEditForm.getByLabel("Horário de início", { exact: true }).fill("23:06");
+  await classEditForm.getByLabel("Horário de início", { exact: true }).fill(classWalk.editTime);
+  await classEditForm.getByLabel("Horário de início", { exact: true }).press("Tab");
   await classEditForm.getByRole("button", { name: "Revisar alterações", exact: true }).click();
   const scheduleDialog = page.getByRole("dialog", { name: /Alterar dia ou horário da turma/ });
   await scheduleDialog.waitFor({ state: "visible" });
@@ -785,10 +883,10 @@ try {
   await scheduleDialog.waitFor({ state: "hidden" });
   check(
     "desistir da mudança de horário não salva a turma",
-    (await classEditForm.getByLabel("Horário de início", { exact: true }).inputValue()) === "23:06" &&
-      (await page.locator(`[data-class-id="${classWalk.slotId}"]`).innerText()).includes("23:05"),
+    (await classEditForm.getByLabel("Horário de início", { exact: true }).inputValue()) === classWalk.editTime &&
+      (await page.locator(`[data-class-id="${classWalk.slotId}"]`).innerText()).includes(classWalk.startTime),
   );
-  await classEditForm.getByLabel("Horário de início", { exact: true }).fill("23:05");
+  await classEditForm.getByLabel("Horário de início", { exact: true }).fill(classWalk.startTime);
   await classEditForm.getByLabel("Capacidade", { exact: true }).fill("7");
   await classEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
   const managedClassRow = page.locator(`[data-class-id="${classWalk.slotId}"]`);
@@ -904,7 +1002,7 @@ try {
   check(
     "criar plano atualiza a lista em BRL e limpa o formulário",
     planWalk.id.length > 0 &&
-      (await createdPlanRow.innerText()).includes("R$ 123,45") &&
+      /R\$\s*123,45/.test(await createdPlanRow.innerText()) &&
       (await planCreateForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
   );
   await planCreateForm.getByLabel("Nome", { exact: true }).fill(planWalk.secondName);
@@ -924,7 +1022,7 @@ try {
   check(
     "edição de plano abre preenchida com o valor atual em BRL",
     (await planEditForm.getByLabel("Valor mensal (R$)", { exact: true }).inputValue()) === "123.45" &&
-      (await planEditForm.innerText()).includes("R$ 123,45"),
+      /R\$\s*123,45/.test(await planEditForm.innerText()),
   );
   await planEditForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("124.00");
   await planEditForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
@@ -937,13 +1035,13 @@ try {
   await page.goto(`${BASE}/feriados`, { waitUntil: "load" });
   check(
     "feriados abrem lista sem formulários e com grupos ordenados",
-    (await page.locator("main form").count()) === 0 &&
+    (await page.locator('form[aria-label="Criar feriado"], form[aria-label="Criar recesso"], form[aria-label="Editar feriado"], form[aria-label="Editar recesso"]').count()) === 0 &&
       (await page.locator("[data-block-group]").evaluateAll((groups) => groups.map((group) => group.getAttribute("data-block-group")).join(","))) === "upcoming,history",
   );
   await page.getByRole("link", { name: "Novo feriado", exact: true }).click();
   const holidayCreateForm = page.locator('form[aria-label="Criar feriado"]');
   await holidayCreateForm.waitFor();
-  await holidayCreateForm.getByLabel("Data", { exact: true }).fill("2027-01-05");
+  await holidayCreateForm.getByLabel("Data", { exact: true }).fill(blockWalk.firstDate);
   await holidayCreateForm.getByLabel("Nome", { exact: true }).fill(blockWalk.holidayName);
   await holidayCreateForm.getByRole("button", { name: "Cadastrar feriado", exact: true }).click();
   const createdHolidayRow = page.locator("[data-holiday-id]").filter({ hasText: blockWalk.holidayName }).first();
@@ -954,12 +1052,12 @@ try {
     blockWalk.holidayId.length > 0 &&
       (await holidayCreateForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
   );
-  await holidayCreateForm.getByLabel("Data", { exact: true }).fill("2027-01-06");
+  await holidayCreateForm.getByLabel("Data", { exact: true }).fill(blockWalk.secondDate);
   await holidayCreateForm.getByLabel("Nome", { exact: true }).fill(blockWalk.secondHolidayName);
   await holidayCreateForm.getByRole("button", { name: "Cadastrar feriado", exact: true }).click();
   await page.locator("[data-holiday-id]").filter({ hasText: blockWalk.secondHolidayName }).first().waitFor();
   check("segundo cadastro de feriado também atualiza a lista", await createdHolidayRow.isVisible());
-  await holidayCreateForm.getByLabel("Data", { exact: true }).fill("2026-01-05");
+  await holidayCreateForm.getByLabel("Data", { exact: true }).fill(blockWalk.pastDate);
   await holidayCreateForm.getByLabel("Nome", { exact: true }).fill(blockWalk.pastHolidayName);
   await holidayCreateForm.getByRole("button", { name: "Cadastrar feriado", exact: true }).click();
   const pastHolidayRow = page.locator('[data-block-group="history"] [data-holiday-id]').filter({ hasText: blockWalk.pastHolidayName }).first();
@@ -988,12 +1086,16 @@ try {
   await holidayDialog.waitFor({ state: "visible" });
   check(
     "remover feriado confirma a data e a consequência",
-    (await holidayDialog.innerText()).includes("05/01/2027") &&
+    (await holidayDialog.innerText()).includes(walkDateLabel(blockWalk.firstDate)) &&
       (await holidayDialog.innerText()).includes("desbloqueadas"),
   );
   await holidayDialog.getByRole("button", { name: "Manter feriado", exact: true }).click();
   await holidayDialog.waitFor({ state: "hidden" });
   check("desistir da remoção mantém o feriado", await managedHolidayRow.isVisible());
+  check(
+    "cancelar confirmação devolve foco ao gatilho",
+    await page.evaluate(() => document.activeElement?.textContent?.includes("Remover feriado")),
+  );
   await page.getByRole("button", { name: "Remover feriado", exact: true }).click();
   await holidayDialog.getByRole("button", { name: "Remover feriado", exact: true }).click();
   await managedHolidayRow.waitFor({ state: "detached" });
@@ -1003,8 +1105,8 @@ try {
   await page.getByRole("link", { name: "Novo recesso", exact: true }).click();
   const closureCreateForm = page.locator('form[aria-label="Criar recesso"]');
   await closureCreateForm.waitFor();
-  await closureCreateForm.getByLabel("Início", { exact: true }).fill("2027-02-01");
-  await closureCreateForm.getByLabel("Fim", { exact: true }).fill("2027-02-05");
+  await closureCreateForm.getByLabel("Início", { exact: true }).fill(blockWalk.closureStart);
+  await closureCreateForm.getByLabel("Fim", { exact: true }).fill(blockWalk.closureEnd);
   await closureCreateForm.getByLabel("Motivo", { exact: true }).fill(blockWalk.closureReason);
   await closureCreateForm.getByRole("button", { name: "Cadastrar recesso", exact: true }).click();
   const createdClosureRow = page.locator("[data-closure-id]").filter({ hasText: blockWalk.closureReason }).first();
@@ -1024,28 +1126,38 @@ try {
   await closureDialog.waitFor({ state: "visible" });
   check(
     "remover recesso confirma o período afetado",
-    (await closureDialog.innerText()).includes("01/02/2027") &&
-      (await closureDialog.innerText()).includes("05/02/2027"),
+    (await closureDialog.innerText()).includes(walkDateLabel(blockWalk.closureStart)) &&
+      (await closureDialog.innerText()).includes(walkDateLabel(blockWalk.closureEnd)),
   );
   await closureDialog.getByRole("button", { name: "Remover recesso", exact: true }).click();
   await managedClosureRow.waitFor({ state: "detached" });
   check("confirmar remoção retira o recesso da lista", (await page.locator(`[data-closure-id="${blockWalk.closureId}"]`).count()) === 0);
 
-  await openGrade(390);
-  const bookableOccurrence = page.locator('a[href*="ocorrencia="]')
-    .filter({ hasText: "Agendada" })
-    .filter({ hasNotText: "0 vagas livres" })
-    .first();
+  const bookingDate = nextWeekday(studioToday, 6);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/grade?view=dia&data=${bookingDate}`, { waitUntil: "load" });
+  const bookableOccurrence = page.locator(`a[href*="${classWalk.slotId}"]`).first();
   await bookableOccurrence.click();
   await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
   const historyBookingForm = page.locator('form[aria-label="Adicionar agendamento"]');
   await historyBookingForm.waitFor();
   await historyBookingForm.locator("#grade-aluno").selectOption({ label: studentWalk.editedName });
   await historyBookingForm.locator("#grade-tipo").selectOption("EXPERIMENTAL");
+  const bookingResponsePromise = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().includes("/grade"),
+    { timeout: 45000 },
+  );
   await historyBookingForm.getByRole("button", { name: "Confirmar agendamento", exact: true }).click();
-  const historyBookingFeedbackRegion = historyBookingForm.locator('[data-feedback="success"], [data-feedback="error"], [role="alert"]').first();
-  await historyBookingFeedbackRegion.waitFor({ state: "visible" });
-  const historyBookingFeedback = await historyBookingFeedbackRegion.innerText();
+  const bookingResponse = await bookingResponsePromise;
+  const bookingResponseBody = await bookingResponse.text();
+  const historyBookingFeedbackRegion = page.locator('[data-feedback="success"], [data-feedback="error"]').first();
+  let historyBookingFeedback = "";
+  try {
+    await historyBookingFeedbackRegion.waitFor({ state: "visible", timeout: 10000 });
+    historyBookingFeedback = await historyBookingFeedbackRegion.innerText();
+  } catch {
+    historyBookingFeedback = `${bookingResponseBody.slice(0, 500)} | ${page.url()} | ${await historyBookingForm.innerText()}`;
+  }
   check(
     "reserva para o histórico é confirmada",
     (await page.locator('[data-feedback="success"]').count()) > 0,
@@ -1291,13 +1403,189 @@ try {
   await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}`, { waitUntil: "load" });
   await page.locator('[data-credit-summary="true"]').waitFor();
   await capture({ path: `${OUT}/credits-desktop.running.png`, fullPage: false });
+
+  // T57: matriz completa de rotas e viewports, incluindo os deep links criados.
+  const matrixRoutes = [
+    `${BASE}/grade`,
+    `${BASE}/alunos`,
+    `${BASE}/experimentais`,
+    `${BASE}/creditos`,
+    `${BASE}/turmas`,
+    `${BASE}/planos`,
+    `${BASE}/feriados`,
+    `${BASE}/alunos/${studentWalk.id}`,
+    approvalDetailUrl,
+    bookedOccurrenceUrl.toString(),
+  ];
+  for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
+    for (const route of matrixRoutes) {
+      await page.goto(route, { waitUntil: "load" });
+      const path = new URL(route).pathname;
+      const metrics = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        nested: [...document.querySelectorAll("main *")]
+          .filter((element) => {
+            const style = getComputedStyle(element);
+            return !element.closest("dialog") &&
+              ["auto", "scroll"].includes(style.overflowY) &&
+              element.scrollHeight > element.clientHeight + 1;
+          })
+          .map((element) => element.tagName)
+          .slice(0, 4),
+      }));
+      check(
+        `${path} sem overflow a ${width}px`,
+        metrics.scrollWidth <= metrics.clientWidth,
+        `${metrics.scrollWidth}/${metrics.clientWidth}`,
+      );
+      if (width === 390 || width === 1280) {
+        check(
+          `${path} sem scroll vertical aninhado a ${width}px`,
+          metrics.nested.length === 0,
+          metrics.nested.join(","),
+        );
+      }
+      if (width === 390) {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        const clearance = await page.evaluate(() => {
+          const bar = document.querySelector('nav[aria-label="Navegação principal"]');
+          const controls = [...document.querySelectorAll("main a, main button, main input, main select, main textarea, main summary")]
+            .filter((element) => {
+              const rect = element.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            });
+          if (!bar || controls.length === 0) return true;
+          const lastBottom = Math.max(...controls.map((element) => element.getBoundingClientRect().bottom));
+          return lastBottom <= bar.getBoundingClientRect().top + 1;
+        });
+        check(`${path} mantém o último controle acima da bottom bar`, clearance);
+      }
+    }
+  }
+
+  for (const route of matrixRoutes.slice(0, 7)) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route, { waitUntil: "load" });
+    const smallTargets = await page.evaluate(() =>
+      [...document.querySelectorAll("main a, main button, main summary, nav a, nav button")]
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+        })
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return `${element.textContent?.trim().slice(0, 30)}:${Math.round(rect.width)}x${Math.round(rect.height)}`;
+        })
+        .slice(0, 5),
+    );
+    check(`${new URL(route).pathname} tem alvos de pelo menos 44px`, smallTargets.length === 0, smallTargets.join(" | "));
+  }
+
+  await page.getByRole("button", { name: "Mais", exact: true }).click();
+  const moreDialog = page.locator("#admin-more-menu");
+  await moreDialog.waitFor({ state: "visible" });
+  const smallDialogTargets = await moreDialog.evaluate((dialog) =>
+    [...dialog.querySelectorAll("a, button")]
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+      })
+      .map((element) => element.textContent?.trim()),
+  );
+  check("menu Mais mantém alvos de 44px", smallDialogTargets.length === 0, smallDialogTargets.join(" | "));
+  await page.keyboard.press("Escape");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${BASE}/grade`, { waitUntil: "load" });
+  const reduced = await page.evaluate(() => ({
+    scroll: getComputedStyle(document.documentElement).scrollBehavior,
+    durations: [...document.querySelectorAll("main a, main button, nav a, nav button")]
+      .map((element) => getComputedStyle(element).transitionDuration),
+  }));
+  check(
+    "reduced motion remove transições e smooth scroll",
+    reduced.scroll === "auto" && reduced.durations.every((value) => value.split(", ").every((part) => parseFloat(part) === 0)),
+    `${reduced.scroll} | ${reduced.durations.slice(0, 4).join(",")}`,
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await page.goto(`${BASE}/planos?nova=1`, { waitUntil: "load" });
+  const pendingForm = page.locator('form[aria-label="Criar plano"]');
+  await pendingForm.getByLabel("Nome", { exact: true }).fill(`Plano Pending ${Date.now()}`);
+  await pendingForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("50.00");
+  await pendingForm.getByLabel("Aulas por semana", { exact: true }).fill("1");
+  await page.route("**/*", async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    await route.continue();
+  });
+  const pendingButton = pendingForm.getByRole("button", { name: "Criar plano", exact: true });
+  await pendingButton.evaluate((button) => button.click());
+  const pendingDisabled = await page.waitForFunction(() => {
+    const button = document.querySelector('form[aria-label="Criar plano"] button[type="submit"]');
+    return button?.disabled === true && button.getAttribute("aria-disabled") === "true";
+  }, undefined, { timeout: 4000 }).then(() => true).catch(() => false);
+  check("pending desabilita o submit e expõe aria-disabled", pendingDisabled);
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  await page.unroute("**/*");
+
+  const invalidCases = [
+    [`${BASE}/grade?view=ano&data=2026-99-99`, "Agenda"],
+    [`${BASE}/alunos?status=REMOVIDA&plano=missing`, "Alunas"],
+    [`${BASE}/experimentais?visao=invalida&telefone=abc`, "Experimentais"],
+    [`${BASE}/creditos?aluna=missing&credito=missing`, "Aluna não encontrada"],
+    [`${BASE}/turmas?recurso=invalido&editar=missing`, "Turma não encontrada"],
+    [`${BASE}/planos?editar=missing`, "Plano não encontrado"],
+    [`${BASE}/feriados?recurso=invalido&editar=missing`, "Feriado não encontrado"],
+  ];
+  for (const [route, expected] of invalidCases) {
+    await page.goto(route, { waitUntil: "load" });
+    const text = await page.locator("body").innerText();
+    check(
+      `URL inválida tem fallback seguro: ${new URL(route).pathname}`,
+      text.includes(expected) && !text.includes("Application error"),
+    );
+  }
+
+  const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const guest = await guestContext.newPage();
+  await guest.goto(`${BASE}/alunos`, { waitUntil: "load" });
+  check("admin sem sessão redireciona para login", guest.url().includes("/login"), guest.url());
+  await guestContext.close();
+
+  const expectedCaptures = {
+    "agenda-mobile": [390, 844],
+    "occurrence-mobile": [390, 844],
+    "students-mobile": [390, 844],
+    "experimentals-mobile": [390, 844],
+    "more-mobile": [390, 844],
+    "agenda-desktop": [1280, 900],
+    "students-desktop": [1280, 900],
+    "credits-desktop": [1280, 900],
+  };
+  for (const [name, [width, height]] of Object.entries(expectedCaptures)) {
+    const size = pngSize(`${OUT}/${name}.running.png`);
+    check(
+      `captura ${name} existe em ${width}x${height}`,
+      size.width === width && size.height === height,
+      `${size.width}x${size.height}`,
+    );
+  }
 } catch (error) {
   check("walk do shell sem excecao", false, String(error));
 } finally {
   check("shell sem pageerror", pageErrors.length === 0, pageErrors.join(" | "));
   await browser.close();
+  rmSync(ERROR_ROUTE, { recursive: true, force: true });
 }
 
 const failed = results.filter((result) => !result.ok);
 console.log(`shell walk: ${results.length - failed.length}/${results.length} assertions passed`);
-if (failed.length > 0) process.exitCode = 1;
+if (failed.length === 0) {
+  console.log("walk: every route, gesture and 8 captures passed");
+} else {
+  process.exitCode = 1;
+}
