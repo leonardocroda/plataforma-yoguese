@@ -30,6 +30,7 @@ import {
   todayInStudio,
 } from "../../classes/domain/occurrences";
 import { isUniqueViolation } from "../../students/services/students";
+import { isUuid } from "../../shared/uuid";
 import {
   buildExperimentalBoard,
   parseExperimentalBoardParams,
@@ -1133,6 +1134,15 @@ export async function getExperimental(
   db: DbClient,
   input: { experimentalId: string },
 ): Promise<ExperimentalDetailResult> {
+  // Um id que nao e UUID nunca encontra uma solicitacao: a consulta e recusada
+  // antes de chegar no Postgres, que transformaria a URL em erro de tipo.
+  if (!isUuid(input.experimentalId)) {
+    return {
+      ok: false,
+      error: "solicitacao nao encontrada",
+      field: "experimentalId",
+    };
+  }
   const [row] = await db
     .select({
       experimental: experimentals,

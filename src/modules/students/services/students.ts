@@ -24,6 +24,7 @@ import {
 import { todayInStudio } from "../../classes/domain/occurrences";
 import type { DbClient } from "../../bookings/services/sessions";
 import { normalizeEmail } from "../../auth/services/credentials";
+import { isUuid } from "../../shared/uuid";
 import {
   listStudentCredits,
   type StudentCredit,
@@ -424,6 +425,11 @@ export async function getStudentProfile(
   studentId: string,
   now: Date = new Date(),
 ): Promise<StudentProfileResult> {
+  // Um id que nao e UUID nunca encontra uma aluna: a consulta é recusada antes
+  // de chegar no Postgres, que transformaria a URL em erro de tipo.
+  if (!isUuid(studentId)) {
+    return { ok: false, error: "aluna nao encontrada" };
+  }
   const [studentRow] = await db
     .select({ student: students, plan: plans })
     .from(students)
