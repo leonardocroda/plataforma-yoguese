@@ -111,27 +111,34 @@ function CancelOccurrenceAction({ classSessionId }: { classSessionId: string }) 
 }
 
 export function OccurrenceActions({ occurrence }: { occurrence: GradeOccurrence }) {
+  const cancelled = occurrence.sessionStatus === "CANCELADA";
   return (
     <section aria-label="Ações da aula" className="mt-6 border-t border-[var(--linha)] pt-5">
       <h3 className="text-[20px] font-extrabold">Ações da aula</h3>
-      {occurrence.sessionStatus !== "CANCELADA" ? (
-        <div className="mt-4">
-          <OccurrenceBlockAction
-            classSlotId={occurrence.classSlotId}
-            date={occurrence.date}
-            classBlocked={occurrence.classBlocked}
-          />
-        </div>
-      ) : null}
-      {occurrence.classSessionId ? (
-        <div aria-label="Zona de perigo" className="mt-5 rounded-[var(--r-md)] border border-[color:var(--erro)] p-4">
-          <h4 className="text-[16px] font-extrabold text-[color:var(--erro)]">Zona de perigo</h4>
-          <p className="mt-1 text-[14px] text-[color:var(--cinza)]">
-            O cancelamento muda a participação e os créditos desta aula.
-          </p>
-          <CancelOccurrenceAction classSessionId={occurrence.classSessionId} />
-        </div>
-      ) : null}
+      {cancelled ? (
+        <p className="mt-2 text-[15px] text-[color:var(--cinza)]">
+          Esta aula já está cancelada pelo estúdio. Não há ação de agenda disponível.
+        </p>
+      ) : (
+        <>
+          <div className="mt-4">
+            <OccurrenceBlockAction
+              classSlotId={occurrence.classSlotId}
+              date={occurrence.date}
+              classBlocked={occurrence.classBlocked}
+            />
+          </div>
+          {occurrence.classSessionId ? (
+            <div aria-label="Zona de perigo" className="mt-5 rounded-[var(--r-md)] border border-[color:var(--erro)] p-4">
+              <h4 className="text-[16px] font-extrabold text-[color:var(--erro)]">Zona de perigo</h4>
+              <p className="mt-1 text-[14px] text-[color:var(--cinza)]">
+                O cancelamento muda a participação e os créditos desta aula.
+              </p>
+              <CancelOccurrenceAction classSessionId={occurrence.classSessionId} />
+            </div>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

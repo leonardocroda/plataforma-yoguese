@@ -4,8 +4,13 @@ import {
   buildGradeHref,
   type CalendarView,
 } from "../../../modules/bookings/domain/calendar";
+import {
+  formatCalendarDayMonth,
+  formatCalendarLongDate,
+} from "../../../modules/bookings/domain/presentation";
 import { addDays } from "../../../modules/classes/domain/occurrences";
 import { Icon } from "../../../modules/ui/components/icon";
+import { CalendarDatePicker } from "./calendar-date-picker";
 
 const TABS: Array<{ view: CalendarView; label: string }> = [
   { view: "dia", label: "Dia" },
@@ -32,71 +37,68 @@ export function CalendarNav({
     `${buildGradeHref({ view: nextView, date: nextDate })}#agenda-titulo`;
 
   return (
-    <section className="mb-6">
-      <header className="mb-5">
-        <h1
-          id="agenda-titulo"
-          tabIndex={-1}
-          className="text-[30px] font-extrabold tracking-[-0.04em] lg:text-[34px]"
-        >
-          Agenda
-        </h1>
-        <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
-          O dia vem primeiro; Semana e Mês ajudam a escolher a próxima data.
-        </p>
+    <section className="mb-[22px]">
+      <header className="mb-[22px] flex items-start justify-between gap-4">
+        <div>
+          <h1
+            id="agenda-titulo"
+            tabIndex={-1}
+            className="text-[30px] font-extrabold tracking-[-0.04em] lg:text-[34px]"
+          >
+            Agenda
+          </h1>
+          <p className="mt-1 text-[14px] text-[color:var(--cinza)]">
+            {formatCalendarLongDate(date)}
+          </p>
+        </div>
+        <Link href={href(view, today)} className="btn btn-sec peq min-h-11 flex-none">
+          Hoje
+        </Link>
       </header>
 
       <nav
         aria-label="Navegação do calendário"
-        className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between"
+        className="flex flex-wrap items-center justify-between gap-3"
       >
-        <div aria-label="Visualização" className="flex flex-wrap items-center gap-2">
+        <div
+          aria-label="Visualização"
+          className="inline-flex rounded-[13px] border border-[var(--linha)] bg-[var(--papel-2)] p-[3px]"
+        >
           {TABS.map((tab) => (
             <Link
               key={tab.view}
               href={href(tab.view, date)}
               aria-current={view === tab.view ? "page" : undefined}
-              className={`btn peq min-h-11 ${view === tab.view ? "btn-pes" : "btn-sec"}`}
+              className={`inline-flex min-h-11 min-w-[60px] items-center justify-center rounded-[10px] px-3 text-[14px] font-semibold sm:min-w-[66px] ${
+                view === tab.view
+                  ? "bg-[var(--pena)] text-[color:var(--preto)]"
+                  : "text-[color:var(--cinza)]"
+              }`}
             >
               {tab.label}
             </Link>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex items-center gap-2">
           <Link
             href={href(view, previousDate)}
-            className="btn btn-sec peq min-h-11"
+            className="inline-flex size-11 items-center justify-center rounded-[12px] border border-[var(--linha)] bg-[var(--pena)]"
             aria-label="Período anterior"
           >
-            <Icon name="anterior" /> Anterior
+            <Icon name="anterior" />
           </Link>
+          <CalendarDatePicker
+            view={view}
+            date={date}
+            label={formatCalendarDayMonth(date)}
+          />
           <Link
             href={href(view, nextDate)}
-            className="btn btn-sec peq min-h-11"
+            className="inline-flex size-11 items-center justify-center rounded-[12px] border border-[var(--linha)] bg-[var(--pena)]"
             aria-label="Próximo período"
           >
-            Próxima <Icon name="proximo" />
-          </Link>
-
-          <form method="get" action="/grade" className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="view" value={view} />
-            <label className="grid gap-1 text-[13.5px] font-semibold">
-              <span>Data</span>
-              <input
-                type="date"
-                name="data"
-                defaultValue={date}
-                className="min-h-11 rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--pena)] px-3 py-2"
-              />
-            </label>
-            <button type="submit" className="btn btn-sec peq min-h-11">
-              Ir
-            </button>
-          </form>
-
-          <Link href={href(view, today)} className="btn btn-sec peq min-h-11">
-            Hoje
+            <Icon name="proximo" />
           </Link>
         </div>
       </nav>

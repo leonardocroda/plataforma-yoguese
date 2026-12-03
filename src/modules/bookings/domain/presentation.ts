@@ -13,6 +13,32 @@ const WEEKDAYS = [
   "Sábado",
 ] as const;
 
+function calendarDate(value: string): Date {
+  return new Date(`${value}T12:00:00Z`);
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+export function formatCalendarLongDate(value: string): string {
+  const formatted = calendarDate(value).toLocaleDateString("pt-BR", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return capitalize(formatted);
+}
+
+export function formatCalendarDayMonth(value: string): string {
+  return calendarDate(value).toLocaleDateString("pt-BR", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+  });
+}
+
 /** Horario armazenado como HH:MM:SS aparece sempre como HH:MM. */
 export function formatGradeTime(time: string): string {
   return time.slice(0, 5);

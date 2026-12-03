@@ -14,6 +14,7 @@ import {
 } from "../../../modules/bookings/domain/presentation";
 import { weekdayOf } from "../../../modules/classes/domain/occurrences";
 import { StatePanel } from "../../../modules/ui/components/admin-primitives";
+import { Icon } from "../../../modules/ui/components/icon";
 import { Chip } from "../../../modules/ui/components/kit";
 import { VacancyDucks } from "../../../modules/ui/components/vacancy-ducks";
 
@@ -81,26 +82,70 @@ function OccurrenceSummary({
   compact?: boolean;
 }) {
   const selected = occurrence.key === selectedKey;
+  const meta = [`${occurrence.fixedCount} fixas`];
+  if (occurrence.makeupCount > 0) meta.push(`${occurrence.makeupCount} reposições`);
+  if (occurrence.experimentalCount > 0) meta.push(`${occurrence.experimentalCount} experimentais`);
+  if (occurrence.makeupCount === 0 && occurrence.experimentalCount === 0) {
+    meta.push(`${occurrence.availableSpots} vagas`);
+  }
+  if (occurrence.sessionStatus !== "AGENDADA") {
+    meta.unshift(occurrence.sessionStatus === "BLOQUEADA" ? "Bloqueada" : "Cancelada");
+  }
+
+  if (compact) {
+    return (
+      <Link
+        href={buildGradeOccurrenceHref({ view, date, occurrence: occurrence.key })}
+        aria-current={selected ? "true" : undefined}
+        className={`block min-w-0 rounded-[var(--r-md)] border p-3 text-[12px] focus-visible:shadow-[var(--foco)] focus-visible:outline-none ${
+          selected
+            ? "border-[var(--preto)] bg-[var(--pessego-claro)]"
+            : "border-[var(--linha)] bg-[var(--pena)] hover:border-[var(--preto)]"
+        }`}
+      >
+        <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <time className="font-extrabold">{hourLabel(occurrence.startTime)}</time>
+          <StatusChip status={occurrence.sessionStatus} />
+        </span>
+        <span className="mt-2 block truncate font-bold">{shortClassName(occurrence.classTypeName)}</span>
+        <span className="mt-2 block">
+          <VacancyDucks
+            fixed={occurrence.fixedCount}
+            makeup={occurrence.makeupCount}
+            experimental={occurrence.experimentalCount}
+            capacity={occurrence.capacity}
+            size="sm"
+          />
+        </span>
+      </Link>
+    );
+  }
+
   return (
     <Link
       href={buildGradeOccurrenceHref({ view, date, occurrence: occurrence.key })}
       aria-current={selected ? "true" : undefined}
-      className={`block min-w-0 rounded-[var(--r-md)] border p-3 focus-visible:shadow-[var(--foco)] focus-visible:outline-none ${
+      className={`grid min-w-0 grid-cols-[58px_minmax(0,1fr)_auto] items-center gap-3 rounded-[var(--r-md)] border p-4 focus-visible:shadow-[var(--foco)] focus-visible:outline-none lg:grid-cols-[68px_minmax(0,1fr)_auto] ${
         selected
-          ? "border-[var(--preto)] bg-[var(--pessego)]"
+          ? "border-[var(--preto)] bg-[var(--pessego-claro)]"
           : "border-[var(--linha)] bg-[var(--pena)] hover:border-[var(--preto)]"
-      } ${compact ? "text-[12px]" : "min-h-[92px]"}`}
+      }`}
     >
-      <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <time className={compact ? "font-extrabold" : "text-[19px] font-extrabold"}>
-          {hourLabel(occurrence.startTime)}
-        </time>
-        <StatusChip status={occurrence.sessionStatus} />
+      <time className="tnum text-[18px] font-extrabold tracking-[-0.02em]">
+        {hourLabel(occurrence.startTime)}
+      </time>
+      <span className="min-w-0">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="truncate text-[15px] font-bold lg:text-[16px]">
+            {occurrence.classTypeName}
+          </span>
+          {occurrence.sessionStatus !== "AGENDADA" ? <StatusChip status={occurrence.sessionStatus} /> : null}
+        </span>
+        <span className="mt-1 block text-[12px] text-[color:var(--cinza)]">
+          {meta.join(" · ")}
+        </span>
       </span>
-      <span className="mt-2 block truncate font-bold">
-        {shortClassName(occurrence.classTypeName)}
-      </span>
-      <span className="mt-2 block">
+      <span className="flex flex-col items-end gap-2 text-[color:var(--cinza)]">
         <VacancyDucks
           fixed={occurrence.fixedCount}
           makeup={occurrence.makeupCount}
@@ -108,12 +153,8 @@ function OccurrenceSummary({
           capacity={occurrence.capacity}
           size="sm"
         />
+        <Icon name="proximo" />
       </span>
-      {!compact ? (
-        <span className="mt-2 block text-[13px] text-[color:var(--cinza)]">
-          {occurrence.fixedCount} fixas · {occurrence.makeupCount} reposições · {occurrence.experimentalCount} experimentais
-        </span>
-      ) : null}
     </Link>
   );
 }
@@ -141,7 +182,7 @@ function DayList({
   }
 
   return (
-    <section aria-label="Aulas do dia" className="flex flex-col gap-3">
+    <section aria-label="Aulas do dia" className="flex flex-col gap-[10px]">
       {occurrences.map((occurrence) => (
         <OccurrenceSummary
           key={occurrence.key}

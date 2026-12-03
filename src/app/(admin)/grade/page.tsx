@@ -64,7 +64,7 @@ export default async function AdminGradePage({
 
   if (!listed || !listed.ok) {
     return (
-      <main>
+      <div>
         <CalendarNav view={calendar.view} date={calendar.date} today={today} />
         <StatePanel
           kind="error"
@@ -72,7 +72,7 @@ export default async function AdminGradePage({
           body="As aulas não foram carregadas. Tente novamente sem perder a data escolhida."
           retryHref={currentHref}
         />
-      </main>
+      </div>
     );
   }
 
@@ -163,7 +163,7 @@ export default async function AdminGradePage({
 
   const overviewHref = buildGradeHref({ view: calendar.view, date: calendar.date });
   const overview = (
-    <div className="min-w-0 lg:rounded-[var(--r-lg)] lg:border lg:border-[var(--linha)] lg:bg-[var(--pena)] lg:p-4">
+    <div className="min-w-0">
       <AgendaOverview
         days={days}
         view={calendar.view}
@@ -203,11 +203,12 @@ export default async function AdminGradePage({
   const actions = selectedOccurrence ? actionForm ?? (
     <>
       <section aria-label="Atendimento da aula" className="space-y-5">
-        <div className="flex flex-wrap gap-3">
-          <a className="btn btn-prim peq min-h-11" href={`${selectedHref}&acao=reserva`}>
+        <div className="grid gap-2">
+          <a className="btn btn-prim min-h-11 w-full" href={`${selectedHref}&acao=reserva`}>
+            <span aria-hidden="true" className="text-[20px] leading-none">+</span>
             Adicionar agendamento
           </a>
-          <a className="btn btn-sec peq min-h-11" href={`${selectedHref}&acao=fixo`}>
+          <a className="btn btn-sec min-h-11 w-full" href={`${selectedHref}&acao=fixo`}>
             Vincular horário fixo
           </a>
         </div>
@@ -226,7 +227,7 @@ export default async function AdminGradePage({
   ) : null;
 
   return (
-    <main>
+    <div>
       <div className={selectedOccurrence ? "hidden lg:block" : undefined}>
         <CalendarNav view={calendar.view} date={calendar.date} today={today} />
       </div>
@@ -235,7 +236,7 @@ export default async function AdminGradePage({
         <div className="mb-6">
           <StatePanel
             kind="empty"
-            title="A aula não foi encontrada"
+            title="A aula não encontrada"
             body="Ela não existe neste período. Escolha uma aula da agenda para continuar."
           />
         </div>
@@ -246,6 +247,7 @@ export default async function AdminGradePage({
           title={action === "reserva" ? "Adicionar agendamento" : action === "fixo" ? "Vincular horário fixo" : "Detalhe da aula"}
           closeHref={action ? selectedHref : overviewHref}
           overview={overview}
+          detail={!action}
         >
           <OccurrenceDetail
             key={selectedOccurrence.key}
@@ -259,6 +261,6 @@ export default async function AdminGradePage({
       ) : (
         overview
       )}
-    </main>
+    </div>
   );
 }
