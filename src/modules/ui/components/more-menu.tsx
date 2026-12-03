@@ -15,6 +15,7 @@ import {
 } from "../admin-navigation";
 import { Icon } from "./icon";
 import { Button } from "./kit";
+import { containDialogFocus } from "./dialog-focus";
 
 // Menu "Mais": bottom sheet nativo para os destinos secundarios. O `<dialog>`
 // ja entrega foco contido, Escape e top layer; o componente so abre com
@@ -86,6 +87,7 @@ export function MoreMenu({
         aria-labelledby="admin-more-menu-title"
         onClose={handleClose}
         onClick={handleBackdrop}
+        onKeyDown={containDialogFocus}
         className="bottom-0 top-auto m-0 max-h-none w-full max-w-none rounded-t-[var(--r-lg)] border-0 bg-[var(--pena)] p-0 text-[color:var(--preto)] backdrop:bg-[var(--preto)]/40"
       >
         <div className="mx-auto w-full max-w-[520px] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">

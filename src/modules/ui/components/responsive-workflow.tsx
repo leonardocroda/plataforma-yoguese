@@ -13,18 +13,20 @@ export function ResponsiveWorkflow({
   aside,
   overview,
   children,
+  detail = false,
 }: {
   title: string;
   closeHref: string;
   aside?: ReactNode;
   overview?: ReactNode;
   children: ReactNode;
+  detail?: boolean;
 }) {
   return (
     <section
-      className={`grid gap-6 lg:items-start ${
+      className={`grid gap-6 lg:items-start lg:gap-4 ${
         overview
-          ? "lg:grid-cols-[minmax(0,1fr)_minmax(420px,480px)]"
+          ? "lg:grid-cols-[minmax(0,1fr)_420px]"
           : "lg:max-w-[760px]"
       }`}
     >
@@ -37,24 +39,35 @@ export function ResponsiveWorkflow({
       <section
         data-workflow-panel="true"
         aria-labelledby="admin-workflow-title"
-        className="min-w-0 lg:col-start-2 lg:rounded-[var(--r-lg)] lg:border lg:border-[var(--linha)] lg:bg-[var(--pena)] lg:p-6"
+        className="min-w-0 lg:col-start-2 lg:rounded-[20px] lg:border lg:border-[var(--linha)] lg:bg-[var(--pena)] lg:p-[22px]"
       >
-        <div className="flex items-start justify-between gap-3">
-          <h2
-            id="admin-workflow-title"
-            className="text-[24px] font-extrabold tracking-[-0.03em]"
-          >
-            {title}
-          </h2>
+        {detail ? (
           <Link
             href={closeHref}
-            aria-label={`Fechar ${title} e voltar`}
-            className="btn btn-txt peq flex min-h-11 flex-none items-center gap-2"
+            aria-label="Voltar para a Agenda"
+            className="mb-3 inline-flex min-h-11 items-center gap-2 font-semibold focus-visible:shadow-[var(--foco)] focus-visible:outline-none lg:hidden"
           >
             <Icon name="anterior" />
-            Voltar
+            Agenda
           </Link>
-        </div>
+        ) : (
+          <div className="flex items-start justify-between gap-3">
+            <h2
+              id="admin-workflow-title"
+              className="text-[24px] font-extrabold tracking-[-0.03em]"
+            >
+              {title}
+            </h2>
+            <Link
+              href={closeHref}
+              aria-label={`Fechar ${title} e voltar`}
+              className="btn btn-txt peq flex min-h-11 flex-none items-center gap-2"
+            >
+              <Icon name="anterior" />
+              Voltar
+            </Link>
+          </div>
+        )}
 
         {aside ? <div className="mt-4">{aside}</div> : null}
         <div className="mt-4">{children}</div>

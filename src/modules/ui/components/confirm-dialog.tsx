@@ -3,6 +3,7 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { Button } from "./kit";
+import { containDialogFocus } from "./dialog-focus";
 
 // Confirmacao de mutation destrutiva: `<dialog>` nativo, sem focus trap
 // proprio. O gatilho abre com `showModal()`; cancelar e Escape fecham sem
@@ -71,6 +72,7 @@ export function ConfirmDialog({
         aria-describedby={descriptionId}
         onClose={handleClose}
         onClick={handleBackdrop}
+        onKeyDown={containDialogFocus}
         className="m-auto w-[min(92vw,480px)] rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] p-0 text-[color:var(--preto)] backdrop:bg-[var(--preto)]/40"
       >
         <div className="p-5 sm:p-6">

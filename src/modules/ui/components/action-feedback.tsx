@@ -37,7 +37,7 @@ export function ActionFeedback({ state }: { state: ActionFeedbackState }) {
       <div
         role="status"
         data-feedback="success"
-        className="fixed inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom)+16px)] z-50 flex items-center justify-between gap-3 rounded-[var(--r-pill)] bg-[var(--preto)] px-5 py-3 text-[color:var(--papel)] lg:inset-x-auto lg:bottom-6 lg:right-6"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom)+16px)] z-50 flex items-center justify-between gap-3 rounded-[var(--r-pill)] bg-[var(--preto)] px-5 py-3 text-[color:var(--papel)] lg:inset-x-auto lg:bottom-6 lg:right-6"
       >
         <span className="flex min-w-0 items-center gap-2 text-[15px]">
           <Icon name="check" />
@@ -46,7 +46,7 @@ export function ActionFeedback({ state }: { state: ActionFeedbackState }) {
         <button
           type="button"
           aria-label="Fechar aviso"
-          className="flex h-11 w-11 flex-none items-center justify-center rounded-[var(--r-pill)] text-[color:var(--papel)] focus-visible:shadow-[var(--foco)] focus-visible:outline-none"
+          className="pointer-events-auto flex h-11 w-11 flex-none items-center justify-center rounded-[var(--r-pill)] text-[color:var(--papel)] focus-visible:shadow-[var(--foco)] focus-visible:outline-none"
           onClick={() => setDismissed(message)}
         >
           <Icon name="fechar" />

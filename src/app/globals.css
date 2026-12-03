@@ -213,10 +213,13 @@ textarea {
   font-size: 15px;
 }
 .campo input[type="text"],
+.campo input[type="search"],
 .campo input[type="tel"],
 .campo input[type="email"],
 .campo input[type="password"],
 .campo input[type="date"],
+.campo input[type="number"],
+.campo input[type="time"],
 .campo select {
   min-height: 50px;
   padding: 0 16px;

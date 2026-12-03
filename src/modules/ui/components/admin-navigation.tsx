@@ -25,6 +25,13 @@ export function AdminNavigation({
   logoutAction: () => void | Promise<void>;
 }) {
   const pathname = usePathname() ?? "";
+  const initials = adminName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <>
@@ -55,11 +62,16 @@ export function AdminNavigation({
           </div>
         ))}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--linha)] pt-4">
-          <span className="truncate text-[13px] text-[color:var(--cinza)]">
-            {adminName}
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--linha)] pt-4">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="flex size-8 flex-none items-center justify-center rounded-full border border-[var(--preto)] bg-[var(--pessego-claro)] text-[11px] font-bold">
+              {initials}
+            </span>
+            <span className="whitespace-nowrap text-[12px] text-[color:var(--cinza)]">
+              {adminName}
+            </span>
           </span>
-          <form action={logoutAction}>
+          <form action={logoutAction} className="flex-none">
             <Button type="submit" variant="txt" small>
               Sair
             </Button>
@@ -100,7 +112,7 @@ function SidebarLink({
     <Link
       href={item.href}
       aria-current={state["aria-current"]}
-      className={`flex min-h-11 items-center gap-3 rounded-[var(--r-md)] px-3 text-[14.5px] focus-visible:shadow-[var(--foco)] focus-visible:outline-none ${state.className}`}
+      className={`flex min-h-11 items-center gap-3 rounded-[var(--r-md)] px-3 text-[14.5px] focus-visible:shadow-[var(--foco)] focus-visible:outline-none ${state.className} ${state.active ? "lg:bg-[var(--pessego-claro)]" : ""}`}
     >
       <Icon name={item.icon} />
       <span>{item.label}</span>

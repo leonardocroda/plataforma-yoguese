@@ -47,13 +47,13 @@ export default async function AdminLayout({
           </span>
           <span
             aria-label={`Administradora: ${adminName}`}
-            className="flex h-9 w-9 items-center justify-center rounded-[var(--r-pill)] border-2 border-[var(--preto)] text-[12px] font-bold"
+            className="flex h-9 w-9 items-center justify-center rounded-[var(--r-pill)] border border-[var(--preto)] bg-[var(--pessego-claro)] text-[12px] font-bold"
           >
             {initials}
           </span>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] px-4 pb-[calc(72px+env(safe-area-inset-bottom)+24px)] pt-6 sm:px-8 lg:px-10 lg:pb-10 lg:pt-8">
+        <main className="mx-auto w-full max-w-[1440px] px-4 pb-[calc(72px+env(safe-area-inset-bottom)+24px)] pt-[22px] sm:px-8 lg:px-8 lg:pb-14 lg:pt-[30px]">
           {children}
         </main>
       </div>
