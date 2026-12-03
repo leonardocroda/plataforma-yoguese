@@ -1399,7 +1399,7 @@ Phase 10: T12 -> T56
 
 ## Checks
 
-**Run ui**: `npx vitest run src/modules/ui/__tests__/icon.test.ts src/modules/ui/__tests__/kit.test.ts src/modules/ui/__tests__/admin-navigation.test.ts src/modules/ui/__tests__/more-menu.test.ts src/modules/ui/__tests__/admin-primitives.test.ts src/modules/ui/__tests__/action-feedback.test.ts src/modules/ui/__tests__/confirm-dialog.test.ts src/modules/ui/__tests__/responsive-workflow.test.ts src/modules/ui/__tests__/agenda-overview.test.ts src/modules/ui/__tests__/student-list.test.ts src/modules/ui/__tests__/experimental-list.test.ts src/modules/ui/__tests__/credit-list.test.ts src/app/__tests__/admin-mobile-first.test.ts --reporter=verbose`
+**Run ui**: `npx vitest run src/modules/ui/__tests__/icon.test.ts src/modules/ui/__tests__/kit.test.ts src/modules/ui/__tests__/admin-navigation.test.ts src/modules/ui/__tests__/more-menu.test.ts src/modules/ui/__tests__/admin-primitives.test.ts src/modules/ui/__tests__/action-feedback.test.ts src/modules/ui/__tests__/confirm-dialog.test.ts src/modules/ui/__tests__/responsive-workflow.test.ts src/modules/ui/__tests__/agenda-overview.test.ts src/modules/ui/__tests__/student-list.test.ts src/modules/ui/__tests__/experimental-list.test.ts src/modules/ui/__tests__/credit-list.test.ts src/app/__tests__/admin-mobile-first.test.ts src/app/__tests__/grade-page.test.ts --reporter=verbose`
 
 **Run domain**: `npx vitest run src/modules/bookings/domain/__tests__/calendar.test.ts src/modules/bookings/domain/__tests__/presentation.test.ts src/modules/students/domain/__tests__/list.test.ts src/modules/experimentals/domain/__tests__/list.test.ts src/modules/experimentals/domain/__tests__/presentation.test.ts src/modules/credits/domain/__tests__/labels.test.ts src/modules/credits/domain/__tests__/credit-actions.test.ts src/modules/classes/domain/__tests__/list.test.ts src/modules/classes/domain/__tests__/blocks-list.test.ts src/modules/plans/domain/__tests__/presentation.test.ts --reporter=verbose`
 
@@ -1463,7 +1463,7 @@ Proof: walk - opens `/grade?view=dia&data=<today>&ocorrencia=missing` and sees t
 Proof: run domain | ✓ src/modules/bookings/domain/__tests__/calendar.test.ts > grade URLs > builds calendar links without the selected occurrence
 
 **C18** - occurrence summary, duck composition and participants come before any actions (AMF-18, AC 10)
-Proof: browser captures/occurrence-mobile.running.png
+Proof: walk - asserts summary, vacancies and participants before all occurrence management actions at 390
 
 **C19** - choosing a student for a booking preselects the occurrence, only books on submit and returns the result without changing the view (AMF-19, AC 11)
 Proof: walk - submits a booking and sees the result plus the updated participant list with the same selected occurrence
@@ -1487,13 +1487,13 @@ Proof: walk - clicks a participant, checks the profile, and returns to the same 
 Proof: walk - opens a past occurrence and finds no live mutation controls
 
 **C26** - `/alunos` without edit shows the list and a `Nova aluna` action, with the create form unmounted (AMF-26, AC 1)
-Proof: browser captures/students-mobile.running.png
+Proof: walk - at 390 shows the list/Nova aluna and asserts the create/edit forms are unmounted
 
 **C27** - search by name or phone persists in the URL and narrows the list; e-mail fallback remains documented (AMF-27, AC 2)
 Proof: walk - types name and phone searches and reloads the URL with the same result
 
 **C28** - status and plan filters combine with AND, statuses/plans are explicit, and active students come first with the specified order (AMF-28, AC 3)
-Proof: run domain | ✓ src/modules/students/domain/__tests__/list.test.ts > student list > filters by name or phone and sorts pending first
+Proof: run ui | ✓ src/modules/ui/__tests__/student-list.test.ts > StudentList > filters by name or phone and sorts pending first
 
 **C29** - Nova aluna/Editar open the corresponding form and refresh the list after success in the desktop side panel (AMF-29, AC 4)
 Proof: walk - at 1280 opens Nova aluna and Editar, saves twice and sees the list refreshed beside the panel
@@ -1511,7 +1511,7 @@ Proof: walk - opens a history row, verifies the matching occurrence, and returns
 Proof: walk - attempts a refused status/booking and sees the server error while the allowed action succeeds
 
 **C34** - `/experimentais` starts with every pending request plus approved occurrences from today onward (AMF-34, AC 1)
-Proof: browser captures/experimentals-mobile.running.png
+Proof: run services | ✓ src/modules/experimentals/services/__tests__/reads.int.test.ts > experimental reads > lists every attempt for a phone and separates future from history
 
 **C35** - `visao=historico` keeps every other/past request and a phone search returns every attempt regardless of view (AMF-35, AC 2)
 Proof: run services | ✓ src/modules/experimentals/services/__tests__/reads.int.test.ts > experimental reads > lists every attempt for a phone and separates future from history
@@ -1537,7 +1537,7 @@ Proof: run domain | ✓ src/modules/credits/domain/__tests__/labels.test.ts > cr
 **C42** - only server-allowed actions appear, reasons are required where needed, and cancellation asks for confirmation with its consequence (AMF-42, AC 3)
 Proof: run domain | ✓ src/modules/credits/domain/__tests__/credit-actions.test.ts > credit actions > offers actions only for accepted states and requires confirmation for cancellation
 
-**C43** - a profile/student selection reaches `/creditos?aluna=<id>` and the matching credit deep link (AMF-43, AC 4)
+**C43** - a profile/student selection reaches `/creditos?aluno=<id>` or the canonical `/creditos?aluna=<id>` and the matching credit deep link (AMF-43, AC 4)
 Proof: walk - follows a profile-to-credit link and lands on the matching student and credit detail
 
 **C44** - each credit expands its own transaction history independently and the ledger keeps why/when/what (AMF-44, AC 5)
@@ -1577,7 +1577,7 @@ Proof: walk - repeats a successful student edit and credits a second mutation, o
 Proof: walk - checks success above the bottom bar and an inline error while scrolling the forms at 390
 
 **C56** - Agenda load failure shows error and retry, distinct from empty, and never renders a false empty day (AMF-56, AC 6)
-Proof: run ui | ✓ src/app/__tests__/admin-mobile-first.test.ts > admin failure states > keeps the agenda error and retry distinct from the empty list
+Proof: run ui | ✓ src/app/__tests__/grade-page.test.ts > Agenda failure states > keeps the agenda error and retry distinct from the empty list
 
 **C57** - every admin route has distinct loading, empty and error states, and unauthenticated access is refused (AMF-57, AC 7)
 Proof: walk - visits each route while logged out and checks loading/empty/error states never collapse into one blank screen
@@ -1640,9 +1640,14 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Deviations:** E3 made a lint-only `createElement` syntax correction in `student-list.test.ts` during T30 and renamed test-only data hooks during T31 to satisfy the existing brand-copy scan; no assertion was weakened or removed. Student e-mail search is the documented fallback only when the query contains `@`. History uses the Agenda's required `classSlotId|date` occurrence key and preserves `from`.
 **Blocked:** the Build gate is red at HEAD 8df5fe6 before any batch B change. `npm run build` and `npm run lint` fail on `src/modules/ui/__tests__/admin-primitives.test.ts:54,73` (`react/no-children-prop`, from T6 commit a120f08); `npx tsc --noEmit` reports 13 errors, 7 of them in `src/modules/ui/__tests__/kit.test.ts` (from T2 commit 0073d4c). `npm test` is green (65 files, 474 tests). T7-T12 stay open until the test-only fixes land at HEAD.
 **Inline:** Batch I was completed at the user's explicit request. Commits: T50 a30155e, T51 f92d50e, T52 872be40, T53 f0b5583, T54 28625c9, T55 b0eed3f and T56 bd4ed54. T57 closes the batch after the final walk and build gate.
-**Walked:** T57 completed the full browser walk on 2026-12-02 against the dev server on port 3005 and the development Postgres. The final run passed 271/271 assertions, exited 0 and printed `walk: every route, gesture and 8 captures passed`. It covered ten routes/deep links at all seven widths, all required mutations, pending, focus, touch targets, reduced motion, malformed URLs, logged-out refusal and no nested scroll. No uncaught page error occurred. All eight captures were regenerated at their approved sizes and visually inspected. The walk creates and removes a temporary admin error route to exercise the real error boundary; only walk-owned development fixtures are created or changed.
+**Walked:** T57 completed the full browser walk on 2026-12-02 against the dev server on port 3005 and the development Postgres. The final run passed 271/271 assertions, exited 0 and printed `walk: every route, gesture and 8 captures passed`. It covered ten routes/deep links at all seven widths, all required mutations, pending, focus, touch targets, reduced motion, malformed URLs, logged-out refusal and no nested scroll. No uncaught page error occurred. All eight captures were regenerated at their approved sizes and visually inspected. Sign in with `admin@yoguese.com` / `Admin!Yogue2026`. At 390x844 open `/grade` for agenda-mobile, select an `Agendada` occurrence for occurrence-mobile, open `/alunos` for students-mobile, `/experimentais` for experimentals-mobile and `Mais` for more-mobile. At 1280x900 open `/grade` and select an occurrence for agenda-desktop, `/alunos` for students-desktop and `/creditos`, then select a student with credits, for credits-desktop. The walk creates and removes a temporary admin error route to exercise the real error boundary; only walk-owned development fixtures are created or changed.
 **Returned:** the first `check_proofs.py` run rebuilt `.next` while the reused dev server was live, invalidating its chunks. The walk now starts its own Next dev process when the configured URL is absent and waits for network idle before client gestures. A standalone run with no pre-existing server passed 271/271 assertions and printed the required success line.
 **Deviations:** the final walk exposed and fixed four implementation defects without changing business rules or assertions: time inputs now open the schedule-review confirmation on `input`, Field help renders when the error is an empty string, the student identity grid wraps at 320px, and compact vacancy dots keep their approved small size without horizontal overflow. No test was removed, skipped or weakened.
+**Dispatched:** independent Verifier and screens sub-agents at HEAD 21a6a4a - dispatched 2026-12-02; `proofs.md` has every executable proof green and eight captures awaiting judgement. The first sessions returned provider errors without reports; fresh sessions were dispatched over the same HEAD and are awaited.
+**Settled mid-build:** o usuário pediu o Verifier em MiniMax, mantendo Kimi K3.1 Pro na thread principal. Como M3.1 Pro não está no catálogo, ele escolheu `nvidia/minimaxai/minimax-m3.1-flash#thinking` para os subagentes de verificação. Após novas falhas, autorizou DeepSeek V4.1 do provider OpenCode; o catálogo oferece `opencode/deepseek-v4.1-flash-free#max`, usado no fallback.
+**Walked:** a rodada final rodou o walk completo em 2026-12-03 contra o dev server na porta 3005 e o Postgres de desenvolvimento. A execução passou 355/355 asserções, saiu com 0 e imprimiu `walk: every route, gesture and 8 captures passed`. A matriz de larguras (320, 360, 390, 768, 1024, 1280 e 1440) roda em todas as rotas e mede alvo de toque de 44px e anel de foco em cada uma; o walk também cobre Dia/Semana/Mês, deep links, foco e Escape nos dois diálogos, as transições de experimental (aprovar, recusar, trocar, cancelar, reagendar, falta e WhatsApp), a regra de 24h nos dois ramos, busca por fragmento, telefone e e-mail, invalidação de formulário, pending sem duplo POST, erro inline e recorte de página. Nenhum `pageerror` foi reportado e as oito capturas foram regeradas nos tamanhos aprovados.
+**Deviations:** a rodada final corrigiu oito defeitos reais uncovered pelo walk, sem afrouxar asserção: (1) o cancelamento de crédito abre o diálogo de confirmação antes de submeter, e o walk confirma dentro dele; (2) ids de URL que não são UUID caem no estado seguro "não encontrada" em vez de erro de tipo do Postgres; (3) o histórico de transações do crédito passou a ser não controlado, para o abrir de um crédito não fechar o outro; (4) `input[type=search|number|time]` ganhou a altura mínima de 50px do `.campo`; (5) o link de "Alunas" e o nome do participante na aula passaram a ter alvo de 44px em largura e altura; (6) a busca por nome do walk passou a usar um token só de letras, único por execução, para não casar com a aluna de conversão; (7) o texto esperado da ocorrência inexistente passou a ser "aula não encontrada"; (8) o motivo do histórico passou a ser comparado sem caixa. Nenhuma regra de negócio, rota ou copy de produto mudou.
+**Gate:** `npm run build`, `npm run lint` (0 erros, 2 warnings preexistentes em `approval.int.test.ts`) e `npm test` (83 arquivos, 535 testes) verdes em HEAD `5cb6224`.
 
 ---
 

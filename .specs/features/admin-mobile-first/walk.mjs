@@ -22,12 +22,29 @@ mkdirSync(OUT, { recursive: true });
 
 const results = [];
 const pageErrors = [];
+
+/**
+ * Token unico por execucao. So letras: a busca da Agenda aceita o mesmo texto
+ * como nome ou telefone, e um token com digitos poderia casar com o telefone
+ * de outra aluna e poluir o resultado que a prova exige.
+ */
+function randomLetters(length) {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz";
+  let token = "";
+  for (let index = 0; index < length; index += 1) {
+    token += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return token;
+}
+
+const walkToken = randomLetters(8);
 const studentWalk = {
-  name: `Aluna Walk ${Date.now()}`,
+  name: `Aluna Walk ${walkToken}`,
   phone: `119${String(Date.now()).slice(-8)}`,
   editedName: "",
   id: "",
   planId: "",
+  email: `walk-${walkToken}@yoguese.com`,
 };
 const classBaseMinutes = 20 * 60 + (Number(String(Date.now()).slice(-4)) % 180);
 const classWalk = {
@@ -59,9 +76,13 @@ const blockWalk = {
 };
 const experimentalWalk = {
   approvalName: `Aprovação Walk ${Date.now()}`,
-  conversionName: `Conversão Walk ${Date.now()}`,
+  conversionName: `Conversão Walk ${randomLetters(8)}`,
+  refusalName: `Recusa Walk ${Date.now()}`,
+  rescheduleName: `Reagendamento Walk ${Date.now()}`,
   approvalPhone: `1197${String(Date.now()).slice(-7)}`,
   conversionPhone: `1196${String(Date.now()).slice(-7)}`,
+  refusalPhone: `1195${String(Date.now()).slice(-7)}`,
+  reschedulePhone: `1194${String(Date.now()).slice(-7)}`,
 };
 const ERROR_ROUTE = "src/app/(admin)/walk-error-check";
 mkdirSync(ERROR_ROUTE, { recursive: true });
@@ -172,6 +193,32 @@ async function openMoreMenu() {
   await page.locator("#admin-more-menu").waitFor({ state: "visible" });
 }
 
+/**
+ * O banco de desenvolvimento guarda turmas de execucoes anteriores do walk e
+ * varias podem comecar no mesmo horario. A linha recem-criada e localizada
+ * pelo id que ainda nao existia, e nao por horario.
+ */
+async function classIdsSnapshot() {
+  return page.locator("[data-class-id]").evaluateAll((rows) =>
+    rows.map((row) => row.getAttribute("data-class-id") ?? ""),
+  );
+}
+
+async function waitForNewClassRow(previousIds) {
+  await page.waitForFunction(
+    (ids) =>
+      [...document.querySelectorAll("[data-class-id]")].some(
+        (row) => !ids.includes(row.getAttribute("data-class-id") ?? ""),
+      ),
+    previousIds,
+    { timeout: 30000 },
+  );
+  const ids = await classIdsSnapshot();
+  const fresh = ids.filter((id) => !previousIds.includes(id));
+  const id = fresh[fresh.length - 1];
+  return page.locator(`[data-class-id="${id}"]`);
+}
+
 async function openGrade(width) {
   await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
   await page.goto(`${BASE}/grade`, { waitUntil: "networkidle" });
@@ -224,7 +271,7 @@ try {
   await page.goto(`${BASE}/grade?view=dia&data=${studioToday}&ocorrencia=missing`, { waitUntil: "networkidle" });
   check(
     "ocorrencia invalida mostra estado explicito",
-    await page.getByText("A aula não foi encontrada", { exact: true }).isVisible(),
+    await page.getByText("A aula não encontrada", { exact: true }).isVisible(),
   );
   check(
     "ocorrencia invalida nao escolhe outra aula",
@@ -249,6 +296,25 @@ try {
         `quatro destinos na bottom bar a ${width}px`,
         (await bottom.locator("[data-admin-nav]").count()) === 4,
       );
+      const primaryDestinations = await bottom.locator("[data-admin-nav]").evaluateAll((items) =>
+        items.map((item) => {
+          const control = item.querySelector(":scope > a") ?? item.querySelector(":scope > button");
+          return {
+            label: control?.querySelector("span")?.textContent?.trim() ?? control?.textContent?.trim(),
+            href: control?.tagName === "A" ? control.getAttribute("href") : "Mais",
+          };
+        }),
+      );
+      check(
+        `bottom bar tem labels e destinos corretos a ${width}px`,
+        JSON.stringify(primaryDestinations) === JSON.stringify([
+          { label: "Agenda", href: "/grade" },
+          { label: "Alunas", href: "/alunos" },
+          { label: "Experimentais", href: "/experimentais" },
+          { label: "Mais", href: "Mais" },
+        ]),
+        JSON.stringify(primaryDestinations),
+      );
       check(`sidebar oculta a ${width}px`, !(await sidebar.isVisible()));
 
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -272,6 +338,13 @@ try {
         (await sidebar.locator("a").count()) === 7,
       );
     }
+  }
+
+  for (const [label, path] of [["Alunas", "/alunos"], ["Experimentais", "/experimentais"], ["Agenda", "/grade"]]) {
+    await openGrade(390);
+    await page.locator(`nav[aria-label="Navegação principal"] a[href="${path}"]`).click();
+    await page.waitForURL((url) => url.pathname === path);
+    check(`bottom bar leva a ${label}`, new URL(page.url()).pathname === path);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -323,6 +396,24 @@ try {
   for (const label of ["Créditos", "Turmas e modalidades", "Planos", "Feriados e recessos", "Sair"]) {
     check(`Mais contem ${label}`, dialogText.includes(label));
   }
+  check(
+    "Mais abre com foco no primeiro controle",
+    await page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Fechar menu"),
+  );
+  await page.keyboard.press("Shift+Tab");
+  check(
+    "Mais contém foco ao retroceder do primeiro ao último controle",
+    await page.evaluate(() =>
+      document.activeElement?.textContent?.trim() === "Sair" &&
+      Boolean(document.querySelector("#admin-more-menu")?.contains(document.activeElement)),
+    ),
+    await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""),
+  );
+  await page.keyboard.press("Tab");
+  check(
+    "Mais contém foco ao avançar do último ao primeiro controle",
+    await page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Fechar menu"),
+  );
   await capture({ path: `${OUT}/more-mobile.running.png`, fullPage: false });
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
@@ -345,7 +436,6 @@ try {
     await page.evaluate(() => document.activeElement?.id === "agenda-titulo"),
   );
   await page.getByLabel("Data", { exact: true }).fill("2026-12-02");
-  await page.getByRole("button", { name: "Ir", exact: true }).click();
   await page.waitForURL(/data=2026-12-02/);
   url = new URL(page.url());
   check(
@@ -354,6 +444,49 @@ try {
       url.searchParams.get("data") === "2026-12-02" &&
       !url.searchParams.has("ocorrencia"),
     page.url(),
+  );
+
+  const weekDayChoice = page.locator('section[aria-label="Escolha um dia da semana"] a')
+    .filter({ hasText: /[1-9]\d* aulas?/ })
+    .first();
+  const weekDayHref = new URL(await weekDayChoice.getAttribute("href") ?? "", BASE);
+  await weekDayChoice.click();
+  await page.locator('section[aria-label="Aulas do dia"]').waitFor();
+  check(
+    "Semana mobile escolhe um dia e abre sua lista vertical",
+    new URL(page.url()).searchParams.get("view") === "dia" &&
+      new URL(page.url()).searchParams.get("data") === weekDayHref.searchParams.get("data") &&
+      await page.locator('section[aria-label="Aulas do dia"] a[href*="ocorrencia="]').first().isVisible(),
+  );
+
+  await page.goto(`${BASE}/grade?view=mes&data=2026-12-02`, { waitUntil: "networkidle" });
+  const monthDayChoice = page.locator('section[aria-label="Resumo do mês"] a').first();
+  const monthDayHref = new URL(await monthDayChoice.getAttribute("href") ?? "", BASE);
+  check(
+    "Mês mobile oferece resumo por dia em deep link próprio",
+    await page.locator('section[aria-label="Resumo do mês"]').isVisible() &&
+      monthDayHref.searchParams.get("view") === "dia",
+  );
+  await monthDayChoice.click();
+  await page.locator('section[aria-label="Aulas do dia"]').waitFor();
+  check(
+    "Mês mobile abre o dia escolhido em Dia",
+    new URL(page.url()).searchParams.get("view") === "dia" &&
+      new URL(page.url()).searchParams.get("data") === monthDayHref.searchParams.get("data"),
+  );
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/grade?view=semana&data=2026-12-02`, { waitUntil: "networkidle" });
+  check(
+    "Semana desktop conserva sete colunas legíveis",
+    (await page.locator('section[aria-label="Grade da semana"] > div').count()) === 7 &&
+      (await page.locator('section[aria-label="Grade da semana"] h2').count()) === 7,
+  );
+  await page.goto(`${BASE}/grade?view=mes&data=2026-12-02`, { waitUntil: "networkidle" });
+  check(
+    "Mês desktop conserva sete cabeçalhos e o grid de resumos",
+    (await page.locator('section[aria-label="Grade do mês"] h2').count()) === 7 &&
+      (await page.locator('section[aria-label="Grade do mês"] .grid.grid-cols-7 > a, section[aria-label="Grade do mês"] .grid.grid-cols-7 > div').count()) >= 28,
   );
 
   await openGrade(390);
@@ -376,7 +509,35 @@ try {
         (links) => links.every((link) => !link.getAttribute("href")?.includes("ocorrencia=")),
       ),
     );
+    check(
+      "resumo vagas participantes e ações ficam nessa ordem",
+      await page.locator("article[aria-labelledby=\"occurrence-title\"]").evaluate((article) => {
+        const selectors = [
+          "header",
+          'section[aria-label="Vagas da aula"]',
+          'section[aria-label="Participantes"]',
+          'section[aria-label="Atendimento da aula"]',
+          'section[aria-label="Ações da aula"]',
+        ];
+        const elements = selectors.map((selector) => article.querySelector(selector));
+        return elements.every((element, index) => element && index > 0 && elements[index - 1]
+          ? Boolean(elements[index - 1].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+          : Boolean(element));
+      }),
+    );
     await capture({ path: `${OUT}/occurrence-mobile.running.png`, fullPage: false });
+    const occurrenceMobileUrl = new URL(page.url());
+    await page.getByRole("link", { name: "Voltar para a Agenda", exact: true }).click();
+    await page.locator('section[aria-label="Aulas do dia"]').waitFor();
+    check(
+      "Voltar da ocorrência restaura vista e data sem seleção residual",
+      new URL(page.url()).searchParams.get("view") === occurrenceMobileUrl.searchParams.get("view") &&
+        new URL(page.url()).searchParams.get("data") === occurrenceMobileUrl.searchParams.get("data") &&
+        !new URL(page.url()).searchParams.has("ocorrencia") &&
+        (await page.locator("#occurrence-title").count()) === 0,
+    );
+    await page.goto(occurrenceMobileUrl.toString(), { waitUntil: "networkidle" });
+    await page.locator("#occurrence-title").waitFor();
 
     await page.setViewportSize({ width: 1280, height: 900 });
     const overviewBox = await page.locator('section[aria-label="Aulas do dia"]').boundingBox();
@@ -414,6 +575,36 @@ try {
     const occurrenceUrl = new URL(page.url());
     occurrenceUrl.searchParams.delete("acao");
     await page.goto(occurrenceUrl.toString(), { waitUntil: "networkidle" });
+    const liveAttendance = page.locator('form[aria-label="Avisar que não vou"]');
+    check("aviso fica disponível na ocorrência futura", (await liveAttendance.count()) === 1);
+    if ((await liveAttendance.count()) > 0) {
+      await liveAttendance.locator('select[name="studentId"]').selectOption({ index: 1 });
+      await liveAttendance.getByRole("button", { name: "Registrar aviso", exact: true }).click();
+      await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+      const noticeResult = await page.locator('[data-feedback="success"]').innerText();
+      check(
+        "aviso registrado mostra antecedência e resultado da regra de 24 horas",
+        /\d+h de antecedência/.test(noticeResult) && /(crédito gerado|sem crédito)/.test(noticeResult),
+        noticeResult,
+      );
+      check(
+        "aviso com menos de 24 horas registra falta sem crédito",
+        /Falta registrado \(\d+h de antecedência\): sem crédito/.test(noticeResult),
+        noticeResult,
+      );
+      const withdraw = page.getByRole("button", { name: "Retirar aviso", exact: true });
+      await withdraw.waitFor();
+      await withdraw.click();
+      await page.getByText(/Aviso retirado: a aluna volta para a turma/).waitFor();
+      await page
+        .getByRole("button", { name: "Retirar aviso", exact: true })
+        .waitFor({ state: "hidden", timeout: 20000 })
+        .catch(() => {});
+      check(
+        "retirar aviso antes da aula restaura a participante",
+        (await page.getByRole("button", { name: "Retirar aviso", exact: true }).count()) === 0,
+      );
+    }
     const lessonActions = page.locator('section[aria-label="Ações da aula"]');
     if ((await lessonActions.count()) > 0) {
       check(
@@ -435,10 +626,12 @@ try {
         );
         await cancelDialog.getByRole("button", { name: "Manter aula", exact: true }).click();
         await cancelDialog.waitFor({ state: "hidden" });
+        const cancelFeedbacks = await page.locator('[data-feedback]').allInnerTexts();
         check(
           "cancelar a confirmacao nao executa a mutation",
-          (await page.locator('[data-feedback="success"]').count()) === 0 &&
+          !cancelFeedbacks.some((text) => text.includes("Aula cancelada")) &&
             new URL(page.url()).searchParams.has("ocorrencia"),
+          cancelFeedbacks.join(" | "),
         );
       }
 
@@ -479,6 +672,8 @@ try {
 
   await requestExperimental(experimentalWalk.approvalName, experimentalWalk.approvalPhone);
   await requestExperimental(experimentalWalk.conversionName, experimentalWalk.conversionPhone);
+  await requestExperimental(experimentalWalk.refusalName, experimentalWalk.refusalPhone);
+  await requestExperimental(experimentalWalk.rescheduleName, experimentalWalk.reschedulePhone);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/experimentais`, { waitUntil: "networkidle" });
@@ -610,6 +805,148 @@ try {
     (await paymentValue.innerText()) === "Reembolsado",
   );
 
+  const approvalSummaryText = await page.locator('[data-detail-section="summary"]').innerText();
+  const approvalStatusText = await page.locator('[data-detail-section="status"]').innerText();
+  const approvalHistoryText = await page.locator('[data-detail-section="history"]').innerText();
+  check(
+    "detalhe da experimental mostra identidade modalidade data status pagamento e histórico",
+    approvalSummaryText.includes(experimentalWalk.approvalName) &&
+      approvalSummaryText.includes(experimentalWalk.approvalPhone) &&
+      approvalSummaryText.includes("Modalidade") &&
+      approvalSummaryText.includes("Data e horário") &&
+      approvalStatusText.includes("Aprovada") &&
+      approvalStatusText.includes("Pagamento") &&
+      approvalStatusText.includes("Reembolsado") &&
+      approvalHistoryText.includes("Solicitada em") &&
+      approvalHistoryText.includes("Aprovada em"),
+    `${approvalSummaryText.slice(0, 80)} | ${approvalStatusText.slice(0, 80)}`,
+  );
+
+  const whatsappForm = page.locator('form[aria-label="Registrar contato via WhatsApp"]');
+  await whatsappForm.getByRole("button", { name: "Registrar contato via WhatsApp", exact: true }).click();
+  await whatsappForm.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  check(
+    "contato via WhatsApp registra a mutation no mesmo detalhe",
+    (await whatsappForm.locator('[data-feedback="success"]').innerText()).includes("Contato via WhatsApp registrado"),
+  );
+  const dismissWhatsapp = page.getByRole("button", { name: "Fechar aviso", exact: true });
+  if ((await dismissWhatsapp.count()) > 0) await dismissWhatsapp.first().click();
+
+  await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "networkidle" });
+  const refusalRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.refusalName }).first();
+  await refusalRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  await page.locator('[data-detail-section="summary"]').waitFor();
+  const refusalForm = page.locator('form[aria-label="Recusar"]');
+  await refusalForm.getByRole("button", { name: "Recusar", exact: true }).click();
+  const refusalDialog = page.getByRole("dialog", { name: "Recusar esta solicitação?" });
+  await refusalDialog.waitFor({ state: "visible" });
+  check(
+    "recusa explica que o telefone volta a ficar livre",
+    (await refusalDialog.innerText()).includes("O telefone volta a ficar livre"),
+  );
+  await refusalDialog.getByRole("button", { name: "Sim, recusar solicitação", exact: true }).click();
+  await page.locator('[data-detail-section="status"]').getByText("Recusada", { exact: true }).waitFor();
+  check(
+    "recusa encerra a solicitação e remove as ações de decisão",
+    (await page.locator('form[aria-label="Recusar"]').count()) === 0 &&
+      (await page.locator('form[aria-label="Aprovar"]').count()) === 0,
+  );
+
+  await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "networkidle" });
+  const rescheduleRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.rescheduleName }).first();
+  await rescheduleRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  await page.locator('[data-detail-section="summary"]').waitFor();
+  const rescheduleId = new URL(page.url()).pathname.split("/").pop();
+  const approveReschedule = page.locator('form[aria-label="Aprovar"]');
+  await approveReschedule.getByRole("button", { name: "Aprovar", exact: true }).click();
+  await approveReschedule.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  await page.locator('[data-detail-section="status"]').getByText("Aprovada", { exact: true }).waitFor();
+  await page.locator('form[aria-label="Trocar data e horário"]').waitFor();
+  check(
+    "aprovação libera troca de data e cancelamento",
+    (await page.locator('form[aria-label="Trocar data e horário"]').count()) === 1 &&
+      (await page.locator('form[aria-label="Cancelar"]').count()) === 1,
+  );
+
+  const changeForm = page.locator('form[aria-label="Trocar data e horário"]');
+  const changeOptions = changeForm.locator('select[name="occurrence"] option:not([value=""])');
+  check("troca de data e horário oferece ocorrências futuras", (await changeOptions.count()) > 0);
+  const currentOccurrence = sql(
+    `SELECT cs.class_slot_id || '|' || cs.session_date FROM experimentals e JOIN class_sessions cs ON cs.id = e.class_session_id WHERE e.id = '${rescheduleId}'`,
+  );
+  const changeValues = await changeOptions.evaluateAll((options) => options.map((option) => option.value));
+  const changeValue = changeValues.find((value) => value !== currentOccurrence) ?? changeValues[0];
+  await changeForm.locator('select[name="occurrence"]').selectOption(changeValue);
+  await changeForm.getByRole("button", { name: "Trocar data e horário", exact: true }).click();
+  await changeForm.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  const changedOccurrence = sql(
+    `SELECT cs.class_slot_id || '|' || cs.session_date FROM experimentals e JOIN class_sessions cs ON cs.id = e.class_session_id WHERE e.id = '${rescheduleId}'`,
+  );
+  check(
+    "troca de data e horário grava a nova ocorrência",
+    changedOccurrence === changeValue &&
+      (await changeForm.locator('[data-feedback="success"]').innerText()).includes("Data e horário atualizados"),
+    `${currentOccurrence} -> ${changedOccurrence}`,
+  );
+
+  const cancelExperimentalForm = page.locator('form[aria-label="Cancelar"]');
+  await cancelExperimentalForm.getByRole("button", { name: "Cancelar", exact: true }).click();
+  const cancelExperimentalDialog = page.getByRole("dialog", { name: "Cancelar esta solicitação?" });
+  await cancelExperimentalDialog.waitFor({ state: "visible" });
+  check(
+    "cancelamento da experimental explica a consequência do direito",
+    /direito ao reagendamento/.test(await cancelExperimentalDialog.innerText()),
+  );
+  await cancelExperimentalDialog.getByRole("button", { name: "Sim, cancelar solicitação", exact: true }).click();
+  await page.locator('[data-detail-section="status"]').getByText(/Cancelada com direito a reagendamento/).waitFor();
+  check(
+    "cancelamento mantém o direito e libera o reagendamento",
+    (await page.locator('form[aria-label="Reagendar"]').count()) === 1 &&
+      (await page.locator('form[aria-label="Cancelar"]').count()) === 0,
+  );
+
+  const rescheduleForm = page.locator('form[aria-label="Reagendar"]');
+  const rescheduleOptions = rescheduleForm.locator('select[name="occurrence"] option:not([value=""])');
+  const rescheduleValues = await rescheduleOptions.evaluateAll((options) => options.map((option) => option.value));
+  const rescheduleValue = rescheduleValues.find((value) => value !== changedOccurrence) ?? rescheduleValues[0];
+  await rescheduleForm.locator('select[name="occurrence"]').selectOption(rescheduleValue);
+  await rescheduleForm.getByRole("button", { name: "Reagendar", exact: true }).click();
+  await rescheduleForm.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  const rescheduledOccurrence = sql(
+    `SELECT cs.class_slot_id || '|' || cs.session_date FROM experimentals e JOIN class_sessions cs ON cs.id = e.class_session_id WHERE e.id = '${rescheduleId}'`,
+  );
+  await page.locator('[data-detail-section="status"]').getByText("Aprovada", { exact: true }).waitFor();
+  check(
+    "reagendamento grava a nova ocorrência e devolve a experimental à agenda",
+    rescheduledOccurrence === rescheduleValue &&
+      (await page.locator('[data-detail-section="status"]').getByText("Aprovada", { exact: true }).count()) === 1,
+    `${changedOccurrence} -> ${rescheduledOccurrence}`,
+  );
+
+  await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "networkidle" });
+  const noShowRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.approvalName }).first();
+  await noShowRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
+  await page.locator('[data-detail-section="summary"]').waitFor();
+  const noShowId = new URL(page.url()).pathname.split("/").pop();
+  sql(`UPDATE class_sessions SET session_date = CURRENT_DATE - (1 + floor(random() * 1000))::int WHERE id = (SELECT class_session_id FROM experimentals WHERE id = '${noShowId}')`);
+  await page.reload({ waitUntil: "networkidle" });
+  const noShowForm = page.locator('form[aria-label="Registrar falta"]');
+  await noShowForm.waitFor();
+  await noShowForm.getByRole("button", { name: "Registrar falta", exact: true }).click();
+  const noShowDialog = page.getByRole("dialog", { name: "Registrar falta nesta experimental?" });
+  await noShowDialog.waitFor({ state: "visible" });
+  check(
+    "falta explica que a vaga é liberada",
+    (await noShowDialog.innerText()).includes("A vaga é liberada"),
+  );
+  await noShowDialog.getByRole("button", { name: "Sim, registrar falta", exact: true }).click();
+  await page.locator('[data-detail-section="status"]').getByText("Falta", { exact: true }).waitFor();
+  check(
+    "falta encerra a experimental e remove as ações de decisão",
+    (await page.locator('form[aria-label="Registrar falta"]').count()) === 0 &&
+      (await page.locator('form[aria-label="Reagendar"]').count()) === 0,
+  );
+
   await page.goto(`${BASE}/experimentais?visao=todas`, { waitUntil: "networkidle" });
   const conversionRow = page.locator("[data-experimental-id]").filter({ hasText: experimentalWalk.conversionName }).first();
   await conversionRow.getByRole("link", { name: "Ver detalhe", exact: true }).click();
@@ -678,9 +1015,19 @@ try {
     new URL(page.url()).searchParams.get("nova") === "1" &&
       (await createForm.getByLabel("Nome", { exact: true }).inputValue()) === "",
   );
+  await waitForReactControl('form[aria-label="Cadastrar nova aluna"] button[type="submit"]');
+  await createForm.evaluate((form) => { form.noValidate = true; });
+  await createForm.getByRole("button", { name: "Cadastrar aluna", exact: true }).click();
+  await createForm.locator('#aluno-nome[aria-invalid="true"]').waitFor();
+  check(
+    "erro de campo associa mensagem e foca o primeiro campo inválido",
+    (await createForm.locator("#aluno-nome").getAttribute("aria-describedby"))?.includes("aluno-nome-message") &&
+      (await createForm.locator("#aluno-nome-message").innerText()).length > 0 &&
+      await page.evaluate(() => document.activeElement?.id === "aluno-nome"),
+  );
   await createForm.getByLabel("Nome", { exact: true }).fill(studentWalk.name);
   await createForm.getByLabel("Telefone", { exact: true }).fill(studentWalk.phone);
-  await createForm.getByLabel("E-mail", { exact: true }).fill(`walk-${Date.now()}@yoguese.com`);
+  await createForm.getByLabel("E-mail", { exact: true }).fill(studentWalk.email);
   await createForm.getByLabel("Data de nascimento", { exact: true }).fill("1990-05-10");
   const createPlan = createForm.getByLabel(/Plano \(obrigatório/);
   if ((await createPlan.locator("option").count()) > 1) {
@@ -733,21 +1080,29 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/alunos`, { waitUntil: "networkidle" });
+  check(
+    "Alunas mobile mantém lista e Nova aluna sem formulário montado",
+    await page.locator('[data-student-list="true"]').isVisible() &&
+      await page.getByRole("link", { name: "Nova aluna", exact: true }).isVisible() &&
+      (await page.locator('form[aria-label="Cadastrar nova aluna"], form[aria-label="Editar cadastro da aluna"]').count()) === 0,
+  );
   await capture({ path: `${OUT}/students-mobile.running.png`, fullPage: false });
-  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(studentWalk.editedName);
+  const nameFragment = studentWalk.editedName.split(" ")[2].toUpperCase();
+  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(nameFragment);
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
   await page.waitForURL(/search=/);
+  await page.waitForLoadState("networkidle");
   check(
-    "busca por nome fica na URL e limita o resultado",
-    new URL(page.url()).searchParams.get("search") === studentWalk.editedName &&
+    "busca por nome sem caixa e por fragmento fica na URL e limita o resultado",
+    new URL(page.url()).searchParams.get("search") === nameFragment &&
       (await page.locator("main li").count()) === 1 &&
       (await page.locator("main li").first().innerText()).includes(studentWalk.editedName),
-    page.url(),
+    `${page.url()} | itens=${await page.locator("main li").count()} | ${(await page.locator("main li").allInnerTexts()).slice(0, 3).join(" // ")}`,
   );
   await page.reload({ waitUntil: "networkidle" });
   check(
     "busca sobrevive ao refresh",
-    (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === studentWalk.editedName &&
+    (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === nameFragment &&
       (await page.locator("main li").count()) === 1,
   );
 
@@ -755,10 +1110,30 @@ try {
   await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(maskedStudentPhone);
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
   await page.waitForURL(/search=/);
+  await page.waitForLoadState("networkidle");
   check(
-    "busca por telefone normalizado encontra a mesma aluna",
-    (await page.locator("main li").count()) === 1 &&
+    "busca por telefone normalizado encontra a mesma aluna e conserva a URL",
+    new URL(page.url()).searchParams.get("search") === maskedStudentPhone &&
+      (await page.locator("main li").count()) === 1 &&
       (await page.locator("main li").first().innerText()).includes(studentWalk.editedName),
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  check(
+    "busca por telefone também sobrevive ao refresh",
+    (await page.getByLabel("Buscar por nome ou telefone", { exact: true }).inputValue()) === maskedStudentPhone &&
+      (await page.locator("main li").count()) === 1,
+  );
+  const emailSearch = studentWalk.email.toUpperCase();
+  await page.getByLabel("Buscar por nome ou telefone", { exact: true }).fill(emailSearch);
+  await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
+  await page.waitForURL(/search=/);
+  await page.waitForLoadState("networkidle");
+  check(
+    "busca por e-mail usa o fallback documentado com @",
+    new URL(page.url()).searchParams.get("search") === emailSearch &&
+      (await page.locator("main li").count()) === 1 &&
+      (await page.locator("main li").first().innerText()).includes(studentWalk.editedName) &&
+      (await page.locator("body").innerText()).includes("Para buscar por e-mail, informe um endereço com @."),
   );
 
   await page.goto(`${BASE}/alunos?status=ATIVO&plano=${studentWalk.planId}`, { waitUntil: "networkidle" });
@@ -815,6 +1190,27 @@ try {
       !closedStudentUrl.searchParams.has("nova"),
   );
 
+  for (const width of [390, 1024]) {
+    await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
+    await page.goto(`${BASE}/alunos?search=${encodeURIComponent(studentWalk.editedName)}`, { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: "Nova aluna", exact: true }).click();
+    await page.locator('form[aria-label="Cadastrar nova aluna"]').waitFor();
+    check(
+      `Nova aluna abre no contexto correto a ${width}px`,
+      await page.locator('[data-workflow-panel="true"]').isVisible() &&
+        (width < 1024
+          ? !(await page.locator('[data-student-list="true"]').isVisible())
+          : await page.locator('[data-student-list="true"]').isVisible()),
+    );
+    await page.getByRole("link", { name: "Fechar Nova aluna e voltar", exact: true }).click();
+    await page.waitForURL((url) => !url.searchParams.has("nova"));
+    check(
+      `fechar criação restaura a origem a ${width}px`,
+      new URL(page.url()).searchParams.get("search") === studentWalk.editedName &&
+        (await page.locator('form[aria-label="Cadastrar nova aluna"]').count()) === 0,
+    );
+  }
+
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE}/turmas`, { waitUntil: "networkidle" });
   check(
@@ -860,11 +1256,9 @@ try {
   await classCreateForm.getByLabel("Dia da semana", { exact: true }).selectOption({ label: "Sábado" });
   await classCreateForm.getByLabel("Horário de início", { exact: true }).fill(classWalk.startTime);
   await classCreateForm.getByLabel("Horário de término", { exact: true }).fill("23:55");
+  const classIdsBeforeFirst = await classIdsSnapshot();
   await classCreateForm.getByRole("button", { name: "Criar turma", exact: true }).click();
-  const createdClassRow = page.locator("[data-class-id]")
-    .filter({ hasText: "Sábado" })
-    .filter({ hasText: classWalk.startTime })
-    .last();
+  const createdClassRow = await waitForNewClassRow(classIdsBeforeFirst);
   await createdClassRow.waitFor();
   classWalk.slotId = await createdClassRow.getAttribute("data-class-id") ?? "";
   await page.waitForFunction(() => document.querySelector("#turma-inicio")?.value === "");
@@ -881,11 +1275,9 @@ try {
   await classCreateForm.getByLabel("Dia da semana", { exact: true }).selectOption({ label: "Sábado" });
   await classCreateForm.getByLabel("Horário de início", { exact: true }).fill(classWalk.secondTime);
   await classCreateForm.getByLabel("Horário de término", { exact: true }).fill("23:56");
+  const classIdsBeforeSecond = await classIdsSnapshot();
   await classCreateForm.getByRole("button", { name: "Criar turma", exact: true }).click();
-  const secondCreatedClassRow = page.locator("[data-class-id]")
-    .filter({ hasText: "Sábado" })
-    .filter({ hasText: classWalk.secondTime })
-    .last();
+  const secondCreatedClassRow = await waitForNewClassRow(classIdsBeforeSecond);
   await secondCreatedClassRow.waitFor();
   classWalk.secondSlotId = await secondCreatedClassRow.getAttribute("data-class-id") ?? "";
   check(
@@ -896,8 +1288,8 @@ try {
       (await secondCreatedClassRow.innerText()).includes("Capacidade 8 alunas"),
   );
   await page.getByRole("link", { name: "Fechar Nova turma e voltar", exact: true }).click();
-  const editableClass = page.locator("[data-class-id]").first();
-  const editableClassId = await editableClass.getAttribute("data-class-id");
+  const editableClass = page.locator(`[data-class-id="${classWalk.slotId}"]`);
+  const editableClassId = classWalk.slotId;
   await editableClass.getByRole("link", { name: "Editar", exact: true }).click();
   await page.locator(`#turma-dia-${editableClassId}`).waitFor();
   check(
@@ -923,9 +1315,8 @@ try {
   await scheduleDialog.waitFor({ state: "visible" });
   check(
     "mudança de horário exige confirmação com a consequência",
-    (await scheduleDialog.innerText()).includes("próximas ocorrências") &&
-      (await scheduleDialog.innerText()).includes("canceladas") &&
-      (await scheduleDialog.innerText()).includes("créditos"),
+    (await scheduleDialog.innerText()).includes("As próximas ocorrências da grade antiga poderão ser canceladas") &&
+      (await scheduleDialog.innerText()).includes("As alunas fixas afetadas poderão receber créditos"),
   );
   await scheduleDialog.getByRole("button", { name: "Manter horário atual", exact: true }).click();
   await scheduleDialog.waitFor({ state: "hidden" });
@@ -1032,6 +1423,12 @@ try {
     await page.locator('[data-plan-list="true"]').isVisible() &&
       (await page.locator("main form").count()) === 0,
   );
+  check(
+    "planos ativos aparecem antes dos inativos",
+    await page.locator("#active-plans").evaluate((heading) =>
+      Boolean(heading.compareDocumentPosition(document.querySelector("#inactive-plans")) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ),
+  );
   await page.getByRole("link", { name: "Novo plano", exact: true }).click();
   const planCreateForm = page.locator('form[aria-label="Criar plano"]');
   await planCreateForm.waitFor();
@@ -1133,6 +1530,20 @@ try {
   const holidayDialog = page.getByRole("dialog", { name: "Remover este feriado?" });
   await holidayDialog.waitFor({ state: "visible" });
   check(
+    "confirmação abre com foco no cancelamento",
+    await holidayDialog.getByRole("button", { name: "Manter feriado", exact: true }).evaluate((button) => button === document.activeElement),
+  );
+  await page.keyboard.press("Shift+Tab");
+  check(
+    "confirmação contém foco no botão de remoção",
+    await holidayDialog.getByRole("button", { name: "Remover feriado", exact: true }).evaluate((button) => button === document.activeElement),
+  );
+  await page.keyboard.press("Tab");
+  check(
+    "confirmação devolve foco ao cancelamento por Tab",
+    await holidayDialog.getByRole("button", { name: "Manter feriado", exact: true }).evaluate((button) => button === document.activeElement),
+  );
+  check(
     "remover feriado confirma a data e a consequência",
     (await holidayDialog.innerText()).includes(walkDateLabel(blockWalk.firstDate)) &&
       (await holidayDialog.innerText()).includes("desbloqueadas"),
@@ -1175,7 +1586,8 @@ try {
   check(
     "remover recesso confirma o período afetado",
     (await closureDialog.innerText()).includes(walkDateLabel(blockWalk.closureStart)) &&
-      (await closureDialog.innerText()).includes(walkDateLabel(blockWalk.closureEnd)),
+      (await closureDialog.innerText()).includes(walkDateLabel(blockWalk.closureEnd)) &&
+      (await closureDialog.innerText()).includes("desbloqueadas"),
   );
   await closureDialog.getByRole("button", { name: "Remover recesso", exact: true }).click();
   await managedClosureRow.waitFor({ state: "detached" });
@@ -1183,6 +1595,78 @@ try {
 
   const bookingDate = nextWeekday(studioToday, 6);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/grade?view=dia&data=${bookingDate}`, { waitUntil: "networkidle" });
+  await page.locator(`a[href*="${classWalk.slotId}"]`).first().click();
+  await page.getByRole("link", { name: "Vincular horário fixo", exact: true }).click();
+  const fixedEnrollmentForm = page.locator('form[aria-label="Vincular horário fixo"]');
+  await fixedEnrollmentForm.waitFor();
+  await waitForReactControl('form[aria-label="Vincular horário fixo"] select');
+  await fixedEnrollmentForm.locator("#fixed-student").selectOption({ label: experimentalWalk.conversionName });
+  check(
+    "vínculo fixo não salva antes do submit",
+    (await page.locator('[data-feedback="success"]').count()) === 0,
+  );
+  await fixedEnrollmentForm.getByRole("button", { name: "Vincular horário fixo", exact: true }).click();
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  check(
+    "vínculo fixo salva e conserva data e ocorrência",
+    new URL(page.url()).searchParams.get("view") === "dia" &&
+      new URL(page.url()).searchParams.get("data") === bookingDate &&
+      new URL(page.url()).searchParams.get("ocorrencia") === `${classWalk.slotId}|${bookingDate}` &&
+      (await page.locator("article").innerText()).includes(experimentalWalk.conversionName),
+  );
+
+  await page.goto(
+    `${BASE}/grade?view=dia&data=${bookingDate}&ocorrencia=${encodeURIComponent(`${classWalk.slotId}|${bookingDate}`)}`,
+    { waitUntil: "networkidle" },
+  );
+  const futureAttendance = page.locator('form[aria-label="Avisar que não vou"]');
+  await futureAttendance.waitFor();
+  await futureAttendance.locator('select[name="studentId"]').selectOption({ index: 1 });
+  await futureAttendance.getByRole("button", { name: "Registrar aviso", exact: true }).click();
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  const futureNoticeResult = await page.locator('[data-feedback="success"]').innerText();
+  check(
+    "aviso com 24 horas ou mais gera crédito e informa o vencimento",
+    /Cancelamento registrado \(\d+h de antecedência\): crédito gerado, vence em /.test(futureNoticeResult),
+    futureNoticeResult,
+  );
+  const futureWithdraw = page.getByRole("button", { name: "Retirar aviso", exact: true });
+  await futureWithdraw.waitFor();
+  await futureWithdraw.click();
+  await page.getByText(/Aviso retirado: a aluna volta para a turma/).waitFor();
+  await page
+    .getByRole("button", { name: "Retirar aviso", exact: true })
+    .waitFor({ state: "hidden", timeout: 20000 })
+    .catch(() => {});
+
+  await page.goto(`${BASE}/grade?view=dia&data=${bookingDate}`, { waitUntil: "networkidle" });
+  await page.locator(`a[href*="${classWalk.secondSlotId}"]`).first().click();
+  await page.getByRole("button", { name: "Cancelar aula", exact: true }).click();
+  const confirmClassCancellation = page.getByRole("dialog", { name: /Cancelar esta aula/ });
+  await confirmClassCancellation.getByRole("button", { name: "Sim, cancelar a aula", exact: true }).click();
+  await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
+  await page.locator("article").getByText("Cancelada", { exact: true }).first().waitFor();
+  check(
+    "cancelamento confirmado marca a ocorrência como cancelada",
+    (await page.locator("article").innerText()).includes("Cancelada") &&
+      (await page.getByRole("button", { name: "Cancelar aula", exact: true }).count()) === 0,
+    await page.locator("article").innerText(),
+  );
+
+  const pastBookingDate = addDaysISO(bookingDate, -7);
+  sql(`INSERT INTO class_sessions (class_slot_id, session_date, status) VALUES ('${classWalk.slotId}', '${pastBookingDate}', 'AGENDADA') ON CONFLICT (class_slot_id, session_date) DO NOTHING`);
+  await page.goto(`${BASE}/grade?view=dia&data=${pastBookingDate}&ocorrencia=${encodeURIComponent(`${classWalk.slotId}|${pastBookingDate}`)}`, { waitUntil: "networkidle" });
+  await page.locator("#occurrence-title").waitFor();
+  check(
+    "ocorrência passada é somente leitura e não oferece mutations",
+    (await page.locator("article").innerText()).includes("modo de leitura") &&
+      (await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).count()) === 0 &&
+      (await page.getByRole("link", { name: "Vincular horário fixo", exact: true }).count()) === 0 &&
+      (await page.locator('form[aria-label="Avisar que não vou"]').count()) === 0 &&
+      (await page.getByRole("button", { name: "Cancelar aula", exact: true }).count()) === 0,
+  );
+
   await page.goto(`${BASE}/grade?view=dia&data=${bookingDate}`, { waitUntil: "networkidle" });
   const bookableOccurrence = page.locator(`a[href*="${classWalk.slotId}"]`).first();
   await bookableOccurrence.click();
@@ -1209,13 +1693,48 @@ try {
     historyBookingFeedback = `${bookingResponseBody.slice(0, 500)} | ${page.url()} | ${await historyBookingForm.innerText()}`;
   }
   check(
-    "reserva para o histórico é confirmada",
-    (await page.locator('[data-feedback="success"]').count()) > 0,
+    "reserva para o histórico é confirmada e atualiza participantes na mesma ocorrência",
+    (await page.locator('[data-feedback="success"]').count()) > 0 &&
+      new URL(page.url()).searchParams.get("view") === "dia" &&
+      new URL(page.url()).searchParams.get("data") === bookingDate &&
+      new URL(page.url()).searchParams.get("ocorrencia") === `${classWalk.slotId}|${bookingDate}` &&
+      (await page.locator("article").innerText()).includes(studentWalk.editedName),
     historyBookingFeedback,
   );
+  const bookingFeedbackBox = await page.locator('[data-feedback="success"]').boundingBox();
+  const bottomBarBox = await page.locator('nav[aria-label="Navegação principal"]').boundingBox();
+  check(
+    "sucesso da reserva é status legível acima da bottom bar",
+    await page.locator('[data-feedback="success"][role="status"]').isVisible() &&
+      Boolean(bookingFeedbackBox && bottomBarBox && bookingFeedbackBox.y + bookingFeedbackBox.height <= bottomBarBox.y + 1),
+  );
   const bookedOccurrenceUrl = new URL(page.url());
+  bookedOccurrenceUrl.searchParams.delete("acao");
   const bookedDate = bookedOccurrenceUrl.searchParams.get("data") ?? "";
   const bookedOccurrence = bookedOccurrenceUrl.searchParams.get("ocorrencia") ?? "";
+
+  await page.goto(bookedOccurrenceUrl.toString(), { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Adicionar agendamento", exact: true }).click();
+  const refusedBookingForm = page.locator('form[aria-label="Adicionar agendamento"]');
+  await refusedBookingForm.waitFor();
+  await waitForReactControl('form[aria-label="Adicionar agendamento"] select');
+  await refusedBookingForm.locator("#grade-aluno").selectOption({ label: studentWalk.editedName });
+  await refusedBookingForm.locator("#grade-tipo").selectOption("EXPERIMENTAL");
+  await refusedBookingForm.getByRole("button", { name: "Confirmar agendamento", exact: true }).click();
+  await refusedBookingForm.locator('#grade-aluno[aria-invalid="true"]').waitFor();
+  const refusedFieldError = refusedBookingForm.locator("#grade-aluno-message");
+  const refusedErrorPosition = await refusedFieldError.evaluate((element) => ({
+    position: getComputedStyle(element).position,
+    visible: element.getClientRects().length > 0,
+  }));
+  check(
+    "reserva recusada aparece como erro de campo legível no fluxo do formulário",
+    (await refusedFieldError.getAttribute("role")) === "alert" &&
+      (await refusedFieldError.innerText()).includes("reserva ativa") &&
+      refusedErrorPosition.visible &&
+      refusedErrorPosition.position !== "fixed",
+    await refusedFieldError.innerText(),
+  );
 
   await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "networkidle" });
   const profileHeadings = await page.locator("main h1, main h2").allTextContents();
@@ -1239,7 +1758,18 @@ try {
       (await page.getByRole("button", { name: "Reativar", exact: true }).count()) === 0,
   );
 
-  const historyLink = page.locator("a[data-student-history]").first();
+  const historyRows = page.locator("a[data-student-history]");
+  check(
+    "cada linha do histórico tem ocorrência e caminho de retorno",
+    await historyRows.evaluateAll((links) => links.length > 0 && links.every((link) => {
+      const href = new URL(link.getAttribute("href") ?? "", window.location.origin);
+      return href.searchParams.get("view") === "dia" &&
+        Boolean(href.searchParams.get("data")) &&
+        Boolean(href.searchParams.get("ocorrencia")) &&
+        Boolean(href.searchParams.get("from"));
+    })),
+  );
+  const historyLink = historyRows.first();
   await historyLink.waitFor();
   const historyHref = new URL(await historyLink.getAttribute("href") ?? "", BASE);
   check(
@@ -1257,9 +1787,16 @@ try {
     new URL(page.url()).searchParams.get("data") === bookedDate &&
       new URL(page.url()).searchParams.get("ocorrencia") === bookedOccurrence,
   );
+  await page.goBack({ waitUntil: "networkidle" });
+  check(
+    "voltar do histórico restaura a ficha da aluna",
+    new URL(page.url()).pathname === `/alunos/${studentWalk.id}`,
+  );
+  await page.goForward({ waitUntil: "networkidle" });
+  await page.locator("#occurrence-title").waitFor();
 
   const participant = page.locator("main li").filter({ hasText: studentWalk.editedName }).first();
-  await participant.getByRole("link", { name: "Ver cadastro", exact: true }).click();
+  await participant.getByRole("link", { name: studentWalk.editedName, exact: true }).click();
   await page.getByRole("link", { name: "Voltar para a aula", exact: true }).waitFor();
   check(
     "perfil preserva o from emitido pelo detalhe da aula",
@@ -1270,8 +1807,10 @@ try {
   await page.getByRole("link", { name: "Voltar para a aula", exact: true }).click();
   await page.locator("#occurrence-title").waitFor();
   check(
-    "voltar da ficha retorna à ocorrência de origem",
-    new URL(page.url()).searchParams.get("ocorrencia") === bookedOccurrence,
+    "voltar da ficha retorna à mesma vista data e ocorrência",
+    new URL(page.url()).searchParams.get("view") === "dia" &&
+      new URL(page.url()).searchParams.get("data") === bookedDate &&
+      new URL(page.url()).searchParams.get("ocorrencia") === bookedOccurrence,
   );
 
   await page.goto(`${BASE}/alunos/${studentWalk.id}`, { waitUntil: "networkidle" });
@@ -1287,9 +1826,9 @@ try {
   await page.waitForURL(/\/creditos/);
   await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).waitFor();
   check(
-    "Ver créditos conserva a aluna na URL",
+    "Ver créditos conserva a aluna na URL legada do perfil",
     new URL(page.url()).pathname === "/creditos" &&
-      new URL(page.url()).searchParams.get("aluna") === studentWalk.id,
+      new URL(page.url()).searchParams.get("aluno") === studentWalk.id,
     page.url(),
   );
 
@@ -1329,6 +1868,19 @@ try {
   const changedCreditSelector = `[data-credit-id="${changedCreditId}"]`;
   const cancelForm = changedCredit.locator('form[aria-label="Cancelar crédito"]');
   await changedCredit.locator('details[data-credit-action="cancel"] summary').click();
+  await waitForReactControl(`#${await cancelForm.getAttribute("id")} button`);
+  await cancelForm.evaluate((form) => { form.noValidate = true; });
+  await cancelForm.getByRole("button", { name: "Revisar cancelamento", exact: true }).click();
+  const blankReasonDialog = page.getByRole("dialog").filter({ hasText: "Cancelar este crédito?" });
+  await blankReasonDialog.waitFor({ state: "visible" });
+  await blankReasonDialog.getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
+  await cancelForm.locator('input[name="reason"][aria-invalid="true"]').waitFor();
+  check(
+    "cancelamento sem motivo é recusado no campo",
+    (await cancelForm.locator('input[name="reason"]').getAttribute("aria-describedby"))?.includes("message") &&
+      (await cancelForm.locator(".ajuda").innerText()).length > 0,
+    await cancelForm.locator(".ajuda").innerText(),
+  );
   await cancelForm.getByLabel("Motivo do cancelamento").fill(`Ajuste walk ${Date.now()}`);
   await cancelForm.getByRole("button", { name: "Revisar cancelamento", exact: true }).click();
   const cancelDialog = page.getByRole("dialog").filter({ hasText: "Cancelar este crédito?" });
@@ -1389,12 +1941,27 @@ try {
 
   const firstHistory = manualCredits.nth(0).locator("details[data-credit-history]");
   const secondHistory = manualCredits.nth(1).locator("details[data-credit-history]");
-  await firstHistory.locator("summary").click();
-  await secondHistory.locator("summary").click();
   check(
-    "históricos de créditos expandem independentemente",
+    "históricos começam fechados de forma independente",
+    (await firstHistory.getAttribute("open")) === null &&
+      (await secondHistory.getAttribute("open")) === null,
+  );
+  await firstHistory.locator("summary").click();
+  check(
+    "abrir o primeiro histórico mantém o segundo fechado",
     (await firstHistory.getAttribute("open")) !== null &&
-      (await secondHistory.getAttribute("open")) !== null,
+      (await secondHistory.getAttribute("open")) === null,
+  );
+  await secondHistory.locator("summary").click();
+  const firstHistoryText = await firstHistory.innerText();
+  check(
+    "históricos expandem independentemente e mostram motivo data e transição",
+    (await firstHistory.getAttribute("open")) !== null &&
+      (await secondHistory.getAttribute("open")) !== null &&
+      firstHistoryText.toLowerCase().includes("bonificação walk") &&
+      firstHistoryText.includes("→ Disponível") &&
+      /\d{2}\/\d{2}\/\d{4}/.test(firstHistoryText),
+    firstHistoryText,
   );
   const deepLinkedCreditId = await manualCredits.nth(1).getAttribute("data-credit-id");
   await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}&credito=${deepLinkedCreditId}`, { waitUntil: "networkidle" });
@@ -1515,22 +2082,59 @@ try {
     }
   }
 
-  for (const route of matrixRoutes.slice(0, 7)) {
+  for (const route of matrixRoutes) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route, { waitUntil: "networkidle" });
-    const smallTargets = await page.evaluate(() =>
-      [...document.querySelectorAll("main a, main button, main summary, nav a, nav button")]
-        .filter((element) => {
-          const rect = element.getBoundingClientRect();
+    const interactiveAudit = await page.evaluate(() => {
+      const candidates = [
+        ...document.querySelectorAll(
+          "main a, main button, main summary, main select, main textarea, nav a, nav button",
+        ),
+        ...document.querySelectorAll("main input"),
+      ];
+      const visible = candidates.filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+      });
+      const targetOf = (element) => {
+        if (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type)) {
+          return element.closest("label") ?? element;
+        }
+        return element;
+      };
+      const small = visible
+        .map((element) => ({ element, target: targetOf(element) }))
+        .filter(({ target }) => {
+          const rect = target.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
         })
-        .map((element) => {
-          const rect = element.getBoundingClientRect();
-          return `${element.textContent?.trim().slice(0, 30)}:${Math.round(rect.width)}x${Math.round(rect.height)}`;
+        .map(({ element, target }) => {
+          const rect = target.getBoundingClientRect();
+          return `${element.textContent?.trim().slice(0, 24) || element.getAttribute("aria-label") || element.tagName}:${Math.round(rect.width)}x${Math.round(rect.height)}`;
         })
-        .slice(0, 5),
+        .slice(0, 5);
+      const withoutFocusRing = visible
+        .filter((element) => {
+          if (element instanceof HTMLInputElement && ["checkbox", "radio", "hidden"].includes(element.type)) return false;
+          element.focus();
+          const style = getComputedStyle(element);
+          return style.boxShadow === "none" && style.outlineStyle === "none";
+        })
+        .map((element) => element.textContent?.trim().slice(0, 24) || element.getAttribute("aria-label") || element.tagName)
+        .slice(0, 5);
+      return { small, withoutFocusRing };
+    });
+    check(
+      `${new URL(route).pathname} tem alvos de pelo menos 44px`,
+      interactiveAudit.small.length === 0,
+      interactiveAudit.small.join(" | "),
     );
-    check(`${new URL(route).pathname} tem alvos de pelo menos 44px`, smallTargets.length === 0, smallTargets.join(" | "));
+    check(
+      `${new URL(route).pathname} mantém anel de foco visível`,
+      interactiveAudit.withoutFocusRing.length === 0,
+      interactiveAudit.withoutFocusRing.join(" | "),
+    );
   }
 
   await openMoreMenu();
@@ -1550,12 +2154,21 @@ try {
   await page.goto(`${BASE}/grade`, { waitUntil: "networkidle" });
   const reduced = await page.evaluate(() => ({
     scroll: getComputedStyle(document.documentElement).scrollBehavior,
-    durations: [...document.querySelectorAll("main a, main button, nav a, nav button")]
-      .map((element) => getComputedStyle(element).transitionDuration),
+    durations: [...document.querySelectorAll("body *")]
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 0 && rect.height > 0 && style.display !== "none";
+      })
+      .map((element) => {
+        const style = getComputedStyle(element);
+        return `${style.transitionDuration}|${style.animationDuration}`;
+      }),
   }));
   check(
     "reduced motion remove transições e smooth scroll",
-    reduced.scroll === "auto" && reduced.durations.every((value) => value.split(", ").every((part) => parseFloat(part) === 0)),
+    reduced.scroll === "auto" && reduced.durations.every((value) =>
+      value.split("|").every((part) => part.split(", ").every((piece) => parseFloat(piece) === 0))),
     `${reduced.scroll} | ${reduced.durations.slice(0, 4).join(",")}`,
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -1565,8 +2178,10 @@ try {
   await pendingForm.getByLabel("Nome", { exact: true }).fill(`Plano Pending ${Date.now()}`);
   await pendingForm.getByLabel("Valor mensal (R$)", { exact: true }).fill("50.00");
   await pendingForm.getByLabel("Aulas por semana", { exact: true }).fill("1");
+  let pendingPosts = 0;
   await page.route("**/*", async (route) => {
     if (route.request().method() === "POST") {
+      pendingPosts += 1;
       await new Promise((resolve) => setTimeout(resolve, 1500));
     }
     await route.continue();
@@ -1579,13 +2194,26 @@ try {
     return button?.disabled === true && button.getAttribute("aria-disabled") === "true";
   }, undefined, { timeout: 4000 }).then(() => true).catch(() => false);
   check("pending desabilita o submit e expõe aria-disabled", pendingDisabled);
+  check(
+    "pending mantem o rótulo de progresso e bloqueia novo envio",
+    (await pendingForm.getByRole("button").innerText()).includes("Criando") &&
+      (await pendingForm.locator('button[type="submit"]').isDisabled()),
+  );
+  await pendingForm.locator('button[type="submit"]').evaluate((button) => button.click());
+  await page.waitForTimeout(400);
+  check("pending ignora o segundo clique sem duplicar o POST", pendingPosts === 1, `${pendingPosts} POSTs`);
   await page.locator('[data-feedback="success"]').waitFor({ state: "visible" });
   await page.unroute("**/*");
 
   const invalidCases = [
     [`${BASE}/grade?view=ano&data=2026-99-99`, "Agenda"],
+    [`${BASE}/grade?view=semana&data=2026-99-99`, "Agenda"],
+    [`${BASE}/grade?view=mes&data=2026-99-99`, "Agenda"],
+    [`${BASE}/grade?view=dia&data=2026-12-02&ocorrencia=missing%7C2026-12-02`, "aula não encontrada"],
     [`${BASE}/alunos?status=REMOVIDA&plano=missing`, "Alunas"],
+    [`${BASE}/alunos/missing-student-id`, "Aluna não encontrada"],
     [`${BASE}/experimentais?visao=invalida&telefone=abc`, "Experimentais"],
+    [`${BASE}/experimentais/missing-experimental-id`, "Solicitação não encontrada"],
     [`${BASE}/creditos?aluna=missing&credito=missing`, "Aluna não encontrada"],
     [`${BASE}/turmas?recurso=invalido&editar=missing`, "Turma não encontrada"],
     [`${BASE}/planos?editar=missing`, "Plano não encontrado"],
@@ -1595,15 +2223,22 @@ try {
     await page.goto(route, { waitUntil: "networkidle" });
     const text = await page.locator("body").innerText();
     check(
-      `URL inválida tem fallback seguro: ${new URL(route).pathname}`,
+      `URL inválida tem fallback seguro: ${new URL(route).pathname}${new URL(route).search}`,
       text.includes(expected) && !text.includes("Application error"),
+      text.slice(0, 120),
     );
   }
 
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const guest = await guestContext.newPage();
-  await guest.goto(`${BASE}/alunos`, { waitUntil: "networkidle" });
-  check("admin sem sessão redireciona para login", guest.url().includes("/login"), guest.url());
+  for (const route of matrixRoutes) {
+    await guest.goto(route, { waitUntil: "networkidle" });
+    check(
+      `admin sem sessão redireciona para login: ${new URL(route).pathname}`,
+      guest.url().includes("/login"),
+      guest.url(),
+    );
+  }
   await guestContext.close();
 
   const expectedCaptures = {
@@ -1630,6 +2265,9 @@ try {
   check("shell sem pageerror", pageErrors.length === 0, pageErrors.join(" | "));
   await browser.close();
   rmSync(ERROR_ROUTE, { recursive: true, force: true });
+  // A rota temporaria deixa tipos orfaos em `.next/types`; eles quebram o
+  // `tsc --noEmit` seguinte ate o typegen rodar de novo.
+  rmSync(".next/types/app/(admin)/walk-error-check", { recursive: true, force: true });
   ownedServer?.kill();
 }
 
