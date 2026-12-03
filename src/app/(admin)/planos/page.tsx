@@ -104,7 +104,7 @@ export default async function AdminPlansPage({
   );
 
   return (
-    <main>
+    <div>
       {editingPlan ? (
         <ResponsiveWorkflow
           title="Editar plano"
@@ -129,6 +129,6 @@ export default async function AdminPlansPage({
       ) : (
         overview
       )}
-    </main>
+    </div>
   );
 }

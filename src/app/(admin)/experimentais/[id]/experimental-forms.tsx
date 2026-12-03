@@ -203,12 +203,17 @@ function OccurrenceActionForm({
   const error = state.field === "occurrence" || state.field === "classSlotId" || state.field === "date"
     ? state.message
     : undefined;
+  const fieldId = `experimental-occurrence-${label
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")}`;
 
   return (
     <form action={formAction} aria-label={label}>
-      <Field label="Nova data e horário" id="experimental-occurrence" error={error}>
+      <Field label="Nova data e horário" id={fieldId} error={error}>
         <select
-          id="experimental-occurrence"
+          id={fieldId}
           name="occurrence"
           required
           defaultValue=""

@@ -210,7 +210,7 @@ export default async function AdminBlocksPage({
   );
 
   return (
-    <main>
+    <div>
       {editingHoliday ? (
         <ResponsiveWorkflow title="Editar feriado" closeHref={closeHref} overview={overview}>
           <HolidayRowForms key={editingHoliday.id} holiday={editingHoliday} />
@@ -230,6 +230,6 @@ export default async function AdminBlocksPage({
       ) : (
         overview
       )}
-    </main>
+    </div>
   );
 }

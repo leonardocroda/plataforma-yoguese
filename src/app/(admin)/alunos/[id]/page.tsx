@@ -52,7 +52,7 @@ export default async function StudentDetailPage({
 
   if (!profile.ok) {
     return (
-      <main>
+      <div>
         <p className="text-[15px]">Aluna não encontrada.</p>
         <p className="mt-2 text-[14px]">
           <Link
@@ -62,7 +62,7 @@ export default async function StudentDetailPage({
             Voltar para alunas
           </Link>
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -70,12 +70,12 @@ export default async function StudentDetailPage({
   const returnPath = safeGradeReturnPath(requestedFrom.from);
 
   return (
-    <main>
+    <div>
       <header data-student-identity="true" className="mb-6">
         <p className="text-[13.5px] text-[color:var(--cinza)]">
           <Link
             href={returnPath ?? "/alunos"}
-            className="underline decoration-2 underline-offset-4"
+            className="inline-flex min-h-11 min-w-11 items-center underline decoration-2 underline-offset-4"
           >
             {returnPath ? "Voltar para a aula" : "Alunas"}
           </Link>
@@ -94,7 +94,7 @@ export default async function StudentDetailPage({
           <Link className="btn btn-prim peq min-h-11" href={`/alunos?editar=${student.id}`}>
             Editar
           </Link>
-          <Link className="btn btn-sec peq min-h-11" href={`/creditos?aluna=${student.id}`}>
+          <Link className="btn btn-sec peq min-h-11" href={`/creditos?aluno=${student.id}`}>
             Ver créditos
           </Link>
           <StudentStatusButton
@@ -204,6 +204,6 @@ export default async function StudentDetailPage({
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

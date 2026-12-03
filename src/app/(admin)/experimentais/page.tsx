@@ -32,7 +32,7 @@ export default async function AdminExperimentalsPage({
   const listUrl = `/experimentais${listQuery ? `?${listQuery}` : ""}`;
 
   return (
-    <main>
+    <div>
       <ExperimentalList
         board={board}
         view={query.view}
@@ -41,6 +41,6 @@ export default async function AdminExperimentalsPage({
           `/experimentais/${experimentalId}?from=${encodeURIComponent(listUrl)}`
         }
       />
-    </main>
+    </div>
   );
 }

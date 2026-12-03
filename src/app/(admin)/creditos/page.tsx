@@ -71,7 +71,7 @@ export default async function AdminCreditsPage({
   ) : null;
 
   return (
-    <main>
+    <div>
       <PageHeader
         title="Créditos"
         description="Crédito de reposição no contexto de cada aluna"
@@ -179,6 +179,6 @@ export default async function AdminCreditsPage({
           selectedContent
         )
       ) : null}
-    </main>
+    </div>
   );
 }

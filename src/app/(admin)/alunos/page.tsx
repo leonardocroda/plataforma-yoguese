@@ -110,7 +110,7 @@ export default async function AdminStudentsPage({
   const closeHref = studentsHref(query);
 
   return (
-    <main>
+    <div>
       {editingForm ? (
         <ResponsiveWorkflow
           title="Editar aluna"
@@ -135,6 +135,6 @@ export default async function AdminStudentsPage({
       ) : (
         overview
       )}
-    </main>
+    </div>
   );
 }

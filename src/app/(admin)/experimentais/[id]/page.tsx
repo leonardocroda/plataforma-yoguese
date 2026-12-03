@@ -93,7 +93,7 @@ export default async function ExperimentalDetailPage({
 
   if (!detail.ok) {
     return (
-      <main>
+      <div>
         <StatePanel
           kind="empty"
           title="Solicitação não encontrada"
@@ -102,7 +102,7 @@ export default async function ExperimentalDetailPage({
         <a href={returnHref} className="btn btn-txt peq mt-3 min-h-11">
           Voltar para experimentais
         </a>
-      </main>
+      </div>
     );
   }
 
@@ -132,7 +132,7 @@ export default async function ExperimentalDetailPage({
     : [];
 
   return (
-    <main>
+    <div>
       <div className="min-w-0">
         <PageHeader
           title={experimental.name}
@@ -253,6 +253,6 @@ export default async function ExperimentalDetailPage({
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

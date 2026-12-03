@@ -279,7 +279,7 @@ export default async function AdminClassesPage({
   );
 
   return (
-    <main>
+    <div>
       {editingClass ? (
         <ResponsiveWorkflow
           title="Editar turma"
@@ -331,6 +331,6 @@ export default async function AdminClassesPage({
       ) : (
         overview
       )}
-    </main>
+    </div>
   );
 }

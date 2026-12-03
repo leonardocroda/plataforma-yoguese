@@ -3,12 +3,12 @@ import { STUDIO_TIMEZONE } from "../../../modules/classes/domain/occurrences";
 import {
   creditSourceLabel,
   creditStatusLabel,
-  creditTransactionLabel,
 } from "../../../modules/credits/domain/labels";
 import type { StudentCredit } from "../../../modules/credits/services/credits";
 import { StatePanel } from "../../../modules/ui/components/admin-primitives";
 import { Chip } from "../../../modules/ui/components/kit";
 import { CreditChangeForms } from "./credit-forms";
+import { CreditTransactionHistory } from "./credit-history";
 
 const SHORT_DATE = new Intl.DateTimeFormat("pt-BR", {
   timeZone: STUDIO_TIMEZONE,
@@ -18,14 +18,6 @@ const SHORT_DATE = new Intl.DateTimeFormat("pt-BR", {
 
 function formatCreditDate(value: Date): string {
   return SHORT_DATE.format(value).replace(/ de /g, " ").replace(/\./g, "");
-}
-
-function formatTransactionDate(value: Date): string {
-  return value.toLocaleString("pt-BR", {
-    timeZone: STUDIO_TIMEZONE,
-    dateStyle: "short",
-    timeStyle: "short",
-  });
 }
 
 function CreditSummary({ credits }: { credits: StudentCredit[] }) {
@@ -72,43 +64,7 @@ function TransactionHistory({
   credit: StudentCredit;
   expanded: boolean;
 }) {
-  return (
-    <details
-      id={`historico-credito-${credit.id}`}
-      data-credit-history={credit.id}
-      open={expanded}
-      className="mt-4 text-[14px]"
-    >
-      <summary className="min-h-11 cursor-pointer py-2 font-medium">
-        Histórico de transações
-      </summary>
-      {credit.transactions.length === 0 ? (
-        <p className="py-2 text-[color:var(--cinza)]">
-          O histórico deste crédito ainda não tem movimentações.
-        </p>
-      ) : (
-        <ul className="m-0 list-none border-t border-[var(--linha)] p-0">
-          {credit.transactions.map((transaction) => (
-            <li
-              key={transaction.id}
-              className="border-b border-[var(--linha)] py-3 last:border-b-0"
-            >
-              <p className="font-semibold">
-                {creditTransactionLabel(transaction.action)} · {transaction.previousStatus
-                  ? creditStatusLabel(transaction.previousStatus)
-                  : "Início"}{" "}
-                → {creditStatusLabel(transaction.newStatus)}
-              </p>
-              <p className="mt-1">{transaction.reason}</p>
-              <p className="mt-1 text-[13px] text-[color:var(--cinza)]">
-                {transaction.adminLabel} em {formatTransactionDate(transaction.createdAt)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </details>
-  );
+  return <CreditTransactionHistory credit={credit} expanded={expanded} />;
 }
 
 export function CreditList({
