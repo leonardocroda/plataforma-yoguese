@@ -15,6 +15,7 @@ import {
   requireAdminSession,
   setSessionCookie,
 } from "../services/session";
+import { createPlanAction } from "../../plans/actions";
 
 // A leitura/escrita do cookie passa pelo mock de next/headers (Next 15:
 // cookies() e async e so existe em contexto de request).
@@ -73,6 +74,18 @@ describe("session", () => {
     await setSessionCookie({ id: "user-2", role: "ALUNO" });
 
     await expectRedirectToLogin(requireAdminSession());
+    await expectRedirectToLogin(createPlanAction({
+      name: "Plano proibido",
+      price: "100.00",
+      weeklyFrequency: 1,
+    }));
+
+    resetAuthTestState();
+    await expectRedirectToLogin(createPlanAction({
+      name: "Plano sem sessão",
+      price: "100.00",
+      weeklyFrequency: 1,
+    }));
   });
 
   it("cookie expirado ou adulterado e tratado como sem sessao", async () => {

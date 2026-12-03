@@ -73,18 +73,18 @@ describe("ResponsiveWorkflow", () => {
     expect(panelTag).toBeDefined();
 
     const classes = panelTag?.match(/class="([^"]*)"/)?.[1].split(/\s+/) ?? [];
-    expect(classes).toContain("lg:rounded-[var(--r-lg)]");
+    expect(classes).toContain("lg:rounded-[20px]");
     expect(classes).toContain("lg:border");
     expect(classes).toContain("lg:border-[var(--linha)]");
-    expect(classes).toContain("lg:p-6");
+    expect(classes).toContain("lg:p-[22px]");
 
     // Sem borda/tamanho de painel abaixo do breakpoint: e o corpo da pagina.
     expect(classes).not.toContain("border");
-    expect(classes).not.toContain("rounded-[var(--r-lg)]");
+    expect(classes).not.toContain("rounded-[20px]");
 
     // O container e uma grade de duas colunas so a partir de 1024px.
     expect(html).toContain(
-      "lg:grid-cols-[minmax(0,1fr)_minmax(420px,480px)]",
+      "lg:grid-cols-[minmax(0,1fr)_420px]",
     );
     // O overview sai do fluxo visual no mobile.
     expect(html).toContain("hidden min-w-0 lg:col-start-1 lg:block");

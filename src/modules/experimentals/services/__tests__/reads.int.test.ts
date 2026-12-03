@@ -172,6 +172,10 @@ describe("experimental reads", () => {
       .insert(classSessions)
       .values({ classSlotId: slotId, sessionDate: pastDate, status: "AGENDADA" })
       .returning();
+    const [todaySession] = await pg.db
+      .insert(classSessions)
+      .values({ classSlotId: slotId, sessionDate: today, status: "AGENDADA" })
+      .returning();
 
     const pending = await createExperimental(pg.db, {
       classSessionId: sessionId,
@@ -184,6 +188,12 @@ describe("experimental reads", () => {
       name: "Aprovada futura",
       status: "APROVADA",
       phone: "(11) 92222-2222",
+    });
+    const approvedToday = await createExperimental(pg.db, {
+      classSessionId: todaySession.id,
+      name: "Aprovada hoje",
+      status: "APROVADA",
+      phone: "(11) 94444-4444",
     });
     const past = await createExperimental(pg.db, {
       classSessionId: pastSession.id,
@@ -213,15 +223,41 @@ describe("experimental reads", () => {
       phone: "+55 (11) 98888-7777",
       phoneNormalized: "11988887777",
     });
+    const phoneUpcoming = await createExperimental(pg.db, {
+      classSessionId: todaySession.id,
+      name: "Aprovada do telefone misto",
+      status: "APROVADA",
+      phone: "(11) 95555-5555",
+      phoneNormalized: "11955555555",
+    });
+    const phoneDuplicate = await createExperimental(pg.db, {
+      classSessionId: todaySession.id,
+      name: "Duplicada do telefone misto",
+      status: "DUPLICADA",
+      phone: "11955555555",
+      phoneNormalized: "11955555555",
+      duplicateOfId: phoneUpcoming.id,
+    });
+    const phoneRefused = await createExperimental(pg.db, {
+      classSessionId: pastSession.id,
+      name: "Recusada do telefone misto",
+      status: "RECUSADA",
+      phone: "+55 (11) 95555-5555",
+      phoneNormalized: "11955555555",
+    });
 
     const now = new Date(`${today}T15:00:00.000Z`);
     const board = await listExperimentalBoard(pg.db, { visao: "agora" }, now);
 
     expect(board.pending.map((item) => item.id)).toEqual([pending.id]);
-    expect(board.upcoming.map((item) => item.id)).toEqual([upcoming.id]);
-    expect(board.items.map((item) => item.id)).toEqual([pending.id, upcoming.id]);
+    expect(board.upcoming.map((item) => item.id).sort()).toEqual(
+      [upcoming.id, approvedToday.id, phoneUpcoming.id].sort(),
+    );
+    expect(board.items.map((item) => item.id).sort()).toEqual(
+      [pending.id, upcoming.id, approvedToday.id, phoneUpcoming.id].sort(),
+    );
     expect(board.history.map((item) => item.id).sort()).toEqual(
-      [past.id, canonical.id, duplicate.id, refused.id].sort(),
+      [past.id, canonical.id, duplicate.id, refused.id, phoneDuplicate.id, phoneRefused.id].sort(),
     );
     expect(board.history.find((item) => item.id === past.id)?.occurrence.date).toBe(
       pastDate,
@@ -229,14 +265,14 @@ describe("experimental reads", () => {
 
     const phoneBoard = await listExperimentalBoard(
       pg.db,
-      { visao: "proximas", telefone: "+55 (11) 98888-7777" },
+      { visao: "proximas", telefone: "+55 (11) 95555-5555" },
       now,
     );
     expect(phoneBoard.items.map((item) => item.id).sort()).toEqual(
-      [canonical.id, duplicate.id, refused.id].sort(),
+      [phoneUpcoming.id, phoneDuplicate.id, phoneRefused.id].sort(),
     );
     expect(phoneBoard.items.map((item) => item.status).sort()).toEqual([
-      "CANCELADA_COM_DIREITO",
+      "APROVADA",
       "DUPLICADA",
       "RECUSADA",
     ]);
@@ -244,8 +280,40 @@ describe("experimental reads", () => {
     expect(phoneBoard.upcoming).toEqual([]);
     expect(phoneBoard.history).toEqual([]);
 
+    const historyBoard = await listExperimentalBoard(pg.db, { visao: "historico" }, now);
+    expect(historyBoard.items.map((item) => item.id).sort()).toEqual(
+      [past.id, canonical.id, duplicate.id, refused.id, phoneDuplicate.id, phoneRefused.id].sort(),
+    );
+    // A visao "historico" nao mistura pendencia nem agendamento no recorte
+    // visivel, mas preserva a particao global para os demais consumidores.
+    const historyIds = historyBoard.items.map((item) => item.id);
+    expect(historyIds).not.toContain(pending.id);
+    expect(historyIds).not.toContain(upcoming.id);
+    expect(historyIds).not.toContain(approvedToday.id);
+    expect(historyIds).not.toContain(phoneUpcoming.id);
+    expect(historyBoard.pending.map((item) => item.id)).toEqual([pending.id]);
+    expect(historyBoard.upcoming.map((item) => item.id).sort()).toEqual(
+      [upcoming.id, approvedToday.id, phoneUpcoming.id].sort(),
+    );
+
+    const allBoard = await listExperimentalBoard(pg.db, { visao: "todas" }, now);
+    expect(allBoard.items.map((item) => item.id).sort()).toEqual(
+      [
+        pending.id,
+        upcoming.id,
+        approvedToday.id,
+        past.id,
+        canonical.id,
+        duplicate.id,
+        refused.id,
+        phoneUpcoming.id,
+        phoneDuplicate.id,
+        phoneRefused.id,
+      ].sort(),
+    );
+
     // O contrato antigo continua completo para os demais consumidores.
-    expect(await listExperimentals(pg.db)).toHaveLength(6);
+    expect(await listExperimentals(pg.db)).toHaveLength(10);
   });
 
   it("detalhe mostra os dados e a aluna convertida", async () => {

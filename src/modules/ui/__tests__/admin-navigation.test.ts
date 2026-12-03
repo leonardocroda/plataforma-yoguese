@@ -149,6 +149,8 @@ describe("admin navigation", () => {
     // Uma unica secao ativa em cada navegacao.
     expect(sidebar.match(/aria-current="page"/g)).toHaveLength(1);
     expect(bottom.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(sidebar.split(ADMIN_NAV_ACTIVE_CLASS)).toHaveLength(2);
+    expect(bottom.split(ADMIN_NAV_ACTIVE_CLASS)).toHaveLength(2);
 
     const sidebarAlunas = sidebar.match(/<a[^>]*href="\/alunos"[^>]*>/)?.[0];
     const bottomAlunas = bottom.match(/<a[^>]*href="\/alunos"[^>]*>/)?.[0];

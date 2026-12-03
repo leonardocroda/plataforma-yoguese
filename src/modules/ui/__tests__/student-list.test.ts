@@ -6,6 +6,7 @@ import {
   StudentList,
   type StudentListItem,
 } from "../../../app/(admin)/alunos/student-list";
+import { filterAndSortStudents } from "../../students/domain/list";
 
 const students: StudentListItem[] = [
   {
@@ -77,7 +78,7 @@ describe("StudentList", () => {
     expect(noResult).not.toContain("Nenhuma aluna cadastrada ainda");
   });
 
-  it("keeps filters explicit and documents the e-mail fallback", () => {
+  it("filters by name or phone and sorts pending first", () => {
     const html = renderToStaticMarkup(
       createElement(StudentList, {
         ...defaultProps,
@@ -90,8 +91,29 @@ describe("StudentList", () => {
     expect(html).toContain('value="Ana"');
     expect(html).toContain('name="status"');
     expect(html).toContain('name="plano"');
+    expect(html).toContain('value="ATIVO"');
+    expect(html).toContain('value="AGUARDANDO_MATRICULA"');
+    expect(html).toContain('value="EXPERIMENTAL"');
+    expect(html).toContain('value="INATIVO"');
+    expect(html).toContain("Ativas");
+    expect(html).toContain("Aguardando matrícula");
+    expect(html).toContain("Experimentais");
+    expect(html).toContain("Inativas");
+    expect(html).toContain('value="plan-1"');
+    expect(html).toContain("Mensal 2x");
     expect(html).toContain("3 filtros ativos");
     expect(html).toContain("Para buscar por e-mail, informe um endereço com @.");
     expect(html).not.toContain("plan-2");
+
+    const records = [
+      { name: "Inativa", phone: "", email: "", status: "INATIVO" as const, planId: "plan-1" },
+      { name: "Zena", phone: "", email: "", status: "ATIVO" as const, planId: "plan-1" },
+      { name: "Outro plano", phone: "", email: "", status: "ATIVO" as const, planId: "plan-2" },
+      { name: "Ana", phone: "", email: "", status: "ATIVO" as const, planId: "plan-1" },
+    ];
+    expect(
+      filterAndSortStudents(records, { status: "ATIVO", planId: "plan-1" }).map((item) => item.name),
+    ).toEqual(["Ana", "Zena"]);
+    expect(filterAndSortStudents(records).map((item) => item.name)[0]).toBe("Ana");
   });
 });

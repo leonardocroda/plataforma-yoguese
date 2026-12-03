@@ -103,7 +103,10 @@ describe("brand tokens", () => {
       }
     }
     const block = css.slice(open, end);
-    expect(block).toMatch(/transition\s*:\s*none/);
-    expect(block).toMatch(/scroll-behavior\s*:\s*auto/);
+    const htmlRule = block.match(/html\s*\{([^{}]*)\}/)?.[1] ?? "";
+    expect(htmlRule).toMatch(/scroll-behavior\s*:\s*auto/);
+    const motionRule = block.match(/\*,\s*\*::before,\s*\*::after\s*\{([^{}]*)\}/)?.[1] ?? "";
+    expect(motionRule).toMatch(/transition\s*:\s*none\s*!important/);
+    expect(motionRule).toMatch(/animation\s*:\s*none\s*!important/);
   });
 });

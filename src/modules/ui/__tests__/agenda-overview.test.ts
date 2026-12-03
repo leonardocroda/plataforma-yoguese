@@ -41,21 +41,38 @@ describe("AgendaOverview", () => {
   it("lists day occurrences vertically with time, modality, status and ducks", () => {
     const html = renderToStaticMarkup(
       createElement(AgendaOverview, {
-        days: [days[0]],
+        days: [{ ...days[0], occurrences: [{ ...occurrence, sessionStatus: "BLOQUEADA" }] }],
         view: "dia",
         date: "2026-12-01",
       }),
     );
 
     expect(html).toContain('aria-label="Aulas do dia"');
-    expect(html).toContain("flex flex-col gap-3");
+    expect(html).toContain("flex flex-col gap-[10px]");
     expect(html).toContain("19h");
     expect(html).toContain("Clássico");
-    expect(html).toContain("Agendada");
+    expect(html).toContain("Bloqueada");
+    expect(html).toContain("M9 5l7 7-7 7");
     expect(html).toContain('aria-label="5 vagas livres de 8"');
     expect(html).toContain(
       "/grade?view=dia&amp;data=2026-12-01&amp;ocorrencia=slot-1%7C2026-12-01",
     );
+  });
+
+  it("uses the real class capacity in the admin mini-grid", () => {
+    const html = renderToStaticMarkup(
+      createElement(AgendaOverview, {
+        days: [{
+          date: "2026-12-01",
+          occurrences: [{ ...occurrence, capacity: 12, fixedCount: 10, makeupCount: 0, availableSpots: 2 }],
+        }],
+        view: "dia",
+        date: "2026-12-01",
+      }),
+    );
+
+    expect(html).toContain('aria-label="2 vagas livres de 12"');
+    expect(html.match(/class="dot /g)).toHaveLength(12);
   });
 
   it("uses a readable day selector below desktop and seven columns above it", () => {
@@ -141,7 +158,8 @@ describe("OccurrenceDetail", () => {
     expect(html.indexOf("5 vagas livres de 8")).toBeLessThan(html.indexOf("Ana"));
     expect(html.indexOf("Ana")).toBeLessThan(html.indexOf("Reservar"));
     expect(html).toContain("/alunos/student-1?from=");
-    expect(html).toContain("Ver cadastro");
+    expect(html).toContain(">Ana</a>");
+    expect(html).toContain(">Fixa</span>");
   });
 
   it("keeps a past occurrence read-only with no action area", () => {

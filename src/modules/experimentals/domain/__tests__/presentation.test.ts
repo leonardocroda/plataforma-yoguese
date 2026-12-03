@@ -23,6 +23,23 @@ describe("experimental choices", () => {
         classTypeName: "Yoga Intenso",
       }),
     ).toBe("Domingo às 8h30 · Yoga Intenso");
+    const weekdays = [
+      [3, "Terça"],
+      [4, "Quarta"],
+      [5, "Quinta"],
+      [6, "Sexta"],
+      [7, "Sábado"],
+    ] as const;
+    for (const [weekday, label] of weekdays) {
+      expect(
+        formatConversionScheduleLabel({
+          id: `${label}-945`,
+          weekday,
+          startTime: "09:45:00",
+          classTypeName: "Yoga Clássico",
+        }),
+      ).toBe(`${label} às 9h45 · Yoga Clássico`);
+    }
 
     expect(hasAtLeastOneChoice([])).toBe(false);
     expect(hasAtLeastOneChoice(["", "   "])).toBe(false);
