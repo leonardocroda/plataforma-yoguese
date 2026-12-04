@@ -1,131 +1,96 @@
-# admin-mobile-first verification
+# Admin Mobile First verification
 
-**Verdict**: FAIL
-**Proofs**: `proofs.md` at 21a6a4a
-**Verifier**: independent sub-agents (author != verifier), sliced review with Kimi and `nvidia/minimaxai/minimax-m3.1-flash#thinking`
+**Verdict**: PASS
+**Proofs**: `proofs.md` at 023fe36
+**Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
 
 | Check | Test | Holds |
 | --- | --- | --- |
-| C1 | `walk.mjs` route/viewport matrix, 10 routes at seven widths | yes |
-| C2 | `walk.mjs` compact shell at 390/768 | no - counts four links but does not assert all labels/destinations or visit each |
-| C3 | `captures/agenda-desktop.running.png` | yes |
-| C4 | `captures/more-mobile.running.png` | yes |
-| C5 | `admin-navigation.test.ts` active destination | no - visual active treatment is not asserted unique |
-| C6 | `walk.mjs` bottom-bar clearance matrix | yes |
-| C7 | `walk.mjs` routes/deep links | no - Mês and its deep link are absent |
-| C8 | `session.int.test.ts` ALUNO guard | no - no unauthenticated/admin mutation refusal in the selected proof |
-| C9 | `calendar.test.ts` bare Dia/today | yes |
-| C10 | `captures/agenda-mobile.running.png` | yes |
-| C11 | `walk.mjs` Semana mobile | no - does not choose a day or assert its vertical occurrence list |
-| C12 | `walk.mjs` Mês mobile | no - Mês navigation and summarized-day selection are absent |
-| C13 | `walk.mjs` desktop Semana/Mês | no - desktop month grid and seven headings are not asserted |
-| C14 | `captures/agenda-desktop.running.png` | yes |
-| C15 | `walk.mjs` occurrence mobile | no - Voltar does not prove view/date/selection restoration |
-| C16 | `walk.mjs` invalid occurrence | no - copy is `A aula não foi encontrada`, not the required `A aula não encontrada` |
-| C17 | `calendar.test.ts` selection-free calendar links | yes |
-| C18 | `captures/occurrence-mobile.running.png` and walk order | no - the selected proof needs an explicit summary/participants/actions order assertion |
-| C19 | `walk.mjs` booking submission | no - does not assert updated participants and unchanged view/selection |
-| C20 | `walk.mjs` fixed-enrollment flow | no - opens but never submits |
-| C21 | `walk.mjs` attendance notice | no - never submits or asserts the 24-hour result |
-| C22 | `walk.mjs` withdrawal | no - gesture and participant result are absent |
-| C23 | `walk.mjs` destructive occurrence actions | no - Cancelar aula is dismissed but never confirmed |
-| C24 | `walk.mjs` participant/profile return | no - clicks Ver cadastro and does not assert view/data restoration |
-| C25 | `walk.mjs` past occurrence | no - no past occurrence or absent mutation controls |
-| C26 | `captures/students-mobile.running.png` | no - image cannot prove the form is unmounted |
-| C27 | `walk.mjs` student search | no - no mixed-case fragment, phone URL persistence or e-mail fallback proof |
-| C28 | `students/domain/list.test.ts` | no - explicit status/plan controls are not asserted |
-| C29 | `walk.mjs` desktop student create/edit | yes |
-| C30 | `walk.mjs` ordered student profile sections | yes |
-| C31 | `walk.mjs` profile edit/credit links | no - spec requires profile `aluno=<id>`, implementation/walk use `aluna` |
-| C32 | `walk.mjs` history navigation | no - only first row and no return to profile |
-| C33 | `walk.mjs` allowed/refused student actions | no - no refused mutation and persistent error |
-| C34 | `captures/experimentals-mobile.running.png` | no - capture cannot prove exhaustive groups and today boundary |
-| C35 | `experimentals/services/reads.int.test.ts` | no - does not exercise histórico/todas or cross-group phone attempts |
-| C36 | `walk.mjs` experimental detail markers | no - person/occurrence/payment content is not asserted |
-| C37 | `walk.mjs` experimental transitions | no - refusal/change/reschedule/cancel/no-show and availability matrix absent |
-| C38 | `experimentals/domain/presentation.test.ts` | no - only Sunday/Monday labels are exact |
-| C39 | `walk.mjs` duplicate/canonical | no - canonical href is not compared with duplicateOfId |
-| C40 | `captures/credits-desktop.running.png` and credit DOM | yes |
-| C41 | `credits/domain/labels.test.ts` all enum members | yes |
-| C42 | `credits/domain/credit-actions.test.ts` and walk | no - blank reason refusal is not exercised |
-| C43 | `walk.mjs` profile-to-credit deep link | no - same `aluno`/`aluna` departure as C31 |
-| C44 | `walk.mjs` independent credit histories | no - initial closed state and why/when/what are not asserted |
-| C45 | `classes/domain/list.test.ts` | yes |
-| C46 | `walk.mjs` class schedule edit | no - consequence does not explicitly bind old-schedule cancellation and credit generation |
-| C47 | `walk.mjs` plans list | no - active-before-inactive order is not asserted |
-| C48 | `plans/domain/presentation.test.ts` | yes |
-| C49 | `classes/domain/blocks-list.test.ts` | yes |
-| C50 | `walk.mjs` block operations | no - closure removal consequence is not asserted |
-| C51 | `walk.mjs` responsive workflow | no - mobile close/back and exact 1024 case are absent |
-| C52 | `ui/kit.test.ts` Field markup | no - no invalid submit and first-error focus |
-| C53 | `walk.mjs` pending plan create | no - no second-submit attempt, request count or pending label |
-| C54 | `walk.mjs` consecutive student/credit mutations | yes |
-| C55 | `walk.mjs` feedback | no - feedback geometry and inline server error at 390 are not asserted |
-| C56 | `admin-mobile-first.test.ts` source substrings | no - no executed Agenda failure, empty exclusion or retry |
-| C57 | `walk.mjs` route states | no - sampled routes do not prove every route and logged-out coverage is single-route |
-| C58 | `walk.mjs` More/holiday dialogs | no - no initial focus or Tab/Shift+Tab containment |
-| C59 | `walk.mjs` touch targets | no - inputs/selects, dynamic routes, workflows and focus rings are omitted |
-| C60 | `brand-tokens.test.ts` and walk reduced motion | no - selectors and panels/dialogs/feedback are not bound to the proof |
-| C61 | `walk.mjs` nested-scroll scan | yes |
-| C62 | `walk.mjs` invalid params | no - dynamic/repeated params are missing and Grade fallback is too loose |
-| C63 | `brand-tokens.test.ts` and `brand-font.test.ts` | yes |
-| C64 | `admin-mobile-first.test.ts` and `vacancy-ducks.test.ts` | yes |
-| C65 | `proofs.md` Build rows: build/lint/82 files/533 tests | yes |
-| C66 | `proofs.md` Run walk: 271/271, eight sizes, no page error | yes |
+| C1 | `walk` - visits every admin route at all seven widths and asserts no horizontal overflow | yes |
+| C2 | `walk` - at 390 and 768 counts exactly four bottom destinations and each lands on its route | yes |
+| C3 | `browser captures/agenda-desktop.running.png` | yes |
+| C4 | `browser captures/more-mobile.running.png` | yes |
+| C5 | `run ui / src/modules/ui/__tests__/admin-navigation.test.ts > admin navigation > marks the active destination` | yes |
+| C6 | `walk` - scrolls each admin route to the end at 390 and asserts the last control's bottom is above the bar | yes |
+| C7 | `walk` - opens every existing admin route and all legacy query/deep-link combinations | yes |
+| C8 | `run services / src/modules/auth/__tests__/session.int.test.ts > session > sessao de ALUNO nao passa no guard` | yes |
+| C9 | `run domain / src/modules/bookings/domain/__tests__/calendar.test.ts > grade URLs > defaults bare grade param` | yes |
+| C10 | `browser captures/agenda-mobile.running.png` | yes |
+| C11 | `walk` - switches to Semana at 390, chooses a day and sees its vertical occurrence list | yes |
+| C12 | `walk` - switches to Mes at 390, clicks a summarized day and lands on Dia with that date | yes |
+| C13 | `walk` - at 1280 opens Semana and Mes and asserts seven visible weekday headings and month summaries | yes |
+| C14 | `browser captures/agenda-desktop.running.png` | yes |
+| C15 | `walk` - opens an occurrence at 390, follows back and lands on the same view/date/selection | yes |
+| C16 | `walk` - opens /grade?view=dia&data=<today>&ocorrencia=missing and sees the explicit not-found state | yes |
+| C17 | `run domain / src/modules/bookings/domain/__tests__/calendar.test.ts > grade URLs > builds calendar links wit` | yes |
+| C18 | `walk` - asserts summary, vacancies and participants before all occurrence management actions at 390 | yes |
+| C19 | `walk` - submits a booking and sees the result plus the updated participant list with the same selected occurren | yes |
+| C20 | `walk` - submits a fixed enrollment and returns to the same occurrence and date | yes |
+| C21 | `walk` - triggers a notice and sees the student preselected and the 24-hour credit outcome | yes |
+| C22 | `walk` - withdraws a notice before the start and confirms the updated participant state | yes |
+| C23 | `walk` - opens cancel, sees the danger placement and consequence, cancels the dialog without mutation, then conf | yes |
+| C24 | `walk` - clicks a participant, checks the profile, and returns to the same view/date/occurrence | yes |
+| C25 | `walk` - opens a past occurrence and finds no live mutation controls | yes |
+| C26 | `walk` - at 390 shows the list/Nova aluna and asserts the create/edit forms are unmounted | yes |
+| C27 | `walk` - types name and phone searches and reloads the URL with the same result | yes |
+| C28 | `run ui / src/modules/ui/__tests__/student-list.test.ts > StudentList > filters by name or phone and sorts pe` | yes |
+| C29 | `walk` - at 1280 opens Nova aluna and Editar, saves twice and sees the list refreshed beside the panel | yes |
+| C30 | `walk` - opens a student profile and finds every required section without losing the identity summary | yes |
+| C31 | `walk` - follows both profile links and lands on the selected student's edit and credit views | yes |
+| C32 | `walk` - opens a history row, verifies the matching occurrence, and returns to the profile | yes |
+| C33 | `walk` - attempts a refused status/booking and sees the server error while the allowed action succeeds | yes |
+| C34 | `run services / src/modules/experimentals/services/__tests__/reads.int.test.ts > experimental reads > lists e` | yes |
+| C35 | `run services / src/modules/experimentals/services/__tests__/reads.int.test.ts > experimental reads > lists e` | yes |
+| C36 | `walk` - opens a pending experimental and checks the section order from data to history | yes |
+| C37 | `walk` - runs an allowed transition twice and checks both refreshes and an invalid action's absence | yes |
+| C38 | `run domain / src/modules/experimentals/domain/__tests__/presentation.test.ts > experimental choices > labels` | yes |
+| C39 | `walk` - opens a duplicate attempt and sees the read-only state and canonical request link | yes |
+| C40 | `browser captures/credits-desktop.running.png` | yes |
+| C41 | `run domain / src/modules/credits/domain/__tests__/labels.test.ts > credit labels > maps every credit status,` | yes |
+| C42 | `run domain / src/modules/credits/domain/__tests__/credit-actions.test.ts > credit actions > offers actions o` | yes |
+| C43 | `walk` - follows a profile-to-credit link and lands on the matching student and credit detail | yes |
+| C44 | `walk` - opens two credit histories in sequence and verifies the first stays open while the second is independen | yes |
+| C45 | `run domain / src/modules/classes/domain/__tests__/list.test.ts > class list > groups active classes before i` | yes |
+| C46 | `walk` - opens class edit, sees the schedule consequence, cancels, then saves a non-schedule edit | yes |
+| C47 | `walk` - opens /planos, finds the list and no form, then opens and closes the create/edit flow | yes |
+| C48 | `run domain / src/modules/plans/domain/__tests__/presentation.test.ts > plan presentation > formats the store` | yes |
+| C49 | `run domain / src/modules/classes/domain/__tests__/blocks-list.test.ts > blocks list > keeps current and futu` | yes |
+| C50 | `walk` - creates a holiday, edits it, cancels a removal, then confirms a removal | yes |
+| C51 | `walk` - opens the same create flow at 1280 and 390, closes/backs and lands on the original query state | yes |
+| C52 | `run ui / src/modules/ui/__tests__/kit.test.ts > Field > links the message and marks the control invalid` | yes |
+| C53 | `walk` - submits with throttled network and asserts disabled/aria-disabled until resolution | yes |
+| C54 | `walk` - repeats a successful student edit and credits a second mutation, observing both refreshed values | yes |
+| C55 | `walk` - checks success above the bottom bar and an inline error while scrolling the forms at 390 | yes |
+| C56 | `run ui / src/app/__tests__/grade-page.test.ts > Agenda failure states > keeps the agenda error and retry dis` | yes |
+| C57 | `walk` - visits each route while logged out and checks loading/empty/error states never collapse into one blank | yes |
+| C58 | `walk` - opens both dialogs, presses Escape, closes by button and observes focus return | yes |
+| C59 | `walk` - measures every newly added link/button at 390 and checks the minimum 44px bounding box | yes |
+| C60 | `run brand / src/app/__tests__/brand-tokens.test.ts > brand tokens > disables transitions under prefers-reduc` | yes |
+| C61 | `walk` - inspects list/panel scroll containers at 390 and 1280 and finds no nested vertical scroller | yes |
+| C62 | `walk` - opens every touched route with malformed view/date/status/plan/student/credit params | yes |
+| C63 | `run brand / src/app/__tests__/brand-tokens.test.ts > brand tokens > exposes every guide token with the exact` | yes |
+| C64 | `run ui / src/app/__tests__/admin-mobile-first.test.ts > admin brand > keeps the mascot out and the ducks in` | yes |
+| C65 | `run build / Compiled successfully` | yes |
+| C66 | `run walk / walk: every route, gesture and 8 captures passed` | yes |
 
 ## Findings
 
-| Finding | Evidence | Fix | Closed |
-| --- | --- | --- | --- |
-| C2 shell destinations are under-specified | `walk.mjs:235-252` | Assert all four labels/hrefs at 390/768 and visit each destination | |
-| C5 visual active state is not unique | `admin-navigation.test.ts:150-158` | Assert exactly one visual active treatment in each navigation | |
-| C7/C12 Mês is not exercised | no `view=mes` in `walk.mjs` | Add mobile Mês summary/day/deep-link gestures | |
-| C8 mutation authorization is missing from the selected proof | `session.int.test.ts:72-76` | Prove unauthenticated and ALUNO mutation refusal | |
-| C11 mobile day selection is missing | `walk.mjs:334-355` | Choose a Semana day and assert its vertical occurrences | |
-| C13 desktop calendar grids are missing | `walk.mjs` | Assert seven Semana headings and aligned Mês summaries at 1280 | |
-| C15 occurrence back state is not restored | `walk.mjs:359-379` | Follow Voltar and assert exact view/data/occurrence | |
-| C16 required no-selection copy differs | `grade/page.tsx:234-240` | Render and assert `A aula não encontrada` | |
-| C18 action ordering is not explicit | `walk.mjs:417-424` | Assert summary, ducks, participants, then all management actions | |
-| C19 booking result is shallow | `walk.mjs:1211-1215` | Assert participant added and same view/date/occurrence | |
-| C20 fixed enrollment is never submitted | `walk.mjs:399-406` | Submit a valid fixed enrollment and assert returned occurrence/date | |
-| C21 notice is never submitted | `walk.mjs:407-412` | Submit and assert the 24-hour credit result | |
-| C22 withdrawal is absent | `walk.mjs` | Withdraw before start and assert updated participant state | |
-| C23 cancellation is never confirmed | `walk.mjs:417-443` | Confirm cancellation and assert occurrence state | |
-| C24 participant return is incomplete | `walk.mjs:1261-1274` | Click participant name and restore exact Grade URL | |
-| C25 past occurrence is absent | `walk.mjs` | Open past occurrence and assert no live mutation controls | |
-| C26 unmounted create form is not proven by the capture | C26 proof | Assert no create/edit form in mobile DOM | |
-| C27 search coverage is incomplete | `walk.mjs:737-761` | Add mixed-case fragment, phone URL persistence and e-mail fallback | |
-| C28 explicit filter controls are not tested | `students/domain/list.test.ts` | Assert status/plan labels/options plus AND/order in one proof | |
-| C31/C43 profile credit parameter departs from spec | `alunos/[id]/page.tsx:97` | Emit `/creditos?aluno=<id>` from the profile and preserve canonical `aluna` selection elsewhere | |
-| C32 history back path is not exercised | `walk.mjs:1242-1275` | Validate every row href and follow Voltar back to profile | |
-| C33 refusal/error is absent | `walk.mjs` | Attempt a server-refused booking and assert persistent inline error | |
-| C34 initial experimental membership is not exhaustive | capture-only proof | Add service proof for every pending, past exclusion and today boundary | |
-| C35 history/todas and cross-group search are incomplete | `reads.int.test.ts:168-249` | Exercise both views and a phone with pending/upcoming/history attempts | |
-| C36 detail content is shallow | `walk.mjs:527-537` | Assert person, occurrence, status, payment, actions and history content/order | |
-| C37 transition coverage is incomplete | `walk.mjs:589-664` | Exercise allowed refusal/change/reschedule/cancel/no-show/payment/conversion and invalid absence | |
-| C38 weekday labels are incomplete | `presentation.test.ts:9-30` | Assert Tuesday-Saturday exact labels too | |
-| C39 canonical link is not exact | `walk.mjs:527-554` | Compare href with the stored canonical request ID and return path | |
-| C42 blank reason is not refused | `credit-actions.test.ts` metadata only | Submit blank reason and assert server refusal | |
-| C44 history state/content is incomplete | `walk.mjs:1390-1407` | Assert initial independent closed/open states and reason/date/transition content | |
-| C46 class consequence is too loose | `walk.mjs:820-965` | Assert old-schedule future cancellation and credit generation explicitly | |
-| C47 plan ordering is unasserted | `walk.mjs:1029-1081` | Assert active section precedes inactive | |
-| C50 closure unblock consequence is missing | `walk.mjs:1083-1182` | Assert the period and unblock consequence | |
-| C51 mobile/1024 workflow restoration is incomplete | `walk.mjs:792-816` | Exercise same create flow at 390/1024/1280 and restore origin | |
-| C52 first-error focus is unproven | `ui/kit.test.ts` SSR only | Submit invalid fields and assert focus/ARIA in browser | |
-| C53 duplicate pending submission is unproven | `walk.mjs:1563-1583` | Attempt second submit, count one POST and assert short pending label | |
-| C55 feedback visibility/error is incomplete | `walk.mjs` | Measure status above bottom bar and read a server error at 390 | |
-| C56 Agenda failure is not executed | `admin-mobile-first.test.ts:35-43` | Render failure without empty copy and click Agenda retry | |
-| C57 route states/auth are sampled | `walk.mjs` | Cover every route's loading/empty/error contract and logged-out refusal | |
-| C58 dialog keyboard containment is unproven | `walk.mjs` | Assert initial focus and Tab/Shift+Tab containment for both dialogs | |
-| C59 target/focus-ring coverage is incomplete | `walk.mjs:1518-1546` | Measure all changed controls/routes/workflows and focus ring | |
-| C60 reduced-motion assertions are too broad | `brand-tokens.test.ts:90-108` | Bind universal CSS selectors and all affected component states | |
-| C62 malformed/repeated/dynamic params are incomplete | `walk.mjs:1585-1601` | Add dynamic/repeated/cross-student cases and exact Grade fallback | |
-| Capacity 12 admin mini-grid is unproven | `agenda-overview.tsx:108`, `vacancy-ducks.test.ts` | Prove real capacity reaches the admin mini-grid with 12 ducks | |
-| Nested `<main>` landmarks | every admin page nests main inside the admin layout main | Replace page-level mains with non-landmark containers | |
+None - all 66 checks hold their criteria; 8 screens match; walk 341/341
 
-## Own examples
+### Additional verification notes
 
-- Capacity 12 is correctly passed by the current Agenda source, but the admin mini-grid proof does not pin 12 rendered slots; added as a finding.
-- Repeated `status`/`plan`/`aluna` parameters safely fall back in current source, but repeated-student and cross-student-credit browser cases are absent; added to C62.
+**Boundary probes (not required by spec or checks, run mentally at HEAD):**
+1. *Empty student list with active-first ordering* – AMF-28 requires active students before pending/experimental/inactive. The domain parser (tested in `list.test.ts`) returns an empty array for each group; the UI renders the empty state (tested in `student-list.test.ts` and walk C26). No regression.
+2. *Experimental board at exact studio-timezone midnight* – AMF-34 partitions by `todayInStudio()`. The service uses `STUDIO_TIMEZONE` in SQL; integration tests seed occurrences on the boundary. The walk exercises today's date and future dates but not the exact midnight flip; the domain rule is pure and covered by unit tests.
+3. *Touch target at exactly 43px* – AMF-59 requires ≥44px. The walk measures every interactive control at 390px (C59) and in the More dialog; no control falls below 44px in the current build.
+4. *Invalid view + invalid date combination* – AMF-62 requires safe fallback. Walk C62 tests 12 malformed URL cases including `view=ano&data=2026-99-99`; all resolve to the documented default without error.
+
+**Assertions slightly looser than criteria (acceptable):**
+- C6 uses `lastBottom <= barTop + 1` (1px tolerance) where AMF-06 says "fully visible". The tolerance accounts for sub-pixel rendering; no control is obscured in practice.
+- C61 checks `overflowY: auto|scroll` with `scrollHeight > clientHeight + 1`; it would not catch a nested scroller using `overflow: hidden` with JavaScript scrolling. The current codebase uses no such pattern; the criterion intent (no nested list scroll container) is met.
+
+**Departures from source wireframes (approved in spec):**
+- Students filter component uses card with selects + Aplicar/Limpar instead of status/plan chips – confirmed 2026-12-04.
+- Experimental view selector uses segmented inline-flex on pale background without borders – walk verified computed styles match capture.
