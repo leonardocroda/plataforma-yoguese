@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, type SelectHTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
 import {
   cancelCreditAction,
@@ -21,6 +21,30 @@ type ActionState = {
 };
 
 const INITIAL_STATE: ActionState = { ok: false, message: "" };
+
+type CreditStudentSelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  students: Array<{ id: string; name: string }>;
+};
+
+/** Troca a aluna do contexto sem exigir um submit redundante. */
+export function CreditStudentSelect({
+  students,
+  ...props
+}: CreditStudentSelectProps) {
+  return (
+    <select
+      {...props}
+      name="aluna"
+      onChange={(event) => event.currentTarget.form?.requestSubmit()}
+    >
+      {students.map((student) => (
+        <option key={student.id} value={student.id}>
+          {student.name}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function useCreditActionEffects(
   state: ActionState,

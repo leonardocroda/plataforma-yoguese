@@ -117,7 +117,7 @@ export function CreditList({
                       Gerado em {formatCreditDate(credit.generatedAt)} · Vence em {formatCreditDate(credit.expiresAt)}
                     </p>
                   </div>
-                  <Chip variant={credit.status === "DISPONIVEL" ? "pes" : "cl"}>
+                  <Chip variant={credit.status === "DISPONIVEL" ? "cl" : undefined}>
                     {creditStatusLabel(credit.status)}
                   </Chip>
                 </div>

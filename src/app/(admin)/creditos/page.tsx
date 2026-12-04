@@ -9,7 +9,7 @@ import {
 import { Button, Field } from "../../../modules/ui/components/kit";
 import { ResponsiveWorkflow } from "../../../modules/ui/components/responsive-workflow";
 import { CreditList } from "./credit-list";
-import { GrantCreditForm } from "./credit-forms";
+import { CreditStudentSelect, GrantCreditForm } from "./credit-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -85,17 +85,12 @@ export default async function AdminCreditsPage({
       {student ? (
         <form method="get" action="/creditos" className="mb-6 max-w-[430px]">
           <Field label="Aluna" id="credito-aluna">
-            <select id="credito-aluna" name="aluna" defaultValue={student.id}>
-              {allStudents.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+            <CreditStudentSelect
+              id="credito-aluna"
+              defaultValue={student.id}
+              students={allStudents}
+            />
           </Field>
-          <Button type="submit" variant="txt" small>
-            Abrir créditos
-          </Button>
         </form>
       ) : (
         <>

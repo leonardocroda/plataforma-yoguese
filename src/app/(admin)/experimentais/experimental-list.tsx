@@ -159,7 +159,10 @@ export function ExperimentalList({
         </p>
       ) : null}
 
-      <nav aria-label="Visualizações de experimentais" className="flex min-w-0 flex-wrap gap-1 rounded-[var(--r-md)] bg-[var(--linha)] p-1">
+      <nav
+        aria-label="Visualizações de experimentais"
+        className="inline-flex min-w-0 max-w-full flex-wrap gap-[2px] rounded-[13px] border border-[var(--linha)] bg-[var(--papel-2)] p-[3px]"
+      >
         {([
           ["agora", "Agora", operationalView],
           ["historico", "Histórico", view === "historico"],
@@ -169,7 +172,7 @@ export function ExperimentalList({
             key={target}
             href={viewHref(target, phone)}
             aria-current={active ? "page" : undefined}
-            className={`btn min-h-11 flex-1 justify-center px-3 text-[14px] ${active ? "bg-[var(--pena)] font-bold" : "font-medium"}`}
+            className={`inline-flex min-h-11 min-w-[66px] items-center justify-center rounded-[10px] px-[13px] text-[14px] font-semibold max-[420px]:min-w-[60px] max-[420px]:px-[10px] ${active ? "bg-[var(--pena)] text-[var(--preto)]" : "mut"}`}
           >
             {label}
           </Link>

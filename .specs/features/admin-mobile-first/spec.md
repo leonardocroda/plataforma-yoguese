@@ -337,6 +337,7 @@ O admin atual expõe sete rotas no mesmo nível, mantém formulários de criaç�
 | Guia `redesign-marca`: admin desktop-first | Admin completo mobile-first, com shell adaptado ao viewport | y - AD-049 |
 | Guia `redesign-marca`: composição rígida de grade semanal e painel, com bordas pesadas | Entrada Dia/Hoje, vistas mobile adaptadas, detalhe contextual e painéis/bordas mais contidos | y - AD-049 |
 | AD-044: Semana como default do calendário | `/grade` sem parâmetros abre Dia na data atual do estúdio | y - AD-049 |
+| `students-mobile.png` e `students-desktop.png`: filtros em chips de status/plano | Card com busca, selects de Status/Plano, `Aplicar filtros` e `Limpar filtros` | y - 2026-12-04 - usuário: "coisas que ficaram melhor: componente de filtro da tela students" |
 
 ## Sources
 

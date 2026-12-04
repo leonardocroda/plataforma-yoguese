@@ -684,6 +684,32 @@ try {
         (element) => Boolean(element.compareDocumentPosition(document.querySelector('[data-section="upcoming"]')) & Node.DOCUMENT_POSITION_FOLLOWING),
       ),
   );
+  const experimentalViewStyles = await page.getByRole("navigation", { name: "Visualizações de experimentais" }).evaluate((nav) => {
+    const active = nav.querySelector('[aria-current="page"]');
+    const inactive = nav.querySelector('a:not([aria-current="page"])');
+    if (!active || !inactive) return null;
+    const navStyle = getComputedStyle(nav);
+    const activeStyle = getComputedStyle(active);
+    const inactiveStyle = getComputedStyle(inactive);
+    return {
+      display: navStyle.display,
+      background: navStyle.backgroundColor,
+      activeBackground: activeStyle.backgroundColor,
+      activeBorder: activeStyle.borderTopWidth,
+      inactiveBorder: inactiveStyle.borderTopWidth,
+      inactiveColor: inactiveStyle.color,
+    };
+  });
+  check(
+    "seletor de experimentais usa o segmento claro do wireframe sem botoes contornados",
+    experimentalViewStyles?.display === "inline-flex" &&
+      experimentalViewStyles.background === "rgb(234, 233, 231)" &&
+      experimentalViewStyles.activeBackground === "rgb(255, 251, 249)" &&
+      experimentalViewStyles.activeBorder === "0px" &&
+      experimentalViewStyles.inactiveBorder === "0px" &&
+      experimentalViewStyles.inactiveColor === "rgb(107, 106, 104)",
+    JSON.stringify(experimentalViewStyles),
+  );
   await capture({ path: `${OUT}/experimentals-mobile.running.png`, fullPage: false });
 
   await page.getByRole("link", { name: "Histórico", exact: true }).click();
@@ -2019,7 +2045,41 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE}/creditos?aluna=${studentWalk.id}`, { waitUntil: "networkidle" });
   await page.locator('[data-credit-summary="true"]').waitFor();
+  check(
+    "creditos ja abertos nao repetem o submit Abrir créditos",
+    (await page.getByRole("button", { name: "Abrir créditos", exact: true }).count()) === 0,
+  );
+  const availableChipBackgrounds = await page.locator('[data-credit-status="DISPONIVEL"] .chip').evaluateAll(
+    (chips) => chips.map((chip) => getComputedStyle(chip).backgroundColor),
+  );
+  check(
+    "chips disponiveis usam o pessego claro do wireframe",
+    availableChipBackgrounds.length > 0 &&
+      availableChipBackgrounds.every((color) => color === "rgb(243, 226, 212)"),
+    availableChipBackgrounds.join(","),
+  );
   await capture({ path: `${OUT}/credits-desktop.running.png`, fullPage: false });
+
+  const creditStudentSelect = page.getByLabel("Aluna", { exact: true });
+  const alternateStudentId = await creditStudentSelect.locator("option").evaluateAll(
+    (options, currentId) => options.find((option) => option.value !== currentId)?.value,
+    studentWalk.id,
+  );
+  let automaticStudentSelection = false;
+  if (alternateStudentId) {
+    await creditStudentSelect.selectOption(alternateStudentId);
+    await page.waitForURL((url) => url.searchParams.get("aluna") === alternateStudentId);
+    await page.locator('[data-credit-summary="true"]').waitFor();
+    const openedAlternate = new URL(page.url()).searchParams.get("aluna") === alternateStudentId;
+    await creditStudentSelect.selectOption(studentWalk.id);
+    await page.waitForURL((url) => url.searchParams.get("aluna") === studentWalk.id);
+    await page.getByRole("heading", { name: `Créditos de ${studentWalk.editedName}`, exact: true }).waitFor();
+    automaticStudentSelection = openedAlternate;
+  }
+  check(
+    "trocar a aluna no seletor abre seus créditos automaticamente",
+    automaticStudentSelection,
+  );
 
   // T57: matriz completa de rotas e viewports, incluindo os deep links criados.
   const matrixRoutes = [
