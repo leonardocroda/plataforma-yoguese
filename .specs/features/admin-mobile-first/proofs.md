@@ -1,9 +1,9 @@
 # admin-mobile-first proofs
 
-**HEAD**: ca48f48
-**Tree**: dirty - src/app/(admin)/creditos/credit-forms.tsx, src/app/(admin)/creditos/credit-list.tsx, src/app/(admin)/creditos/page.tsx, src/app/(admin)/experimentais/experimental-list.tsx
+**HEAD**: 023fe36
+**Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe
-**Result**: 67 pass, 4 fail
+**Result**: 69 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -72,10 +72,8 @@
 | C63 | `run brand / ✓ src/app/__tests__/brand-tokens.test.ts > brand tokens > exposes every guide token with the exact` | pass |
 | C64 | `run ui / ✓ src/app/__tests__/admin-mobile-first.test.ts > admin brand > keeps the mascot out and the ducks in` | pass |
 | C65 | `run build / Compiled successfully` | pass |
-| C66 | `run walk / walk: every route, gesture and 8 captures passed` | **fail** |
-| Run build | `npm run build; npm run lint; npm test` | **fail** - exit 1 |
-| Run walk | `node .specs/features/admin-mobile-first/walk.mjs` | **fail** - exit 1 |
-| Build | `npm run build` | **fail** - > Build error occurred |
+| C66 | `run walk / walk: every route, gesture and 8 captures passed` | pass |
+| Build | `npm run build` | pass |
 | Build | `npm run lint` | pass |
 | Build | `npm test` | pass |
 
@@ -84,17 +82,17 @@
 `Run ui` - exit 0
 
 ```
- ✓ src/modules/ui/__tests__/credit-list.test.ts > credit list > keeps transaction histories independent and opens only the requested credit 57ms
- ✓ src/modules/ui/__tests__/credit-list.test.ts > credit list > uses a readable empty state instead of a blank ledger placeholder 7ms
- ✓ src/app/__tests__/grade-page.test.ts > Agenda failure states > keeps the agenda error and retry distinct from the empty list 43ms
+ ✓ src/app/__tests__/admin-mobile-first.test.ts > admin quality > keeps visible copy free of raw enums, emoji and raw palette values 12ms
+ ✓ src/app/__tests__/admin-mobile-first.test.ts > admin quality > keeps Outfit and reduced-motion support global 1ms
+ ✓ src/app/__tests__/grade-page.test.ts > Agenda failure states > keeps the agenda error and retry distinct from the empty list 33ms
 
  Test Files  14 passed (14)
       Tests  62 passed (62)
-   Start at  07:29:12
-   Duration  7.41s (import 81%, transform 10%, tests 8%, worker 2%)
+   Start at  08:00:00
+   Duration  3.50s (import 82%, transform 8%, tests 8%, worker 2%)
 
-    Isolate  14 workers spawned · ~1.03s startup each (spawn + environment, per file)
-             at least ~1.03s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  14 workers spawned · ~460ms startup each (spawn + environment, per file)
+             at least ~460ms faster with isolate: false — reuses workers across files instead of one per file
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -104,17 +102,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run services` - exit 0
 
 ```
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > rejects a booking in an occurrence blocked by holiday or closure 435ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > refuses a booking on an occurrence of an inactive class 203ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > refuses a booking on a date outside the class weekday 255ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > reserves the credit and links it to the booking 304ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > requires a valid credit for a makeup booking 829ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > records audit data 156ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > reserves the credit and links it to the booking 385ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > recusa remover o plano de aluna com vinculos fixos ativos (PLIM-06) 200ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > requires a valid credit for a makeup booking 630ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > edita o plano livremente sem vinculos fixos ativos (PLIM-07) 719ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > records audit data 303ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > perfil deixa de listar o fixo encerrado no proprio dia (FIX-06) 317ms
 
  Test Files  5 passed (5)
       Tests  60 passed (60)
-   Start at  07:29:27
-   Duration  55.61s (tests 83%, import 17%, transform 1%)
+   Start at  08:00:08
+   Duration  34.91s (tests 87%, import 12%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -124,17 +122,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run domain` - exit 0
 
 ```
- ✓ src/modules/credits/domain/__tests__/labels.test.ts > credit labels > maps every credit status, source and transaction to its label 9ms
+ ✓ src/modules/credits/domain/__tests__/labels.test.ts > credit labels > maps every credit status, source and transaction to its label 3ms
  ✓ src/modules/credits/domain/__tests__/labels.test.ts > credit labels > labels the effective status with cancellation and use taking precedence 1ms
- ✓ src/modules/credits/domain/__tests__/credit-actions.test.ts > credit actions > offers actions only for accepted states and requires confirmation for cancellation 14ms
+ ✓ src/modules/students/domain/__tests__/list.test.ts > student list > filters by name or phone and sorts pending first 18ms
+ ✓ src/modules/students/domain/__tests__/list.test.ts > student list > parses canonical and legacy URL params with an active-plan allowlist 1ms
+ ✓ src/modules/students/domain/__tests__/list.test.ts > student list > falls back safely for malformed status, plan and repeated params 0ms
+ ✓ src/modules/credits/domain/__tests__/credit-actions.test.ts > credit actions > offers actions only for accepted states and requires confirmation for cancellation 9ms
 
  Test Files  10 passed (10)
       Tests  30 passed (30)
-   Start at  07:30:28
-   Duration  3.63s (import 83%, transform 8%, tests 6%, worker 3%)
-
-    Isolate  10 workers spawned · ~819ms startup each (spawn + environment, per file)
-             at least ~351ms faster with isolate: false — reuses workers across files instead of one per file
+   Start at  08:00:47
+   Duration  1.54s (import 83%, transform 8%, tests 5%, worker 3%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -144,54 +142,59 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run brand` - exit 0
 
 ```
- ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the forbidden vocabulary 246ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the vacancy shortcuts 244ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > keeps humor out of error and deadline copy 4ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > writes Brazilian Portuguese without emojis 8ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > addresses the reader as voce and keeps sentence case 23ms
- ✓ src/app/__tests__/brand-copy.test.ts > sweep > keeps zero PRD palette variables or hex literals in src 431ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the forbidden vocabulary 261ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the vacancy shortcuts 153ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > keeps humor out of error and deadline copy 2ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > writes Brazilian Portuguese without emojis 1ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > addresses the reader as voce and keeps sentence case 9ms
+ ✓ src/app/__tests__/brand-copy.test.ts > sweep > keeps zero PRD palette variables or hex literals in src 245ms
 
  Test Files  4 passed (4)
       Tests  21 passed (21)
-   Start at  07:30:37
-   Duration  1.77s (tests 64%, import 23%, transform 7%, worker 6%)
+   Start at  08:00:53
+   Duration  1.50s (tests 63%, import 25%, transform 7%, worker 5%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
 Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 ```
 
-`Run build` - exit 1
+`Run build` - exit 0
 
 ```
+> plataforma-yoguese@0.1.0 test
+> vitest run
 
- FAIL  src/modules/credits/services/__tests__/makeups.int.test.ts > makeups > counts only the makeups of the occurrence week
-Error: read ECONNRESET
- ❯ node_modules/pg-pool/index.js:45:11
- ❯ NodePgSession.transaction node_modules/src/node-postgres/session.ts:254:24
- ❯ grantTestCredit src/test/fixtures.ts:182:19
-    180|   studentId: string,
-    181| ): Promise<string> {
-    182|   const granted = await grantCredit(db, {
-       |                   ^
-    183|     studentId,
-    184|     source: "CONCESSAO_MANUAL",
- ❯ src/modules/credits/services/__tests__/makeups.int.test.ts:134:21
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+ RUN  v5.1.0 C:/Users/leona/projects/plataforma-yoguese
+
+
+ Test Files  83 passed (83)
+      Tests  535 passed (535)
+   Start at  08:02:03
+   Duration  327.52s (tests 87%, import 13%)
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 ```
 
-`Run walk` - exit 1
+`Run walk` - exit 0
 
 ```
-FAIL walk do shell sem excecao - Error: page.waitForURL: net::ERR_CONNECTION_REFUSED
-=========================== logs ===========================
-waiting for navigation until "load"
-============================================================
+PASS admin sem sessão redireciona para login: /feriados - http://localhost:3005/login
+PASS admin sem sessão redireciona para login: /alunos/5b586da6-1111-462c-a7ec-06914995f2bb - http://localhost:3005/login
+PASS admin sem sessão redireciona para login: /experimentais/22204e7a-1fd9-4c5c-a767-fb9c616269f9 - http://localhost:3005/login
+PASS admin sem sessão redireciona para login: /grade - http://localhost:3005/login
+PASS captura agenda-mobile existe em 390x844 - 390x844
+PASS captura occurrence-mobile existe em 390x844 - 390x844
+PASS captura students-mobile existe em 390x844 - 390x844
+PASS captura experimentals-mobile existe em 390x844 - 390x844
+PASS captura more-mobile existe em 390x844 - 390x844
+PASS captura agenda-desktop existe em 1280x900 - 1280x900
+PASS captura students-desktop existe em 1280x900 - 1280x900
+PASS captura credits-desktop existe em 1280x900 - 1280x900
 PASS shell sem pageerror
-FAILED walk do shell sem excecao - Error: page.waitForURL: net::ERR_CONNECTION_REFUSED
-=========================== logs ===========================
-waiting for navigation until "load"
-============================================================
-shell walk: 1/2 assertions passed
+shell walk: 341/341 assertions passed
+walk: every route, gesture and 8 captures passed
 ```
