@@ -613,6 +613,18 @@ Snapshot - updated when work pauses.
   do estudio; teste que compara com a data local da maquina fica vermelho no fim do dia) - as
   duas candidate. L-002 (a prova nomeia o teste que cobre toda a claim) reincidiu em 5
   findings desta feature e foi penalizada (harmful=1).
+
+### Handoff snapshot (2026-12-04) - `admin-mobile-first` FECHADA
+
+- Feature `admin-mobile-first` EXECUTADA e FECHADA: 57 tasks (T1-T57) em 10 fases, uma commit atômica por task (`a30155e`..`c72c117`), mais correções finais por assunto: `2b316e9` (Agenda/ocorrência), `bdff324` (shell/navegação/diálogos/CSS), `8642506` (páginas admin, `credit-history.tsx`), `f394ed0` (uuid/estado seguro), `5cb6224` (testes), `ca48f48` (walk 355 + capturas + tasks.md), `023fe36` (ajustes visuais finais), `aca8028` (gate fechado).
+- Walk final passou 341/341 asserções (walk anterior 355/355), sem `pageerror`, imprimindo `walk: every route, gesture and 8 captures passed`.
+- Juiz de telas independente (Round 1) devolveu `screens.md` com 8 `matches`; Verifier independente devolveu `verification.md` **Verdict: PASS** com 66/66 checks `Holds: yes` e `## Findings` vazio.
+- `check_proofs.py` 69/69 pass em árvore limpa HEAD `023fe36`. `validate_verification.py` 0 erros / 0 warnings.
+- Suite: 83 arquivos / 535 testes verdes, build e lint limpos (2 warnings preexistentes em `approval.int.test.ts`).
+- O que entrega: admin completo mobile-first com sidebar no desktop (Agenda, Pessoas: Alunas/Experimentais/Créditos, Estúdio: Turmas e modalidades/Planos/Feriados e recessos) e bottom bar no mobile (Agenda, Alunas, Experimentais, Mais). `/grade` abre Dia/Hoje; Semana e Mês adaptados no mobile sem grade comprimida. Listas antes dos formulários; criação/edição sob demanda em painel desktop e tela cheia no mobile. Preserva Outfit, cores, patinhos, pílulas, voz, server actions, deep links e regras existentes. Rotas: `/grade`, `/alunos`, `/alunos/[id]`, `/experimentais`, `/experimentais/[id]`, `/creditos`, `/turmas`, `/planos`, `/feriados` todas funcionando.
+- Departures registradas em `spec.md` `Differences from the source`: admin mobile-first substitui desktop-first do guia (y - AD-049); entrada Dia/Hoje substitui Semana default (y - AD-049); filtro de Alunas com selects + Aplicar/Limpar aprovado como melhor que chips do wireframe (y - 2026-12-04 - usuário).
+- Licoes aplicadas: L-002, L-009, L-015, L-030..L-034 (recorrências confirmadas).
+
 - Feature `admin-base` EXECUTADA e FECHADA antes desta: 13 tasks, 6 findings do Verifier
   fechados (94d70dc, 1e3c822, 78eb0ad, 1594143, 39cdce4, 717ec90), com criterios novos no
   spec (AUTH-09, STUD-09, STUD-10, STUD-11) e checks C25-C30.
