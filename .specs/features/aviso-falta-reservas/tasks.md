@@ -461,6 +461,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** 2026-12-04 - user escolheu "Execução inline"; batches T1-T6 e T7-T11 serão executados pelo agente principal, sem workers. 2026-12-05 - user: "Quando terminar as tasks pode ir commitando, só não dá push, mas commit pode fazer, depois o verificador vai rodar e corrigimos os problemas no final se necessario". Commits por task autorizados; push continua proibido.
 **Dispatched:** none
 **Walked:** 2026-12-05 - `node .specs/features/aviso-falta-reservas/walk.mjs` no dev server :3001: 16 pass / 0 fail, sem pageerror ou resposta 4xx/5xx. Login com o admin do `.env.local`; cenário `Walk AVR`: reposição agendada pela UI e crédito devolvido com a validade original; retirada da reposição com o crédito RESERVADO; reutilização recusada; experimental agendada pela UI, crédito visível em `/creditos?aluno=<id>`, bloqueio com crédito RESERVADO e remoção na retirada; reposição abaixo de 24h com FALTA e restauração; retirada sem vaga recusada; ocorrência vazia com envio desabilitado; experimental pública visível como participante e fora do seletor. Dados do cenário preservados no banco de desenvolvimento para inspeção.
+**Verified:** 2026-12-05 - Verifier independente (author != verifier) devolveu **Verdict: PASS** com 49 checks `Holds: yes` e 0 findings abertos. `validate_verification.py` 0 erros / 0 warnings no HEAD `729e3ac`.
 
 ---
 

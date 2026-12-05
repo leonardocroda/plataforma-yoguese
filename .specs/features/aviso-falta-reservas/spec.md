@@ -1,6 +1,7 @@
 # Aviso de Falta em Reservas Specification
 
 **Approved**: 2026-12-04 - user: "pode seguir"
+**Approved**: 2026-12-05 - user: "pode lançar o verifier independente"
 
 ## Problem Statement
 
