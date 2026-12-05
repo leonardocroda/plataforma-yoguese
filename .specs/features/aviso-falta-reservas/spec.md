@@ -169,10 +169,10 @@ A feature permite o aviso antes do início da aula. Na reposição, ela devolve 
 | AVR-12 | P1: Aviso da experimental | Tasks | Implementing |
 | AVR-13 | P1: Aviso da experimental | Tasks | Implementing |
 | AVR-14 | P1: Aviso da experimental | Tasks | Implementing |
-| AVR-15 | P1: Grade e créditos | Tasks | Pending |
-| AVR-16 | P1: Grade e créditos | Tasks | Pending |
+| AVR-15 | P1: Grade e créditos | Tasks | Implementing |
+| AVR-16 | P1: Grade e créditos | Tasks | Implementing |
 | AVR-17 | P1: Grade e créditos | Tasks | Pending |
-| AVR-18 | P1: Grade e créditos | Tasks | Pending |
+| AVR-18 | P1: Grade e créditos | Tasks | Implementing |
 | AVR-19 | P1: Grade e créditos | Tasks | Pending |
 | AVR-20 | P1: Grade e créditos | Tasks | Pending |
 | AVR-21 | P1: Grade e créditos | Tasks | Pending |

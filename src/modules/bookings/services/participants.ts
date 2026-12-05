@@ -1,4 +1,5 @@
 import type { bookings, fixedEnrollments } from "../../../db/schema";
+import type { CreditStatus } from "../../credits/domain/credit-status";
 
 export type OccurrenceParticipant = {
   id: string;
@@ -6,6 +7,8 @@ export type OccurrenceParticipant = {
   kind: "fixo" | "reposição" | "experimental";
   /** Aluno com cadastro; a experimental aprovada ainda nao tem um. */
   studentId: string | null;
+  /** Reserva concreta; a fixa derivada e a experimental publica nao tem uma. */
+  bookingId: string | null;
 };
 
 export type OccurrenceNotice = {
@@ -13,6 +16,10 @@ export type OccurrenceNotice = {
   studentId: string;
   name: string;
   status: "CANCELADA" | "FALTA";
+  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL";
+  creditId: string | null;
+  creditStatus: CreditStatus | null;
+  creditExpiresAt: Date | null;
 };
 
 export type FixedParticipant = {
@@ -27,7 +34,7 @@ type Enrollment = Pick<
 
 type Booking = Pick<
   typeof bookings.$inferSelect,
-  "id" | "studentId" | "bookingType" | "status"
+  "id" | "studentId" | "bookingType" | "status" | "cancelledBy"
 >;
 
 type ApprovedExperimentalParticipant = {
@@ -66,7 +73,7 @@ export function occurrenceParticipants(input: {
   const notices = input.bookings
     .filter(
       (booking) =>
-        booking.bookingType === "FIXED" &&
+        (booking.bookingType === "FIXED" || booking.cancelledBy === "ALUNO") &&
         (booking.status === "CANCELADA" || booking.status === "FALTA"),
     )
     .map((booking) => ({
@@ -74,6 +81,10 @@ export function occurrenceParticipants(input: {
       studentId: booking.studentId,
       name: nameOf(booking.studentId),
       status: booking.status as "CANCELADA" | "FALTA",
+      bookingType: booking.bookingType,
+      creditId: null,
+      creditStatus: null,
+      creditExpiresAt: null,
     }));
   const notified = new Set(notices.map((notice) => notice.studentId));
 
@@ -93,6 +104,7 @@ export function occurrenceParticipants(input: {
         name,
         kind: "fixo",
         studentId: enrollment.studentId,
+        bookingId: null,
       });
       fixed.push({ id: enrollment.studentId, name });
     }
@@ -109,6 +121,7 @@ export function occurrenceParticipants(input: {
         name,
         kind: "reposição",
         studentId: booking.studentId,
+        bookingId: booking.id,
       });
     } else if (booking.bookingType === "EXPERIMENTAL") {
       participants.push({
@@ -116,6 +129,7 @@ export function occurrenceParticipants(input: {
         name,
         kind: "experimental",
         studentId: booking.studentId,
+        bookingId: booking.id,
       });
     } else {
       participants.push({
@@ -123,6 +137,7 @@ export function occurrenceParticipants(input: {
         name,
         kind: "fixo",
         studentId: booking.studentId,
+        bookingId: booking.id,
       });
     }
   }
@@ -136,6 +151,7 @@ export function occurrenceParticipants(input: {
       name: experimental.name,
       kind: "experimental",
       studentId: null,
+      bookingId: null,
     });
   }
 

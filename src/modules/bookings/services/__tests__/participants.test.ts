@@ -28,7 +28,13 @@ function booking(
   bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL",
   status: "ATIVA" | "CANCELADA" | "FALTA" = "ATIVA",
 ) {
-  return { id, studentId, bookingType, status };
+  return {
+    id,
+    studentId,
+    bookingType,
+    status,
+    cancelledBy: status === "ATIVA" ? null : "ALUNO",
+  };
 }
 
 function names(entries: Array<[string, string]>) {
@@ -65,6 +71,7 @@ describe("participants", () => {
         name: "Ana Fixa",
         kind: "fixo",
         studentId: "fixed-student",
+        bookingId: null,
       },
     ]);
     expect(result.fixed).toEqual([{ id: "fixed-student", name: "Ana Fixa" }]);
@@ -88,6 +95,10 @@ describe("participants", () => {
         studentId: "notified-student",
         name: "Ana Avisou",
         status: "FALTA",
+        bookingType: "FIXED",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
       },
     ]);
   });
@@ -118,18 +129,21 @@ describe("participants", () => {
         name: "Ana Reposicao",
         kind: "reposição",
         studentId: "makeup-student",
+        bookingId: "booking-makeup",
       },
       {
         id: "experimental-student",
         name: "Ana Experimental",
         kind: "experimental",
         studentId: "experimental-student",
+        bookingId: "booking-experimental",
       },
       {
         id: "booking-fixed-student",
         name: "Ana Reserva Fixa",
         kind: "fixo",
         studentId: "booking-fixed-student",
+        bookingId: "booking-fixed",
       },
     ]);
   });
@@ -152,6 +166,7 @@ describe("participants", () => {
         name: "Ana Convidada",
         kind: "experimental",
         studentId: null,
+        bookingId: null,
       },
     ]);
   });
@@ -189,24 +204,28 @@ describe("participants", () => {
         name: "Ana Fixa",
         kind: "fixo",
         studentId: "fixed-student",
+        bookingId: null,
       },
       {
         id: "makeup-student",
         name: "Ana Reposicao",
         kind: "reposição",
         studentId: "makeup-student",
+        bookingId: "booking-makeup",
       },
       {
         id: "experimental-student",
         name: "Ana Experimental",
         kind: "experimental",
         studentId: "experimental-student",
+        bookingId: "booking-experimental",
       },
       {
         id: "experimental-1",
         name: "Ana Convidada",
         kind: "experimental",
         studentId: null,
+        bookingId: null,
       },
     ]);
     expect(result.fixed).toEqual([{ id: "fixed-student", name: "Ana Fixa" }]);
@@ -218,6 +237,7 @@ describe("participants", () => {
         name: "Ana Reposicao",
         kind: "reposição",
         studentId: "makeup-student",
+        bookingId: "booking-makeup",
       },
     ]);
     expect(
@@ -230,12 +250,14 @@ describe("participants", () => {
         name: "Ana Experimental",
         kind: "experimental",
         studentId: "experimental-student",
+        bookingId: "booking-experimental",
       },
       {
         id: "experimental-1",
         name: "Ana Convidada",
         kind: "experimental",
         studentId: null,
+        bookingId: null,
       },
     ]);
     // O aluno que avisou falta ou cancelamento nao vira participante: o
@@ -256,12 +278,64 @@ describe("participants", () => {
         studentId: "notified-student",
         name: "Ana Avisou",
         status: "FALTA",
+        bookingType: "FIXED",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
       },
       {
         id: "notice-2",
         studentId: "cancelled-student",
         name: "Ana Cancelou",
         status: "CANCELADA",
+        bookingType: "FIXED",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
+      },
+    ]);
+  });
+
+  it("exposes booking ids and typed student notices while excluding studio cancellations", () => {
+    const result = occurrenceParticipants({
+      slotId: SLOT_ID,
+      date: DATE,
+      enrollments: [],
+      bookings: [
+        booking("active-makeup", "makeup-student", "MAKEUP"),
+        booking("experimental-notice", "experimental-student", "EXPERIMENTAL", "CANCELADA"),
+        {
+          ...booking("studio-cancelled", "studio-student", "EXPERIMENTAL", "CANCELADA"),
+          cancelledBy: "ESTUDIO",
+        },
+      ],
+      nameById: names([
+        ["makeup-student", "Ana Reposição"],
+        ["experimental-student", "Clara Experimental"],
+        ["studio-student", "Estúdio Cancelou"],
+      ]),
+      approvedExperimentals: [],
+    });
+
+    expect(result.participants).toEqual([
+      {
+        id: "makeup-student",
+        name: "Ana Reposição",
+        kind: "reposição",
+        studentId: "makeup-student",
+        bookingId: "active-makeup",
+      },
+    ]);
+    expect(result.notices).toEqual([
+      {
+        id: "experimental-notice",
+        studentId: "experimental-student",
+        name: "Clara Experimental",
+        status: "CANCELADA",
+        bookingType: "EXPERIMENTAL",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
       },
     ]);
   });

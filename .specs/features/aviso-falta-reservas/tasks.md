@@ -245,11 +245,11 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Avisos de aluna `MAKEUP`/`EXPERIMENTAL` aparecem com tipo, status e crédito; cancelamentos do estúdio não viram aviso da aluna.
-- [ ] Vínculos e créditos são carregados em lote, sem consulta por participante.
-- [ ] `buildAttendanceOptions` inclui fixa/repositora/experimental cadastrada e exclui a pública sem `studentId`.
-- [ ] 5 novos testes cobrem opções, exclusão e leitura das consequências.
-- [ ] Gate: `npm test`.
+- [x] Avisos de aluna `MAKEUP`/`EXPERIMENTAL` aparecem com tipo, status e crédito; cancelamentos do estúdio não viram aviso da aluna.
+- [x] Vínculos e créditos são carregados em lote, sem consulta por participante.
+- [x] `buildAttendanceOptions` inclui fixa/repositora/experimental cadastrada e exclui a pública sem `studentId`. A referência interna usa `BOOKING_ID` para preservar o contrato de voz da marca.
+- [x] 5 novos testes cobrem opções, exclusão e leitura das consequências.
+- [x] Gate: `npm test`. 86 arquivos / 572 testes verdes.
 
 **Tests**: unit, integration
 **Gate**: full

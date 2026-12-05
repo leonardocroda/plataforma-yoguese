@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm";
 
 import {
+  bookingCreditUses,
   bookings,
   classSessions,
   credits,
@@ -199,8 +200,14 @@ export async function listOccurrences(
   const sessionIds = sessions.map((session) => session.id);
   const slotIdsInRead = Array.from(slotById.keys());
 
-  const [bookingRows, approvedRows, enrollmentRows, creditRows, studentRows] =
-    await Promise.all([
+  const [
+    bookingRows,
+    approvedRows,
+    enrollmentRows,
+    creditRows,
+    creditUseRows,
+    studentRows,
+  ] = await Promise.all([
       sessionIds.length > 0
         ? db
             .select({
@@ -258,8 +265,37 @@ export async function listOccurrences(
             .from(credits)
             .where(inArray(credits.sourceSessionId, sessionIds))
         : [],
+      sessionIds.length > 0
+        ? db
+            .select({
+              bookingId: bookingCreditUses.bookingId,
+              creditId: bookingCreditUses.creditId,
+            })
+            .from(bookingCreditUses)
+            .innerJoin(bookings, eq(bookings.id, bookingCreditUses.bookingId))
+            .where(inArray(bookings.classSessionId, sessionIds))
+        : [],
       db.select({ id: students.id, name: students.name }).from(students),
     ]);
+
+  const knownCreditIds = new Set(creditRows.map((credit) => credit.id));
+  const missingCreditIds = creditUseRows
+    .map((use) => use.creditId)
+    .filter((creditId) => !knownCreditIds.has(creditId));
+  const linkedCreditRows = missingCreditIds.length
+    ? await db.select().from(credits).where(inArray(credits.id, missingCreditIds))
+    : [];
+  const creditById = new Map(
+    [...creditRows, ...linkedCreditRows].map((credit) => [credit.id, credit]),
+  );
+  const creditByBookingId = new Map<string, Credit>();
+  for (const credit of creditRows) {
+    if (credit.sourceBookingId) creditByBookingId.set(credit.sourceBookingId, credit);
+  }
+  for (const use of creditUseRows) {
+    const credit = creditById.get(use.creditId);
+    if (credit) creditByBookingId.set(use.bookingId, credit);
+  }
 
   const nameById = new Map(
     studentRows.map((student) => [student.id, student.name]),
@@ -287,6 +323,15 @@ export async function listOccurrences(
       bookings: sessionBookings,
       nameById,
       approvedExperimentals: sessionApproved,
+    });
+    const notices = participants.notices.map((notice) => {
+      const credit = creditByBookingId.get(notice.id);
+      return {
+        ...notice,
+        creditId: credit?.id ?? null,
+        creditStatus: credit?.status ?? null,
+        creditExpiresAt: credit?.expiresAt ?? null,
+      };
     });
     const absentStudentIds = new Set(
       sessionBookings
@@ -328,7 +373,7 @@ export async function listOccurrences(
       composition,
       fixedStudents: participants.fixed,
       participants: participants.participants,
-      notices: participants.notices,
+      notices,
       classBlocked: source === "classSlot",
       blockSource: source,
       studioCancelled: sessionBookings.filter(

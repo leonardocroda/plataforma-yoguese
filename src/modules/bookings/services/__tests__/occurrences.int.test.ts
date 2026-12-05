@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { bookings, classSessions, classSlots } from "../../../../db/schema";
+import { bookings, classSessions, classSlots, credits } from "../../../../db/schema";
 import {
   createExperimental,
   createStudents,
@@ -13,6 +13,8 @@ import { PostgresTestInstance, startPostgres } from "../../../../test/postgres";
 import { grantCredit } from "../../../credits/services/credits";
 import { createEnrollment } from "../../../students/services/enrollments";
 import { blockClassSlotDate } from "../../../classes/services/blocks";
+import { studioDateTimeToInstant } from "../../../classes/domain/occurrences";
+import { registerBookingNonAttendance } from "../../../credits/services/booking-cancellations";
 import { createBooking } from "../bookings";
 import { getComposition } from "../composition";
 import { listOccurrences } from "../occurrences";
@@ -410,5 +412,139 @@ describe("occurrences", () => {
         status: "FALTA",
       }),
     ]);
+  });
+
+  it("includes makeup and experimental notices with credit outcomes", async () => {
+    const { slotId } = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 8,
+      startTime: "19:00:00",
+      endTime: "20:00:00",
+    });
+    const date = "2026-11-17";
+    const [earlyStudent, lateStudent, experimentalStudent] = await createStudents(pg.db, 3);
+
+    const early = await createBooking(pg.db, {
+      studentId: earlyStudent,
+      classSlotId: slotId,
+      date,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, earlyStudent),
+    }, NOW);
+    const late = await createBooking(pg.db, {
+      studentId: lateStudent,
+      classSlotId: slotId,
+      date,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, lateStudent),
+    }, NOW);
+    const experimental = await createBooking(pg.db, {
+      studentId: experimentalStudent,
+      classSlotId: slotId,
+      date,
+      type: "EXPERIMENTAL",
+    }, NOW);
+    expect(early.ok && late.ok && experimental.ok).toBe(true);
+    if (!early.ok || !late.ok || !experimental.ok) return;
+
+    const [earlyCreditBefore] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.usedBookingId, early.value.id));
+    const [lateCreditBefore] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.usedBookingId, late.value.id));
+    const earlyNotice = await registerBookingNonAttendance(pg.db, {
+      bookingId: early.value.id,
+      adminLabel: "Admin",
+    }, NOW);
+    const lateNow = new Date(studioDateTimeToInstant(date, "19:00:00").getTime() - 2 * 60 * 60 * 1000);
+    const lateNotice = await registerBookingNonAttendance(pg.db, {
+      bookingId: late.value.id,
+      adminLabel: "Admin",
+    }, lateNow);
+    const experimentalNotice = await registerBookingNonAttendance(pg.db, {
+      bookingId: experimental.value.id,
+      adminLabel: "Admin",
+    }, NOW);
+    expect(earlyNotice.ok && lateNotice.ok && experimentalNotice.ok).toBe(true);
+    if (!earlyNotice.ok || !lateNotice.ok || !experimentalNotice.ok) return;
+
+    const listed = await listOccurrences(pg.db, { from: date, to: date, now: NOW });
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    const occurrence = listed.value[0];
+    expect(occurrence.participants).toHaveLength(0);
+
+    const earlyNoticeRow = occurrence.notices.find((notice) => notice.id === early.value.id);
+    expect(earlyNoticeRow).toMatchObject({
+      bookingType: "MAKEUP",
+      status: "CANCELADA",
+      creditId: earlyNotice.value.credit.id,
+      creditStatus: "DISPONIVEL",
+    });
+    expect(earlyNoticeRow?.creditExpiresAt?.toISOString()).toBe(
+      earlyCreditBefore.expiresAt.toISOString(),
+    );
+
+    const lateNoticeRow = occurrence.notices.find((notice) => notice.id === late.value.id);
+    expect(lateNoticeRow).toMatchObject({
+      bookingType: "MAKEUP",
+      status: "FALTA",
+      creditId: lateNotice.value.credit.id,
+      creditStatus: "CANCELADO",
+    });
+    expect(lateNoticeRow?.creditExpiresAt?.toISOString()).toBe(
+      lateCreditBefore.expiresAt.toISOString(),
+    );
+
+    const experimentalNoticeRow = occurrence.notices.find(
+      (notice) => notice.id === experimental.value.id,
+    );
+    expect(experimentalNoticeRow).toMatchObject({
+      bookingType: "EXPERIMENTAL",
+      status: "CANCELADA",
+      creditId: experimentalNotice.value.credit.id,
+      creditStatus: "DISPONIVEL",
+    });
+    expect(experimentalNoticeRow?.creditExpiresAt?.toISOString()).toBe(
+      experimentalNotice.value.credit.expiresAt.toISOString(),
+    );
+  });
+
+  it("keeps studio cancellations out of student notices", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const date = "2026-11-17";
+    const [makeupStudent, experimentalStudent] = await createStudents(pg.db, 2);
+    const makeup = await createBooking(pg.db, {
+      studentId: makeupStudent,
+      classSlotId: slotId,
+      date,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, makeupStudent),
+    }, NOW);
+    const experimental = await createBooking(pg.db, {
+      studentId: experimentalStudent,
+      classSlotId: slotId,
+      date,
+      type: "EXPERIMENTAL",
+    }, NOW);
+    expect(makeup.ok && experimental.ok).toBe(true);
+    if (!makeup.ok || !experimental.ok) return;
+
+    await pg.db
+      .update(bookings)
+      .set({ status: "CANCELADA", cancelledBy: "ESTUDIO", cancelledAt: NOW })
+      .where(eq(bookings.id, makeup.value.id));
+    await pg.db
+      .update(bookings)
+      .set({ status: "CANCELADA", cancelledBy: "ESTUDIO", cancelledAt: NOW })
+      .where(eq(bookings.id, experimental.value.id));
+
+    const listed = await listOccurrences(pg.db, { from: date, to: date, now: NOW });
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    expect(listed.value[0].notices).toEqual([]);
   });
 });
