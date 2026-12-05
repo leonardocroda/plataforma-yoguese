@@ -34,6 +34,7 @@ describe("credit labels", () => {
       "Reserva",
       "Devolução",
       "Cancelamento",
+      "Retirada de aviso",
     ]);
 
     expect(Object.keys(labels.status)).toEqual(creditStatusEnum.enumValues);

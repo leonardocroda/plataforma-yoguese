@@ -202,11 +202,11 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Vaga, início, aviso da aluna e reutilização são validados sob locks antes de escrever.
-- [ ] Crédito volta a `RESERVADO` com `used_booking_id` e vencimento originais; reserva volta a `ATIVA` limpando cancelamento.
-- [ ] `RETIRADA_AVISO` recebe label e auditoria.
-- [ ] 6 novos testes cobrem ramos cedo/tarde, ciclo anterior permitido, reutilização, guards, corrida pela última vaga e dupla retirada.
-- [ ] Gate: `npm test`.
+- [x] Vaga, início, aviso da aluna e reutilização são validados sob locks antes de escrever.
+- [x] Crédito volta a `RESERVADO` com `used_booking_id` e vencimento originais; reserva volta a `ATIVA` limpando cancelamento.
+- [x] `RETIRADA_AVISO` recebe label e auditoria.
+- [x] 6 novos testes cobrem ramos cedo/tarde, ciclo anterior permitido, reutilização, guards, corrida pela última vaga e dupla retirada.
+- [x] Gate: `npm test`. 85 arquivos / 562 testes verdes.
 
 **Tests**: integration, unit
 **Gate**: full

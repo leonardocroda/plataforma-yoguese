@@ -26,7 +26,11 @@ import {
   absenceCreditExpiresAt,
   hoursUntilOccurrence,
 } from "../../domain/credit-rules";
-import { registerBookingNonAttendance } from "../booking-cancellations";
+import {
+  registerBookingNonAttendance,
+  withdrawBookingNonAttendance,
+} from "../booking-cancellations";
+import { returnCredit } from "../credits";
 import { bookMakeupByAdmin } from "../makeups";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -60,10 +64,10 @@ describe("booking cancellations", () => {
     return new Date(start.getTime() - hoursBefore * HOUR_MS);
   }
 
-  async function setupMakeup() {
+  async function setupMakeup(capacity = 8) {
     const { slotId } = await createTestClass(pg.db, {
       weekday: 3,
-      capacity: 8,
+      capacity,
       startTime: START_TIME,
       endTime: "20:00:00",
     });
@@ -119,12 +123,12 @@ describe("booking cancellations", () => {
     return { booking: booked.value, slotId, sessionId: materialized.value.id, studentId };
   }
 
-  async function composition(slotId: string, sessionId: string) {
+  async function composition(slotId: string, sessionId: string, capacity = 8) {
     return getOccurrenceComposition(pg.db, {
       classSlotId: slotId,
       sessionId,
       date,
-      capacity: 8,
+      capacity,
     });
   }
 
@@ -568,5 +572,309 @@ describe("booking cancellations", () => {
     expect(transaction.adminLabel).toBe("Admin Yogue-se");
     expect(transaction.reason.trim()).not.toBe("");
     expect(transaction.createdAt.toISOString()).toBe(now.toISOString());
+  });
+
+  it("restores early and late makeup notices with the original credit reservation", async () => {
+    const early = await setupMakeup();
+    const earlyNotice = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: early.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(earlyNotice.ok).toBe(true);
+
+    const earlyWithdrawal = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: early.booking.id, adminLabel: "Admin Yogue-se" },
+      noticeInstant(47),
+    );
+    expect(earlyWithdrawal.ok).toBe(true);
+    if (!earlyWithdrawal.ok) return;
+    expect(earlyWithdrawal.value.booking.status).toBe("ATIVA");
+    expect(earlyWithdrawal.value.booking.cancelledAt).toBeNull();
+    expect(earlyWithdrawal.value.booking.cancelledBy).toBeNull();
+    expect(earlyWithdrawal.value.credit?.status).toBe("RESERVADO");
+    expect(earlyWithdrawal.value.credit?.usedBookingId).toBe(early.booking.id);
+    expect(earlyWithdrawal.value.credit?.expiresAt.toISOString()).toBe(
+      early.credit.expiresAt.toISOString(),
+    );
+
+    const earlyTransactions = await pg.db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.creditId, early.credit.id));
+    const restored = earlyTransactions.find((row) => row.action === "RETIRADA_AVISO");
+    expect(restored).toMatchObject({
+      previousStatus: "DISPONIVEL",
+      newStatus: "RESERVADO",
+      adminLabel: "Admin Yogue-se",
+    });
+    expect((await composition(early.slotId, early.sessionId)).makeupCount).toBe(1);
+
+    const late = await setupMakeup();
+    const lateNotice = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: late.booking.id, adminLabel: "Admin" },
+      noticeInstant(2),
+    );
+    expect(lateNotice.ok).toBe(true);
+    const lateWithdrawal = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: late.booking.id, adminLabel: "Admin Yogue-se" },
+      noticeInstant(1),
+    );
+    expect(lateWithdrawal.ok).toBe(true);
+    if (!lateWithdrawal.ok) return;
+    expect(lateWithdrawal.value.booking.status).toBe("ATIVA");
+    expect(lateWithdrawal.value.credit?.status).toBe("RESERVADO");
+    expect(lateWithdrawal.value.credit?.expiresAt.toISOString()).toBe(
+      late.credit.expiresAt.toISOString(),
+    );
+    const lateTransactions = await pg.db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.creditId, late.credit.id));
+    const lateRestore = lateTransactions.find((row) => row.action === "RETIRADA_AVISO");
+    expect(lateRestore?.previousStatus).toBe("CANCELADO");
+    expect(lateRestore?.newStatus).toBe("RESERVADO");
+  });
+
+  it("allows a makeup withdrawal after an earlier credit cycle", async () => {
+    const earlier = await setupMakeup();
+    const returned = await returnCredit(pg.db, {
+      creditId: earlier.credit.id,
+      reason: "Encerrar ciclo anterior",
+      adminLabel: "Admin",
+    });
+    expect(returned.ok).toBe(true);
+
+    const otherClass = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 8,
+      startTime: START_TIME,
+      endTime: "20:00:00",
+    });
+    const current = await bookMakeupByAdmin(pg.db, {
+      studentId: earlier.studentId,
+      classSlotId: otherClass.slotId,
+      date,
+      creditId: earlier.credit.id,
+    });
+    expect(current.ok).toBe(true);
+    if (!current.ok) return;
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: current.value.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(noticed.ok).toBe(true);
+
+    const withdrawn = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: current.value.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(withdrawn.ok).toBe(true);
+    if (!withdrawn.ok) return;
+    expect(withdrawn.value.booking.status).toBe("ATIVA");
+    expect(withdrawn.value.credit?.id).toBe(earlier.credit.id);
+    expect(withdrawn.value.credit?.status).toBe("RESERVADO");
+  });
+
+  it("refuses a makeup withdrawal after the credit is reused", async () => {
+    const setup = await setupMakeup();
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(noticed.ok).toBe(true);
+
+    const otherClass = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 8,
+      startTime: START_TIME,
+      endTime: "20:00:00",
+    });
+    const reused = await bookMakeupByAdmin(pg.db, {
+      studentId: setup.studentId,
+      classSlotId: otherClass.slotId,
+      date,
+      creditId: setup.credit.id,
+    });
+    expect(reused.ok).toBe(true);
+    if (!reused.ok) return;
+    // Devolver de novo nao apaga o uso posterior do historico.
+    const returnedAgain = await returnCredit(pg.db, {
+      creditId: setup.credit.id,
+      reason: "Devolver o segundo ciclo",
+      adminLabel: "Admin",
+    });
+    expect(returnedAgain.ok).toBe(true);
+
+    const withdrawn = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(withdrawn.ok).toBe(false);
+    if (!withdrawn.ok) expect(withdrawn.error).toContain("outra reposicao");
+
+    const [original] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, setup.booking.id));
+    expect(original.status).toBe("CANCELADA");
+    const [credit] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, setup.credit.id));
+    expect(credit.status).toBe("DISPONIVEL");
+    expect(credit.usedBookingId).toBeNull();
+  });
+
+  it("refuses makeup withdrawals after start and for studio or invalid notices", async () => {
+    const started = await setupMakeup();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: started.booking.id, adminLabel: "Admin" },
+      noticeInstant(2),
+    );
+    const afterStart = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: started.booking.id, adminLabel: "Admin" },
+      noticeInstant(0),
+    );
+    expect(afterStart.ok).toBe(false);
+    const [late] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, started.booking.id));
+    expect(late.status).toBe("FALTA");
+
+    const cancelledSession = await setupMakeup();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: cancelledSession.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    await pg.db
+      .update(classSessions)
+      .set({ status: "CANCELADA" })
+      .where(eq(classSessions.id, cancelledSession.sessionId));
+    const cancelled = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: cancelledSession.booking.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(cancelled.ok).toBe(false);
+
+    const studio = await setupMakeup();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: studio.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    await pg.db
+      .update(bookings)
+      .set({ cancelledBy: "ESTUDIO" })
+      .where(eq(bookings.id, studio.booking.id));
+    const studioResult = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: studio.booking.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(studioResult.ok).toBe(false);
+
+    const active = await setupMakeup();
+    const notNotice = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: active.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(notNotice.ok).toBe(false);
+    const [activeStored] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, active.booking.id));
+    expect(activeStored.status).toBe("ATIVA");
+  });
+
+  it("serializes a makeup withdrawal with the last spot", async () => {
+    const setup = await setupMakeup(1);
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(noticed.ok).toBe(true);
+    const [otherStudent] = await createStudents(pg.db, 1);
+    const now = noticeInstant(47);
+
+    const attempts = await Promise.all([
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+      createBooking(
+        pg.db,
+        {
+          studentId: otherStudent,
+          classSlotId: setup.slotId,
+          date,
+          type: "EXPERIMENTAL",
+        },
+        now,
+      ),
+    ]);
+
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    expect(attempts.filter((attempt) => !attempt.ok)).toHaveLength(1);
+    const after = await composition(setup.slotId, setup.sessionId, 1);
+    expect(after.total).toBe(1);
+    expect(after.availableSpots).toBe(0);
+    const active = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.status, "ATIVA"));
+    expect(active).toHaveLength(1);
+  });
+
+  it("accepts only one concurrent makeup withdrawal", async () => {
+    const setup = await setupMakeup();
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(noticed.ok).toBe(true);
+    const now = noticeInstant(47);
+
+    const attempts = await Promise.all([
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+    ]);
+
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    expect(attempts.filter((attempt) => !attempt.ok)).toHaveLength(1);
+    const [booking] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, setup.booking.id));
+    expect(booking.status).toBe("ATIVA");
+    const restored = await pg.db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.action, "RETIRADA_AVISO"));
+    expect(restored).toHaveLength(1);
   });
 });

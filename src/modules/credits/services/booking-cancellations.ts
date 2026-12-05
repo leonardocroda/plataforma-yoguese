@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt, ne } from "drizzle-orm";
 import {
   bookingCreditUses,
   bookings,
@@ -7,6 +7,7 @@ import {
   credits,
 } from "../../../db/schema";
 import type { Booking } from "../../bookings/services/bookings";
+import { getOccurrenceComposition } from "../../bookings/services/composition";
 import type { DbClient } from "../../bookings/services/sessions";
 import {
   absenceCreditExpiresAt,
@@ -19,6 +20,7 @@ import {
   returnCredit,
   type Credit,
 } from "./credits";
+import { recordCreditTransaction } from "./transactions";
 
 export type { DbClient };
 
@@ -251,6 +253,213 @@ export async function registerBookingNonAttendance(
           status,
           credit: changed.value.credit,
           creditEffect: eligible ? "RETURNED" : "CANCELLED",
+        },
+      };
+    });
+  } catch (error) {
+    if (error instanceof CreditMovementFailure) {
+      return { ok: false, error: error.message, field: error.field };
+    }
+    throw error;
+  }
+}
+
+export type WithdrawBookingNonAttendanceResult =
+  | {
+      ok: true;
+      value: {
+        booking: Booking;
+        credit: Credit | null;
+        classSessionId: string;
+      };
+    }
+  | { ok: false; error: string; field?: string };
+
+/**
+ * Retira o aviso de uma reposicao antes do inicio. A vaga e revalidada e o
+ * credito original volta a RESERVADO com o vencimento intacto. Uma utilizacao
+ * posterior do credito impede a retirada, mesmo se ele ja foi devolvido.
+ */
+export async function withdrawBookingNonAttendance(
+  db: DbClient,
+  input: BookingNonAttendanceInput,
+  now: Date = new Date(),
+): Promise<WithdrawBookingNonAttendanceResult> {
+  const [reference] = await db
+    .select({ classSessionId: bookings.classSessionId })
+    .from(bookings)
+    .where(eq(bookings.id, input.bookingId));
+  if (!reference) {
+    return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
+  }
+
+  try {
+    return await db.transaction(async (tx): Promise<WithdrawBookingNonAttendanceResult> => {
+      const [session] = await tx
+        .select()
+        .from(classSessions)
+        .where(eq(classSessions.id, reference.classSessionId))
+        .for("update");
+      if (!session) {
+        return {
+          ok: false,
+          error: "ocorrencia nao encontrada",
+          field: "classSessionId",
+        };
+      }
+
+      const [booking] = await tx
+        .select()
+        .from(bookings)
+        .where(eq(bookings.id, input.bookingId))
+        .for("update");
+      if (!booking) {
+        return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
+      }
+      if (booking.bookingType !== "MAKEUP") {
+        return { ok: false, error: "reserva nao e reposicao", field: "bookingId" };
+      }
+      if (
+        (booking.status !== "CANCELADA" && booking.status !== "FALTA") ||
+        booking.cancelledBy !== "ALUNO" ||
+        !booking.cancelledAt
+      ) {
+        return {
+          ok: false,
+          error: "registro nao e um aviso da aluna",
+          field: "bookingId",
+        };
+      }
+      if (session.status === "CANCELADA") {
+        return {
+          ok: false,
+          error: "ocorrencia cancelada pelo estudio",
+          field: "classSessionId",
+        };
+      }
+
+      const [slot] = await tx
+        .select()
+        .from(classSlots)
+        .where(eq(classSlots.id, session.classSlotId));
+      if (!slot) {
+        return { ok: false, error: "turma nao encontrada", field: "classSessionId" };
+      }
+      if (hoursUntilOccurrence(session.sessionDate, slot.startTime, now) <= 0) {
+        return {
+          ok: false,
+          error: "aula ja comecou: o aviso nao pode ser retirado",
+          field: "classSessionId",
+        };
+      }
+
+      const composition = await getOccurrenceComposition(tx, {
+        classSlotId: slot.id,
+        sessionId: session.id,
+        date: session.sessionDate,
+        capacity: slot.capacity,
+      });
+      if (composition.availableSpots <= 0) {
+        return {
+          ok: false,
+          error: "a vaga liberada ja foi ocupada",
+          field: "classSessionId",
+        };
+      }
+
+      const [use] = await tx
+        .select()
+        .from(bookingCreditUses)
+        .where(eq(bookingCreditUses.bookingId, booking.id));
+      if (!use) {
+        return {
+          ok: false,
+          error: "credito original da reposicao nao identificado",
+          field: "creditId",
+        };
+      }
+      const [credit] = await tx
+        .select()
+        .from(credits)
+        .where(eq(credits.id, use.creditId))
+        .for("update");
+      if (!credit || credit.studentId !== booking.studentId) {
+        return {
+          ok: false,
+          error: "credito original da reposicao nao identificado",
+          field: "creditId",
+        };
+      }
+
+      const [laterUse] = await tx
+        .select({ bookingId: bookingCreditUses.bookingId })
+        .from(bookingCreditUses)
+        .where(
+          and(
+            eq(bookingCreditUses.creditId, credit.id),
+            ne(bookingCreditUses.bookingId, booking.id),
+            gt(bookingCreditUses.createdAt, use.createdAt),
+          ),
+        )
+        .limit(1);
+      if (
+        laterUse ||
+        (credit.usedBookingId && credit.usedBookingId !== booking.id)
+      ) {
+        return {
+          ok: false,
+          error: "credito ja utilizado em outra reposicao",
+          field: "creditId",
+        };
+      }
+      if (credit.status !== "DISPONIVEL" && credit.status !== "CANCELADO") {
+        return {
+          ok: false,
+          error: "credito nao pode ser restaurado no status atual",
+          field: "creditId",
+        };
+      }
+
+      const restored = await recordCreditTransaction(
+        tx,
+        {
+          creditId: credit.id,
+          action: "RETIRADA_AVISO",
+          previousStatus: credit.status,
+          newStatus: "RESERVADO",
+          reason: "Retirada de aviso de reposicao",
+          adminLabel: input.adminLabel ?? "aluno",
+          usedBookingId: booking.id,
+          manual: false,
+        },
+        now,
+      );
+      if (!restored.ok) {
+        throw new CreditMovementFailure(restored.error, restored.field);
+      }
+
+      const [reactivated] = await tx
+        .update(bookings)
+        .set({
+          status: "ATIVA",
+          cancelledAt: null,
+          cancelledBy: null,
+          updatedAt: now,
+        })
+        .where(eq(bookings.id, booking.id))
+        .returning();
+      if (!reactivated) throw new CreditMovementFailure("falha ao retirar o aviso");
+
+      const [storedCredit] = await tx
+        .select()
+        .from(credits)
+        .where(eq(credits.id, credit.id));
+      return {
+        ok: true,
+        value: {
+          booking: reactivated,
+          credit: storedCredit,
+          classSessionId: session.id,
         },
       };
     });

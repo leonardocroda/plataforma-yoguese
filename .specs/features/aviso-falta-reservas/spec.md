@@ -177,12 +177,12 @@ A feature permite o aviso antes do início da aula. Na reposição, ela devolve 
 | AVR-20 | P1: Grade e créditos | Tasks | Pending |
 | AVR-21 | P1: Grade e créditos | Tasks | Pending |
 | AVR-22 | P1: Grade e créditos | Tasks | Implementing |
-| AVR-23 | P1: Retirada dos avisos | Tasks | Pending |
+| AVR-23 | P1: Retirada dos avisos | Tasks | Implementing |
 | AVR-24 | P1: Retirada dos avisos | Tasks | Pending |
 | AVR-25 | P1: Retirada dos avisos | Tasks | Implementing |
 | AVR-26 | P1: Retirada dos avisos | Tasks | Pending |
-| AVR-27 | P1: Retirada dos avisos | Tasks | Pending |
-| AVR-28 | P1: Retirada dos avisos | Tasks | Pending |
+| AVR-27 | P1: Retirada dos avisos | Tasks | Implementing |
+| AVR-28 | P1: Retirada dos avisos | Tasks | Implementing |
 | AVR-29 | P1: Retirada dos avisos | Tasks | Pending |
 | AVR-30 | P1: Retirada dos avisos | Tasks | Implementing |
 

@@ -12,6 +12,7 @@ export const CREDIT_TRANSACTION_TYPES = [
   "RESERVA",
   "DEVOLUCAO",
   "CANCELAMENTO",
+  "RETIRADA_AVISO",
 ] as const;
 
 export type CreditTransactionType =
@@ -37,6 +38,7 @@ const transaction: Record<CreditTransactionType, string> = {
   RESERVA: "Reserva",
   DEVOLUCAO: "Devolução",
   CANCELAMENTO: "Cancelamento",
+  RETIRADA_AVISO: "Retirada de aviso",
 };
 
 export function getCreditLabels() {
