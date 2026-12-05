@@ -267,10 +267,10 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] As duas listagens incluem somente `ATIVO` e `EXPERIMENTAL` em ordem alfabética.
-- [ ] `listActiveStudents` continua retornando somente `ATIVO`.
-- [ ] 2 novos testes cobrem inclusão, exclusão dos demais status e a guarda da listagem fixa.
-- [ ] Gate: `npm test`.
+- [x] As duas listagens incluem somente `ATIVO` e `EXPERIMENTAL` em ordem alfabética.
+- [x] `listActiveStudents` continua retornando somente `ATIVO`.
+- [x] 2 novos testes cobrem inclusão, exclusão dos demais status e a guarda da listagem fixa.
+- [x] Gate: `npm test`. 86 arquivos / 574 testes verdes.
 
 **Tests**: integration
 **Gate**: full

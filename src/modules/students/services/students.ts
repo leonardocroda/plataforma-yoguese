@@ -8,6 +8,7 @@ import {
   eq,
   gt,
   ilike,
+  inArray,
   isNull,
   like,
   or,
@@ -58,16 +59,30 @@ export type StudentInput = {
   notes?: string | null;
 };
 
-/**
- * Alunos ativos do estudio - base da selecao do admin nos formularios de
- * reserva manual e de horario fixo.
- */
-export async function listActiveStudents(db: DbClient): Promise<Student[]> {
+async function listStudentsByStatuses(
+  db: DbClient,
+  statuses: readonly StudentStatus[],
+): Promise<Student[]> {
   return db
     .select()
     .from(students)
-    .where(eq(students.status, "ATIVO"))
+    .where(inArray(students.status, statuses))
     .orderBy(asc(students.name));
+}
+
+/** Alunas ativas, unico status aceito pelo vinculo de horario fixo. */
+export async function listActiveStudents(db: DbClient): Promise<Student[]> {
+  return listStudentsByStatuses(db, ["ATIVO"]);
+}
+
+/** Alunas que podem receber uma reserva manual de reposicao ou experimental. */
+export async function listBookableStudents(db: DbClient): Promise<Student[]> {
+  return listStudentsByStatuses(db, ["ATIVO", "EXPERIMENTAL"]);
+}
+
+/** Alunas cuja carteira pode ser consultada pelo admin. */
+export async function listCreditStudents(db: DbClient): Promise<Student[]> {
+  return listStudentsByStatuses(db, ["ATIVO", "EXPERIMENTAL"]);
 }
 
 function validationError(errors: { field: string; message: string }[]): string {

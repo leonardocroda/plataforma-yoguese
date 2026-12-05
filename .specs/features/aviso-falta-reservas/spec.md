@@ -173,7 +173,7 @@ A feature permite o aviso antes do início da aula. Na reposição, ela devolve 
 | AVR-16 | P1: Grade e créditos | Tasks | Implementing |
 | AVR-17 | P1: Grade e créditos | Tasks | Pending |
 | AVR-18 | P1: Grade e créditos | Tasks | Implementing |
-| AVR-19 | P1: Grade e créditos | Tasks | Pending |
+| AVR-19 | P1: Grade e créditos | Tasks | Implementing |
 | AVR-20 | P1: Grade e créditos | Tasks | Pending |
 | AVR-21 | P1: Grade e créditos | Tasks | Pending |
 | AVR-22 | P1: Grade e créditos | Tasks | Implementing |

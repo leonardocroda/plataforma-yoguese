@@ -24,6 +24,9 @@ import {
 import {
   createStudent,
   getStudentProfile,
+  listActiveStudents,
+  listBookableStudents,
+  listCreditStudents,
   listStudents,
   setStudentStatus,
   updateStudent,
@@ -756,5 +759,30 @@ describe("students services", () => {
     if (!profile.ok) return;
     expect(profile.value.fixedEnrollments).toHaveLength(1);
     expect(profile.value.fixedEnrollments[0].classSlotId).toBe(wednesday.slotId);
+  });
+
+  it("includes active and experimental students in booking and credit lists", async () => {
+    const [active, experimental, waiting, inactive] = await createStudents(pg.db, 4);
+    await pg.db.update(students).set({ status: "EXPERIMENTAL" }).where(eq(students.id, experimental));
+    await pg.db.update(students).set({ status: "AGUARDANDO_MATRICULA" }).where(eq(students.id, waiting));
+    await pg.db.update(students).set({ status: "INATIVO" }).where(eq(students.id, inactive));
+
+    const bookable = await listBookableStudents(pg.db);
+    const creditStudents = await listCreditStudents(pg.db);
+    expect(bookable.map((student) => student.id)).toEqual([active, experimental]);
+    expect(creditStudents.map((student) => student.id)).toEqual([active, experimental]);
+    expect(bookable.map((student) => student.status)).toEqual(["ATIVO", "EXPERIMENTAL"]);
+    expect(creditStudents.map((student) => student.status)).toEqual(["ATIVO", "EXPERIMENTAL"]);
+  });
+
+  it("keeps fixed enrollment student selection active only", async () => {
+    const [active, experimental, waiting, inactive] = await createStudents(pg.db, 4);
+    await pg.db.update(students).set({ status: "EXPERIMENTAL" }).where(eq(students.id, experimental));
+    await pg.db.update(students).set({ status: "AGUARDANDO_MATRICULA" }).where(eq(students.id, waiting));
+    await pg.db.update(students).set({ status: "INATIVO" }).where(eq(students.id, inactive));
+
+    const result = await listActiveStudents(pg.db);
+    expect(result.map((student) => student.id)).toEqual([active]);
+    expect(result[0].status).toBe("ATIVO");
   });
 });
