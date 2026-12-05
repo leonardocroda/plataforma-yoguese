@@ -18,6 +18,7 @@ export const creditSourceEnum = pgEnum("origem_credito", [
   "CANCELAMENTO_AULA_FIXA",
   "CANCELAMENTO_ESTUDIO",
   "CONCESSAO_MANUAL",
+  "CANCELAMENTO_AULA_EXPERIMENTAL",
 ]);
 
 export const creditStatusEnum = pgEnum("status_credito", [
@@ -58,6 +59,25 @@ export const credits = pgTable(
       .where(sql`${t.sourceSessionId} is not null`),
     index("credits_aluno_status").on(t.studentId, t.status),
   ],
+);
+
+// O credito que agendou cada reposicao permanece identificavel depois da
+// devolucao e de usos posteriores (AD-050). Uma reserva tem um credito original;
+// o mesmo credito pode ter varios usos historicos em reservas diferentes.
+export const bookingCreditUses = pgTable(
+  "booking_credit_uses",
+  {
+    bookingId: uuid("booking_id")
+      .primaryKey()
+      .references(() => bookings.id),
+    creditId: uuid("credit_id")
+      .notNull()
+      .references(() => credits.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("booking_credit_uses_credito_data").on(t.creditId, t.createdAt)],
 );
 
 export const creditTransactions = pgTable("credit_transactions", {

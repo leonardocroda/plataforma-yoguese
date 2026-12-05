@@ -27,6 +27,7 @@ describe("credit labels", () => {
       "Cancelamento de aula fixa",
       "Cancelamento pelo estúdio",
       "Concessão manual",
+      "Cancelamento de aula experimental",
     ]);
     expect(CREDIT_TRANSACTION_TYPES.map(creditTransactionLabel)).toEqual([
       "Concessão",

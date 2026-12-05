@@ -104,6 +104,7 @@ describe("credits", () => {
       "CANCELAMENTO_AULA_FIXA",
       "CANCELAMENTO_ESTUDIO",
       "CONCESSAO_MANUAL",
+      "CANCELAMENTO_AULA_EXPERIMENTAL",
     ]);
     expect(creditStatusEnum.enumValues).toEqual([
       "DISPONIVEL",
@@ -129,6 +130,7 @@ describe("credits", () => {
 
     const stored = await pg.db.select().from(credits);
     expect(stored.map((row) => row.source).sort()).toEqual([
+      "CANCELAMENTO_AULA_EXPERIMENTAL",
       "CANCELAMENTO_AULA_FIXA",
       "CANCELAMENTO_ESTUDIO",
       "CONCESSAO_MANUAL",

@@ -29,6 +29,7 @@ const source: Record<CreditSource, string> = {
   CANCELAMENTO_AULA_FIXA: "Cancelamento de aula fixa",
   CANCELAMENTO_ESTUDIO: "Cancelamento pelo estúdio",
   CONCESSAO_MANUAL: "Concessão manual",
+  CANCELAMENTO_AULA_EXPERIMENTAL: "Cancelamento de aula experimental",
 };
 
 const transaction: Record<CreditTransactionType, string> = {

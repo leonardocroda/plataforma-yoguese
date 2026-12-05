@@ -435,6 +435,25 @@ server actions e regras de negócio permanecem. Referências a Linear, Attio,
 Stripe, Shopify e Material 3 são comportamentais e não vinculantes. Correções
 de consistência entram somente nas telas tocadas, sem alterar domínio ou banco.
 
+### AD-050 - ACTIVE - Aviso de reposição e experimental cadastrada movimenta crédito (2026-12-04)
+
+User decision durante o Specify de `aviso-falta-reservas`: o admin pode avisar
+não comparecimento de `MAKEUP` e `EXPERIMENTAL` de aluna cadastrada antes do
+início da aula pelo seletor atual da grade. A reposição mantém a regra de 24h:
+com antecedência suficiente fica CANCELADA e o mesmo crédito original volta a
+DISPONIVEL com o vencimento original; abaixo disso fica FALTA e o mesmo crédito
+fica CANCELADO. A experimental cadastrada sempre fica CANCELADA e gera um
+crédito `CANCELAMENTO_AULA_EXPERIMENTAL`, utilizável em reposição de qualquer
+modalidade e com vencimento no fim do 30º dia após a aula perdida. A solicitação
+pública de experimental não muda. Os dois avisos podem ser retirados antes do
+início somente com vaga; crédito de reposição reutilizado ou crédito experimental
+RESERVADO/UTILIZADO bloqueia a retirada. Aluna EXPERIMENTAL entra no agendamento
+manual e em `/creditos`. Rationale: liberar a vaga e fechar o ciclo financeiro
+sem criar um crédito novo para a reposição nem confundir a origem experimental
+com a aula fixa. Trade-off: a retirada precisa preservar a identidade do crédito
+original e revalidar capacidade; a referência atual em `used_booking_id` não
+basta depois da devolução.
+
 ## Handoff
 
 Snapshot - updated when work pauses.
