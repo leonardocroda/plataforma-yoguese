@@ -288,10 +288,10 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Actions recebem somente `bookingId`; o tipo persistido decide a regra mesmo com campo extra malicioso.
-- [ ] Ambas exigem ADMIN e usam o nome da admin na auditoria.
-- [ ] 4 novos testes cobrem registro nos dois tipos, retirada, tipo persistido e recusa sem sessão.
-- [ ] Gate: `npm test`.
+- [x] Actions recebem somente `bookingId`; o tipo persistido decide a regra mesmo com campo extra malicioso.
+- [x] Ambas exigem ADMIN e usam o nome da admin na auditoria.
+- [x] 4 novos testes cobrem registro nos dois tipos, retirada, tipo persistido e recusa sem sessão.
+- [x] Gate: `npm test`. 86 arquivos / 578 testes verdes.
 
 **Tests**: integration
 **Gate**: full

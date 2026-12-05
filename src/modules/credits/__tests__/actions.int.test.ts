@@ -24,8 +24,10 @@ import {
   cancelCreditAction,
   cancelOccurrenceByStudioAction,
   grantCreditAction,
+  registerBookingNonAttendanceAction,
   registerNonAttendanceAction,
   returnCreditAction,
+  withdrawBookingNonAttendanceAction,
   withdrawNonAttendanceAction,
 } from "../actions";
 
@@ -528,6 +530,151 @@ describe("credit actions", () => {
       .where(eq(creditTransactions.action, "CONCESSAO"));
     expect(transaction.adminLabel).toBe(ADMIN_NAME);
     expect(transaction.adminLabel).not.toBe("admin");
+  });
+
+  it("registers makeup and experimental non attendance from admin actions", async () => {
+    const makeupOccurrence = await createOccurrence(48);
+    const [makeupStudent] = await createStudents(pg.db, 1);
+    const makeup = await createBooking(pg.db, {
+      studentId: makeupStudent,
+      classSlotId: makeupOccurrence.slotId,
+      date: makeupOccurrence.date,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, makeupStudent),
+    });
+    expect(makeup.ok).toBe(true);
+    if (!makeup.ok) return;
+
+    const makeupResult = await registerBookingNonAttendanceAction({ bookingId: makeup.value.id });
+    expect(makeupResult.ok).toBe(true);
+    if (!makeupResult.ok) return;
+    expect(makeupResult.value.creditEffect).toBe("RETURNED");
+    expect(makeupResult.value.credit.status).toBe("DISPONIVEL");
+
+    const experimentalOccurrence = await createOccurrence(48);
+    const [experimentalStudent] = await createStudents(pg.db, 1);
+    const experimental = await createBooking(pg.db, {
+      studentId: experimentalStudent,
+      classSlotId: experimentalOccurrence.slotId,
+      date: experimentalOccurrence.date,
+      type: "EXPERIMENTAL",
+    });
+    expect(experimental.ok).toBe(true);
+    if (!experimental.ok) return;
+
+    const experimentalResult = await registerBookingNonAttendanceAction({
+      bookingId: experimental.value.id,
+    });
+    expect(experimentalResult.ok).toBe(true);
+    if (!experimentalResult.ok) return;
+    expect(experimentalResult.value.creditEffect).toBe("GRANTED");
+    expect(experimentalResult.value.credit.source).toBe("CANCELAMENTO_AULA_EXPERIMENTAL");
+
+    const movements = await pg.db.select().from(creditTransactions);
+    expect(
+      movements.find(
+        (row) => row.action === "DEVOLUCAO" && row.creditId === makeupResult.value.credit.id,
+      )?.adminLabel,
+    ).toBe(ADMIN_NAME);
+    expect(
+      movements.find(
+        (row) => row.action === "CONCESSAO" && row.creditId === experimentalResult.value.credit.id,
+      )?.adminLabel,
+    ).toBe(ADMIN_NAME);
+  });
+
+  it("withdraws makeup and experimental notices from admin actions", async () => {
+    const makeupOccurrence = await createOccurrence(48);
+    const [makeupStudent] = await createStudents(pg.db, 1);
+    const makeup = await createBooking(pg.db, {
+      studentId: makeupStudent,
+      classSlotId: makeupOccurrence.slotId,
+      date: makeupOccurrence.date,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, makeupStudent),
+    });
+    expect(makeup.ok).toBe(true);
+    if (!makeup.ok) return;
+    const makeupNotice = await registerBookingNonAttendanceAction({ bookingId: makeup.value.id });
+    expect(makeupNotice.ok).toBe(true);
+    if (!makeupNotice.ok) return;
+
+    const makeupWithdrawal = await withdrawBookingNonAttendanceAction({ bookingId: makeup.value.id });
+    expect(makeupWithdrawal.ok).toBe(true);
+    if (!makeupWithdrawal.ok) return;
+    expect(makeupWithdrawal.value.booking.status).toBe("ATIVA");
+    expect(makeupWithdrawal.value.credit?.status).toBe("RESERVADO");
+
+    const experimentalOccurrence = await createOccurrence(48);
+    const [experimentalStudent] = await createStudents(pg.db, 1);
+    const experimental = await createBooking(pg.db, {
+      studentId: experimentalStudent,
+      classSlotId: experimentalOccurrence.slotId,
+      date: experimentalOccurrence.date,
+      type: "EXPERIMENTAL",
+    });
+    expect(experimental.ok).toBe(true);
+    if (!experimental.ok) return;
+    const experimentalNotice = await registerBookingNonAttendanceAction({
+      bookingId: experimental.value.id,
+    });
+    expect(experimentalNotice.ok).toBe(true);
+    if (!experimentalNotice.ok) return;
+
+    const experimentalWithdrawal = await withdrawBookingNonAttendanceAction({
+      bookingId: experimental.value.id,
+    });
+    expect(experimentalWithdrawal.ok).toBe(true);
+    if (!experimentalWithdrawal.ok) return;
+    expect(experimentalWithdrawal.value.booking.status).toBe("ATIVA");
+    const [deletedCredit] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, experimentalNotice.value.credit.id));
+    expect(deletedCredit).toBeUndefined();
+  });
+
+  it("uses the persisted booking type for booking notices", async () => {
+    const occurrence = await createOccurrence(48);
+    const [student] = await createStudents(pg.db, 1);
+    const experimental = await createBooking(pg.db, {
+      studentId: student,
+      classSlotId: occurrence.slotId,
+      date: occurrence.date,
+      type: "EXPERIMENTAL",
+    });
+    expect(experimental.ok).toBe(true);
+    if (!experimental.ok) return;
+
+    const result = await registerBookingNonAttendanceAction({
+      bookingId: experimental.value.id,
+      bookingType: "MAKEUP",
+    } as { bookingId: string });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.bookingType).toBe("EXPERIMENTAL");
+    expect(result.value.creditEffect).toBe("GRANTED");
+    expect(result.value.credit.source).toBe("CANCELAMENTO_AULA_EXPERIMENTAL");
+  });
+
+  it("refuses booking notice and withdrawal actions without an admin session", async () => {
+    authTestState.jar.clear();
+    const input = { bookingId: "00000000-0000-0000-0000-000000000000" };
+
+    const noticeError = await registerBookingNonAttendanceAction(input).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    const withdrawalError = await withdrawBookingNonAttendanceAction(input).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+
+    expect(noticeError).toBeInstanceOf(Error);
+    expect((noticeError as { digest?: string }).digest ?? "").toContain("/login");
+    expect(withdrawalError).toBeInstanceOf(Error);
+    expect((withdrawalError as { digest?: string }).digest ?? "").toContain("/login");
   });
 });
 

@@ -16,6 +16,10 @@ import {
   withdrawNonAttendance as withdrawNonAttendanceService,
 } from "./services/cancellations";
 import { bookMakeupByAdmin as bookMakeupByAdminService } from "./services/makeups";
+import {
+  registerBookingNonAttendance as registerBookingNonAttendanceService,
+  withdrawBookingNonAttendance as withdrawBookingNonAttendanceService,
+} from "./services/booking-cancellations";
 
 /**
  * Server actions do admin para creditos (CRD-34 a CRD-36, CRD-40 a CRD-43).
@@ -129,6 +133,28 @@ export async function withdrawNonAttendanceAction(input: {
 }) {
   const { db } = await adminContext();
   return withdrawNonAttendanceService(db, { bookingId: input.bookingId });
+}
+
+/** Aviso de reposicao ou experimental cadastrada; o tipo vem do banco. */
+export async function registerBookingNonAttendanceAction(input: {
+  bookingId: string;
+}) {
+  const { db, adminLabel } = await adminContext();
+  return registerBookingNonAttendanceService(db, {
+    bookingId: input.bookingId,
+    adminLabel,
+  });
+}
+
+/** Retirada do aviso de reposicao ou experimental cadastrada. */
+export async function withdrawBookingNonAttendanceAction(input: {
+  bookingId: string;
+}) {
+  const { db, adminLabel } = await adminContext();
+  return withdrawBookingNonAttendanceService(db, {
+    bookingId: input.bookingId,
+    adminLabel,
+  });
 }
 
 /**
