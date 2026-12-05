@@ -5,6 +5,7 @@ import {
   classSessions,
   classSlots,
   credits,
+  creditTransactions,
 } from "../../../db/schema";
 import type { Booking } from "../../bookings/services/bookings";
 import { getOccurrenceComposition } from "../../bookings/services/composition";
@@ -276,9 +277,9 @@ export type WithdrawBookingNonAttendanceResult =
   | { ok: false; error: string; field?: string };
 
 /**
- * Retira o aviso de uma reposicao antes do inicio. A vaga e revalidada e o
- * credito original volta a RESERVADO com o vencimento intacto. Uma utilizacao
- * posterior do credito impede a retirada, mesmo se ele ja foi devolvido.
+ * Retira o aviso de reposicao ou experimental antes do inicio. A vaga e
+ * revalidada. Na reposicao, o credito original volta a RESERVADO; na
+ * experimental, o credito gerado e removido se ainda nao estiver em uso.
  */
 export async function withdrawBookingNonAttendance(
   db: DbClient,
@@ -316,8 +317,12 @@ export async function withdrawBookingNonAttendance(
       if (!booking) {
         return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
       }
-      if (booking.bookingType !== "MAKEUP") {
-        return { ok: false, error: "reserva nao e reposicao", field: "bookingId" };
+      if (booking.bookingType !== "MAKEUP" && booking.bookingType !== "EXPERIMENTAL") {
+        return {
+          ok: false,
+          error: "reserva nao e reposicao ou experimental cadastrada",
+          field: "bookingId",
+        };
       }
       if (
         (booking.status !== "CANCELADA" && booking.status !== "FALTA") ||
@@ -364,6 +369,55 @@ export async function withdrawBookingNonAttendance(
           ok: false,
           error: "a vaga liberada ja foi ocupada",
           field: "classSessionId",
+        };
+      }
+
+      if (booking.bookingType === "EXPERIMENTAL") {
+        const [credit] = await tx
+          .select()
+          .from(credits)
+          .where(
+            and(
+              eq(credits.sourceBookingId, booking.id),
+              eq(credits.source, "CANCELAMENTO_AULA_EXPERIMENTAL"),
+            ),
+          )
+          .for("update");
+        if (!credit) {
+          return {
+            ok: false,
+            error: "credito do aviso experimental nao encontrado",
+            field: "creditId",
+          };
+        }
+        if (credit.status === "RESERVADO" || credit.status === "UTILIZADO") {
+          return {
+            ok: false,
+            error: "credito ja reservado ou utilizado: resolva a reposicao antes",
+            field: "creditId",
+          };
+        }
+
+        await tx
+          .delete(creditTransactions)
+          .where(eq(creditTransactions.creditId, credit.id));
+        await tx.delete(credits).where(eq(credits.id, credit.id));
+
+        const [reactivated] = await tx
+          .update(bookings)
+          .set({
+            status: "ATIVA",
+            cancelledAt: null,
+            cancelledBy: null,
+            updatedAt: now,
+          })
+          .where(eq(bookings.id, booking.id))
+          .returning();
+        if (!reactivated) throw new CreditMovementFailure("falha ao retirar o aviso");
+
+        return {
+          ok: true,
+          value: { booking: reactivated, credit: null, classSessionId: session.id },
         };
       }
 

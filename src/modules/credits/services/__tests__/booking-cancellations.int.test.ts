@@ -97,10 +97,10 @@ describe("booking cancellations", () => {
     };
   }
 
-  async function setupExperimental() {
+  async function setupExperimental(capacity = 8) {
     const { slotId } = await createTestClass(pg.db, {
       weekday: 3,
-      capacity: 8,
+      capacity,
       startTime: START_TIME,
       endTime: "20:00:00",
     });
@@ -876,5 +876,218 @@ describe("booking cancellations", () => {
       .from(creditTransactions)
       .where(eq(creditTransactions.action, "RETIRADA_AVISO"));
     expect(restored).toHaveLength(1);
+  });
+
+  it("restores an experimental and deletes only its generated credit", async () => {
+    const setup = await setupExperimental();
+    const manualCreditId = await grantTestCredit(pg.db, setup.studentId);
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(noticed.ok).toBe(true);
+    if (!noticed.ok) return;
+    const generatedCreditId = noticed.value.credit.id;
+
+    const withdrawn = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(withdrawn.ok).toBe(true);
+    if (!withdrawn.ok) return;
+    expect(withdrawn.value.booking.status).toBe("ATIVA");
+    expect(withdrawn.value.booking.cancelledAt).toBeNull();
+    expect(withdrawn.value.booking.cancelledBy).toBeNull();
+    expect(withdrawn.value.credit).toBeNull();
+
+    const remainingCredits = await pg.db.select().from(credits);
+    expect(remainingCredits).toHaveLength(1);
+    expect(remainingCredits[0].id).toBe(manualCreditId);
+    const generatedTransactions = await pg.db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.creditId, generatedCreditId));
+    expect(generatedTransactions).toHaveLength(0);
+    const manualTransactions = await pg.db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.creditId, manualCreditId));
+    expect(manualTransactions).toHaveLength(1);
+    expect((await composition(setup.slotId, setup.sessionId)).experimentalCount).toBe(1);
+  });
+
+  it("refuses an experimental withdrawal when its credit is reserved or used", async () => {
+    for (const status of ["RESERVADO", "UTILIZADO"] as const) {
+      const setup = await setupExperimental();
+      const noticed = await registerBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        noticeInstant(48),
+      );
+      expect(noticed.ok).toBe(true);
+      if (!noticed.ok) return;
+      await pg.db
+        .update(credits)
+        .set({ status })
+        .where(eq(credits.id, noticed.value.credit.id));
+
+      const withdrawn = await withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        noticeInstant(47),
+      );
+      expect(withdrawn.ok).toBe(false);
+      const [booking] = await pg.db
+        .select()
+        .from(bookings)
+        .where(eq(bookings.id, setup.booking.id));
+      expect(booking.status).toBe("CANCELADA");
+      const [credit] = await pg.db
+        .select()
+        .from(credits)
+        .where(eq(credits.id, noticed.value.credit.id));
+      expect(credit.status).toBe(status);
+      const transactions = await pg.db
+        .select()
+        .from(creditTransactions)
+        .where(eq(creditTransactions.creditId, credit.id));
+      expect(transactions).toHaveLength(1);
+    }
+  });
+
+  it("refuses both withdrawals when the released spot was taken", async () => {
+    for (const kind of ["MAKEUP", "EXPERIMENTAL"] as const) {
+      const setup = kind === "MAKEUP"
+        ? await setupMakeup(1)
+        : await setupExperimental(1);
+      const noticed = await registerBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        noticeInstant(48),
+      );
+      expect(noticed.ok).toBe(true);
+
+      const [otherStudent] = await createStudents(pg.db, 1);
+      const filled = await createBooking(pg.db, {
+        studentId: otherStudent,
+        classSlotId: setup.slotId,
+        date,
+        type: "EXPERIMENTAL",
+      });
+      expect(filled.ok).toBe(true);
+
+      const withdrawn = await withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        noticeInstant(47),
+      );
+      expect(withdrawn.ok).toBe(false);
+      if (!withdrawn.ok) expect(withdrawn.error).toContain("vaga");
+      const [original] = await pg.db
+        .select()
+        .from(bookings)
+        .where(eq(bookings.id, setup.booking.id));
+      expect(original.status).toBe("CANCELADA");
+      expect((await composition(setup.slotId, setup.sessionId, 1)).total).toBe(1);
+    }
+  });
+
+  it("refuses experimental withdrawals after start and for studio or invalid notices", async () => {
+    const started = await setupExperimental();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: started.booking.id, adminLabel: "Admin" },
+      noticeInstant(2),
+    );
+    const afterStart = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: started.booking.id, adminLabel: "Admin" },
+      noticeInstant(0),
+    );
+    expect(afterStart.ok).toBe(false);
+
+    const cancelledSession = await setupExperimental();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: cancelledSession.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    await pg.db
+      .update(classSessions)
+      .set({ status: "CANCELADA" })
+      .where(eq(classSessions.id, cancelledSession.sessionId));
+    const cancelled = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: cancelledSession.booking.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(cancelled.ok).toBe(false);
+
+    const studio = await setupExperimental();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: studio.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    await pg.db
+      .update(bookings)
+      .set({ cancelledBy: "ESTUDIO" })
+      .where(eq(bookings.id, studio.booking.id));
+    const studioResult = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: studio.booking.id, adminLabel: "Admin" },
+      noticeInstant(47),
+    );
+    expect(studioResult.ok).toBe(false);
+
+    const active = await setupExperimental();
+    const notNotice = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: active.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(notNotice.ok).toBe(false);
+    const [activeStored] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, active.booking.id));
+    expect(activeStored.status).toBe("ATIVA");
+    expect(await pg.db.select().from(credits)).toHaveLength(3);
+  });
+
+  it("accepts only one concurrent experimental withdrawal", async () => {
+    const setup = await setupExperimental();
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    expect(noticed.ok).toBe(true);
+    const now = noticeInstant(47);
+
+    const attempts = await Promise.all([
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+    ]);
+
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    expect(attempts.filter((attempt) => !attempt.ok)).toHaveLength(1);
+    const [booking] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, setup.booking.id));
+    expect(booking.status).toBe("ATIVA");
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
   });
 });

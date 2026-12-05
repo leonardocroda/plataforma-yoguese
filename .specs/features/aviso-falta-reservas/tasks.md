@@ -224,10 +224,10 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Crédito `RESERVADO`/`UTILIZADO`, falta de vaga, início atingido e registros inválidos recusam sem efeitos parciais.
-- [ ] Retirada elegível apaga crédito/transações e reativa a reserva na mesma transação.
-- [ ] 5 novos testes cobrem sucesso, crédito reservado/utilizado, falta de vaga nos dois tipos, guards e retirada experimental concorrente.
-- [ ] Gate: `npm test`.
+- [x] Crédito `RESERVADO`/`UTILIZADO`, falta de vaga, início atingido e registros inválidos recusam sem efeitos parciais.
+- [x] Retirada elegível apaga crédito/transações e reativa a reserva na mesma transação.
+- [x] 5 novos testes cobrem sucesso, crédito reservado/utilizado, falta de vaga nos dois tipos, guards e retirada experimental concorrente.
+- [x] Gate: `npm test`. 85 arquivos / 567 testes verdes.
 
 **Tests**: integration
 **Gate**: full
