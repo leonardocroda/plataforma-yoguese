@@ -1,6 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  bookingCreditUses,
   bookings,
   classSessions,
   credits,
@@ -19,7 +20,7 @@ import {
   todayInStudio,
   nextOccurrence,
 } from "../../../classes/domain/occurrences";
-import { grantCredit } from "../../../credits/services/credits";
+import { grantCredit, returnCredit } from "../../../credits/services/credits";
 import { createEnrollment } from "../../../students/services/enrollments";
 import { deactivateSlot } from "../../../classes/services/classes";
 import { getComposition } from "../composition";
@@ -566,6 +567,86 @@ describe("bookings", () => {
     if (!second.ok) {
       expect(second.error).toContain("credito");
     }
+  });
+
+  it("records the original credit use when booking a makeup", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const [student] = await createStudents(pg.db, 1);
+    const creditId = await grantTestCredit(pg.db, student);
+    const now = new Date();
+
+    const booked = await createBooking(
+      pg.db,
+      { studentId: student, classSlotId: slotId, date, type: "MAKEUP", creditId },
+      now,
+    );
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
+
+    const uses = await pg.db
+      .select()
+      .from(bookingCreditUses)
+      .where(eq(bookingCreditUses.bookingId, booked.value.id));
+    expect(uses).toHaveLength(1);
+    expect(uses[0].creditId).toBe(creditId);
+    expect(uses[0].createdAt.toISOString()).toBe(now.toISOString());
+  });
+
+  it("keeps immutable credit uses when a credit is booked again", async () => {
+    const firstClass = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const secondClass = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const [student] = await createStudents(pg.db, 1);
+    const creditId = await grantTestCredit(pg.db, student);
+
+    const first = await createBooking(pg.db, {
+      studentId: student,
+      classSlotId: firstClass.slotId,
+      date,
+      type: "MAKEUP",
+      creditId,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const [firstUse] = await pg.db
+      .select()
+      .from(bookingCreditUses)
+      .where(eq(bookingCreditUses.bookingId, first.value.id));
+
+    const returned = await returnCredit(pg.db, {
+      creditId,
+      reason: "Liberar para novo agendamento",
+      adminLabel: "admin",
+    });
+    expect(returned.ok).toBe(true);
+
+    const second = await createBooking(pg.db, {
+      studentId: student,
+      classSlotId: secondClass.slotId,
+      date,
+      type: "MAKEUP",
+      creditId,
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+
+    const uses = await pg.db
+      .select()
+      .from(bookingCreditUses)
+      .where(eq(bookingCreditUses.creditId, creditId));
+    expect(uses).toHaveLength(2);
+    expect(uses.map((use) => use.bookingId).sort()).toEqual(
+      [first.value.id, second.value.id].sort(),
+    );
+    const preserved = uses.find((use) => use.bookingId === first.value.id);
+    expect(preserved?.createdAt.toISOString()).toBe(firstUse.createdAt.toISOString());
+
+    const [currentCredit] = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.id, creditId));
+    expect(currentCredit.usedBookingId).toBe(second.value.id);
   });
 
   it("requires a valid credit for a makeup booking", async () => {

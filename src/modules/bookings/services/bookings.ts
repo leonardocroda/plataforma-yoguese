@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import {
+  bookingCreditUses,
   bookings,
   classSessions,
   classSlots,
@@ -228,6 +229,14 @@ export async function createBooking(
           field: reserved.field ?? "creditId",
         };
       }
+
+      // O vinculo atual pode sair numa devolucao; o historico identifica
+      // sempre o credito que agendou esta reposicao (AD-050)
+      await tx.insert(bookingCreditUses).values({
+        bookingId: created.id,
+        creditId: credit.id,
+        createdAt: now,
+      });
     }
 
     return { ok: true, value: created };

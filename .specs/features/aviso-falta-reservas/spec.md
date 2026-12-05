@@ -165,7 +165,7 @@ A feature permite o aviso antes do início da aula. Na reposição, ela devolve 
 | AVR-08 | P1: Aviso da experimental | Tasks | Pending |
 | AVR-09 | P1: Aviso da experimental | Tasks | Implementing |
 | AVR-10 | P1: Aviso da experimental | Tasks | Pending |
-| AVR-11 | P1: Aviso da experimental | Tasks | Pending |
+| AVR-11 | P1: Aviso da experimental | Tasks | Implementing |
 | AVR-12 | P1: Aviso da experimental | Tasks | Pending |
 | AVR-13 | P1: Aviso da experimental | Tasks | Pending |
 | AVR-14 | P1: Aviso da experimental | Tasks | Pending |

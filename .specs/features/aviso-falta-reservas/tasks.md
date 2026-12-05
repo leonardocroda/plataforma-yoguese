@@ -137,9 +137,9 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Toda nova reposição grava o vínculo depois da reserva de crédito; falha desfaz a operação.
-- [ ] 2 novos testes provam a gravação e dois usos históricos do mesmo crédito sem sobrescrever o anterior.
-- [ ] Gate: `npm test`; 2 novos testes e toda a suíte passam.
+- [x] Toda nova reposição grava o vínculo depois da reserva de crédito; falha desfaz a operação.
+- [x] 2 novos testes provam a gravação e dois usos históricos do mesmo crédito sem sobrescrever o anterior.
+- [x] Gate: `npm test`; 2 novos testes e toda a suíte passam. 84 arquivos / 541 testes verdes.
 
 **Tests**: integration
 **Gate**: full
@@ -458,7 +458,7 @@ Proof: run notices | ✓ booking cancellations > serializes a makeup withdrawal 
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** 2026-12-04 - user escolheu "Execução inline"; batches T1-T6 e T7-T11 serão executados pelo agente principal, sem workers.
+**Settled mid-build:** 2026-12-04 - user escolheu "Execução inline"; batches T1-T6 e T7-T11 serão executados pelo agente principal, sem workers. 2026-12-05 - user: "Quando terminar as tasks pode ir commitando, só não dá push, mas commit pode fazer, depois o verificador vai rodar e corrigimos os problemas no final se necessario". Commits por task autorizados; push continua proibido.
 **Dispatched:** none
 **Walked:** pending
 
