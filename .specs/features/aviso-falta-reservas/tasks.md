@@ -179,12 +179,12 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] O crédito usa origem, aluna, reserva de origem, ocorrência e vencimento definidos na spec.
-- [ ] O crédito agenda reposição em outra modalidade pelas regras existentes.
-- [ ] Locks e índices impedem aviso/crédito duplicado.
-- [ ] 7 novos testes cobrem 24h/23h59, concessão, vencimento, uso, concorrência, guards e auditoria.
-- [ ] Label “Cancelamento de aula experimental” coberto no teste de labels.
-- [ ] Gate: `npm test`.
+- [x] O crédito usa origem, aluna, reserva de origem, ocorrência e vencimento definidos na spec.
+- [x] O crédito agenda reposição em outra modalidade pelas regras existentes.
+- [x] Locks e índices impedem aviso/crédito duplicado.
+- [x] 7 novos testes cobrem 24h/23h59, concessão, vencimento, uso, concorrência, guards e auditoria.
+- [x] Label “Cancelamento de aula experimental” coberto no teste de labels.
+- [x] Gate: `npm test`. 85 arquivos / 556 testes verdes.
 
 **Tests**: integration, unit
 **Gate**: full

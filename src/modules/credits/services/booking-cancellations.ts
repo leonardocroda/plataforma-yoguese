@@ -9,11 +9,13 @@ import {
 import type { Booking } from "../../bookings/services/bookings";
 import type { DbClient } from "../../bookings/services/sessions";
 import {
+  absenceCreditExpiresAt,
   hoursUntilOccurrence,
   isEligibleForCredit,
 } from "../domain/credit-rules";
 import {
   cancelCredit,
+  grantCredit,
   returnCredit,
   type Credit,
 } from "./credits";
@@ -50,10 +52,10 @@ class CreditMovementFailure extends Error {
 }
 
 /**
- * Aviso de nao comparecimento de uma reposicao (AD-050). Com 24h ou mais a
- * reserva fica CANCELADA e o credito original volta a DISPONIVEL; abaixo disso
- * a reserva fica FALTA e o mesmo credito fica CANCELADO. Nenhum credito novo e
- * criado. A tabela historica identifica o credito mesmo depois de devolucoes.
+ * Aviso de nao comparecimento de reposicao e experimental cadastrada (AD-050).
+ * A reposicao segue a regra de 24h e movimenta o credito original. A
+ * experimental sempre fica CANCELADA e recebe um credito novo de reposicao com
+ * vencimento ancorado na aula perdida. Tudo grava em uma unica transacao.
  */
 export async function registerBookingNonAttendance(
   db: DbClient,
@@ -91,8 +93,12 @@ export async function registerBookingNonAttendance(
       if (!booking) {
         return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
       }
-      if (booking.bookingType !== "MAKEUP") {
-        return { ok: false, error: "reserva nao e reposicao", field: "bookingId" };
+      if (booking.bookingType !== "MAKEUP" && booking.bookingType !== "EXPERIMENTAL") {
+        return {
+          ok: false,
+          error: "reserva nao e reposicao ou experimental cadastrada",
+          field: "bookingId",
+        };
       }
       if (booking.status !== "ATIVA") {
         return { ok: false, error: "reserva nao esta ativa", field: "bookingId" };
@@ -123,6 +129,49 @@ export async function registerBookingNonAttendance(
           ok: false,
           error: "aula ja comecou: o aviso nao pode ser registrado",
           field: "classSessionId",
+        };
+      }
+
+      if (booking.bookingType === "EXPERIMENTAL") {
+        const [cancelled] = await tx
+          .update(bookings)
+          .set({
+            status: "CANCELADA",
+            cancelledAt: now,
+            cancelledBy: "ALUNO",
+            updatedAt: now,
+          })
+          .where(eq(bookings.id, booking.id))
+          .returning();
+        if (!cancelled) throw new CreditMovementFailure("falha ao gravar o aviso");
+
+        const granted = await grantCredit(
+          tx,
+          {
+            studentId: booking.studentId,
+            source: "CANCELAMENTO_AULA_EXPERIMENTAL",
+            sourceBookingId: booking.id,
+            sourceSessionId: session.id,
+            reason: "Cancelamento de aula experimental com aviso da aluna",
+            adminLabel: input.adminLabel ?? "aluno",
+            generatedAt: now,
+            expiresAt: absenceCreditExpiresAt(session.sessionDate),
+          },
+          now,
+        );
+        if (!granted.ok) {
+          throw new CreditMovementFailure(granted.error, granted.field);
+        }
+
+        return {
+          ok: true,
+          value: {
+            booking: cancelled,
+            noticeHours,
+            status: "CANCELADA",
+            credit: granted.value.credit,
+            creditEffect: "GRANTED",
+          },
         };
       }
 
