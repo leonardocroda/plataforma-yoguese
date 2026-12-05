@@ -454,9 +454,38 @@ com a aula fixa. Trade-off: a retirada precisa preservar a identidade do crédit
 original e revalidar capacidade; a referência atual em `used_booking_id` não
 basta depois da devolução.
 
+### AD-050 - ACTIVE - Aviso de reposição e experimental cadastrada movimenta crédito (2026-12-04)
+
+User decision durante o Specify de `aviso-falta-reservas`: o admin pode avisar
+não comparecimento de `MAKEUP` e `EXPERIMENTAL` de aluna cadastrada antes do
+início da aula pelo seletor atual da grade. A reposição mantém a regra de 24h:
+com antecedência suficiente fica CANCELADA e o mesmo crédito original volta a
+DISPONIVEL com o vencimento original; abaixo disso fica FALTA e o mesmo crédito
+fica CANCELADO. A experimental cadastrada sempre fica CANCELADA e gera um
+crédito `CANCELAMENTO_AULA_EXPERIMENTAL`, utilizável em reposição de qualquer
+modalidade e com vencimento no fim do 30º dia após a aula perdida. A solicitação
+pública de experimental não muda. Os dois avisos podem ser retirados antes do
+início somente com vaga; crédito de reposição reutilizado ou crédito experimental
+RESERVADO/UTILIZADO bloqueia a retirada. Aluna EXPERIMENTAL entra no agendamento
+manual e em `/creditos`. Rationale: liberar a vaga e fechar o ciclo financeiro
+sem criar um crédito novo para a reposição nem confundir a origem experimental
+com a aula fixa. Trade-off: a retirada precisa preservar a identidade do crédito
+original e revalidar capacidade; a referência atual em `used_booking_id` não
+basta depois da devolução.
+
 ## Handoff
 
+
 Snapshot - updated when work pauses.
+
+### Handoff snapshot (2026-12-05) - `aviso-falta-reservas` FECHADA
+
+- Feature `aviso-falta-reservas` EXECUTADA e FECHADA: 11 tasks (T1-T11), uma commit atômica por task (`6272ea7`..`19b9e0c`).
+- T1: schema + migration `booking_credit_uses` + backfill SQL real + testes; T2: vínculo histórico na reserva de crédito; T3: aviso `MAKEUP` (devolve/cancela crédito original por 24h); T4: aviso `EXPERIMENTAL` (sempre CANCELADA + crédito novo `CANCELAMENTO_AULA_EXPERIMENTAL`); T5: retirada `MAKEUP` (restaura `RESERVADO` se sem reutilização); T6: retirada `EXPERIMENTAL` (apaga crédito gerado se `DISPONIVEL`/`CANCELADO`); T7: read model com `buildAttendanceOptions` + créditos das ocorrências; T8: `listBookableStudents`/`listCreditStudents` com `ATIVO`+`EXPERIMENTAL`; T9: actions `registerBookingNonAttendanceAction`/`withdrawBookingNonAttendanceAction` com tipo persistido; T10: seletor atual com feedback por efeito + retirada por tipo; T11: `/creditos` abre `EXPERIMENTAL` + walk 16/16 (reposição 24h/23h59, experimental, retiradas, concorrência, capacidade, estado vazio, pública).
+- Verifier (author != verifier) devolveu **Verdict: PASS** com 49 checks `Holds: yes` e 0 findings abertos. `validate_verification.py` 0 erros / 0 warnings no HEAD `19b9e0c`.
+- Suite: 88 arquivos / 583 testes verdes, build e lint limpos (2 warnings preexistentes em `approval.int.test.ts`).
+- O que entrega: admin avisa falta de reposição/experimental cadastrada pelo seletor atual; crédito da reposição mantém identidade e vencimento; experimental gera crédito próprio; retiradas restauram sem duplicidade; aluna `EXPERIMENTAL` agenda e consulta créditos; experimental pública e fluxo fixo não mudam.
+- Estado local esperado pós-gate: `proofs.md`, `verification.md` e `.specs/LESSONS.md`/`lessons.json` gerados (modificações locais não commitadas - commit moveria HEAD e invalidaria hash). Próxima feature da ordem do AD-009/AD-034: área do aluno (PRD módulos 12 e 13) e o resto da FASE 1.
 
 ### Handoff snapshot (2026-11-15) - `aluno-fixo-limite` FECHADA (worktree `spec-aluno-fixo`)
 
