@@ -5,8 +5,6 @@ import { eq } from "drizzle-orm";
 import {
   bookings,
   classSessions,
-  classSlots,
-  credits,
   students,
 } from "../../../db/schema";
 import type { DbClient } from "../../bookings/services/sessions";
@@ -21,19 +19,14 @@ import {
   countWeeklyMakeups,
   weekKey,
 } from "../domain/credit-week";
-import {
-  hoursUntilOccurrence,
-  isCreditValidForDate,
-  isEligibleForCredit,
-} from "../domain/credit-rules";
+import { isCreditValidForDate } from "../domain/credit-rules";
 import type { CreditStatus } from "../domain/credit-status";
 import {
-  cancelCredit,
   listStudentCredits,
-  returnCredit,
   type Credit,
   type StudentCredit,
 } from "./credits";
+import { registerBookingNonAttendance } from "./booking-cancellations";
 
 export type { DbClient };
 
@@ -133,120 +126,31 @@ export type CancelMakeupResult =
   | { ok: false; error: string; field?: string };
 
 /**
- * Cancela a reposicao do aluno: com 24h ou mais de antecedencia o credito
- * volta a DISPONIVEL com o vencimento original (CRD-25); com menos de 24h o
- * credito e cancelado definitivamente (CRD-26). Cancelar reposicao nao gera
- * credito novo (CRD-27).
+ * Cancela a reposicao do aluno: com 24h ou mais a reserva fica CANCELADA e o
+ * credito volta a DISPONIVEL com o vencimento original (CRD-25); com menos de
+ * 24h a reserva fica FALTA e o credito e cancelado definitivamente (CRD-26).
+ * Cancelar reposicao nao gera credito novo (CRD-27).
  */
 export async function cancelMakeup(
   db: DbClient,
   input: CancelMakeupInput,
   now: Date = new Date(),
 ): Promise<CancelMakeupResult> {
-  const [booking] = await db
-    .select()
-    .from(bookings)
-    .where(eq(bookings.id, input.bookingId));
-  if (!booking) {
-    return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
-  }
-  if (booking.bookingType !== "MAKEUP") {
-    return {
-      ok: false,
-      error: "reserva nao e reposicao",
-      field: "bookingId",
-    };
-  }
-  if (booking.status !== "ATIVA") {
-    return {
-      ok: false,
-      error: "reserva nao esta ativa",
-      field: "bookingId",
-    };
-  }
+  const result = await registerBookingNonAttendance(
+    db,
+    { bookingId: input.bookingId, adminLabel: "aluno" },
+    now,
+  );
+  if (!result.ok) return result;
 
-  const [session] = await db
-    .select()
-    .from(classSessions)
-    .where(eq(classSessions.id, booking.classSessionId));
-  const [slot] = session
-    ? await db
-        .select()
-        .from(classSlots)
-        .where(eq(classSlots.id, session.classSlotId))
-    : [undefined];
-
-  const noticeHours =
-    session && slot
-      ? hoursUntilOccurrence(session.sessionDate, slot.startTime, now)
-      : 0;
-
-  return db.transaction(async (tx): Promise<CancelMakeupResult> => {
-    const [cancelled] = await tx
-      .update(bookings)
-      .set({
-        status: "CANCELADA",
-        cancelledAt: now,
-        cancelledBy: "ALUNO",
-        updatedAt: now,
-      })
-      .where(eq(bookings.id, booking.id))
-      .returning();
-    if (!cancelled) {
-      return { ok: false, error: "falha ao cancelar a reserva" };
-    }
-
-    const [credit] = await tx
-      .select()
-      .from(credits)
-      .where(eq(credits.usedBookingId, booking.id));
-    if (!credit) {
-      return {
-        ok: true,
-        value: { booking: cancelled, credit: null, creditStatus: null },
-      };
-    }
-
-    if (isEligibleForCredit(noticeHours)) {
-      const returned = await returnCredit(
-        tx,
-        {
-          creditId: credit.id,
-          reason: "Reposicao cancelada com 24h ou mais de antecedencia",
-          adminLabel: "aluno",
-        },
-        now,
-      );
-      if (!returned.ok) return returned;
-      return {
-        ok: true,
-        value: {
-          booking: cancelled,
-          credit: returned.value.credit,
-          creditStatus: returned.value.credit.status,
-        },
-      };
-    }
-
-    const cancelledCredit = await cancelCredit(
-      tx,
-      {
-        creditId: credit.id,
-        reason: "Reposicao cancelada com menos de 24h de antecedencia",
-        adminLabel: "aluno",
-      },
-      now,
-    );
-    if (!cancelledCredit.ok) return cancelledCredit;
-    return {
-      ok: true,
-      value: {
-        booking: cancelled,
-        credit: cancelledCredit.value.credit,
-        creditStatus: cancelledCredit.value.credit.status,
-      },
-    };
-  });
+  return {
+    ok: true,
+    value: {
+      booking: result.value.booking,
+      credit: result.value.credit,
+      creditStatus: result.value.credit.status,
+    },
+  };
 }
 
 export type MakeupEligibility = {

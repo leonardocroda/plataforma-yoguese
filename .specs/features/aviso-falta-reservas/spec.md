@@ -155,13 +155,13 @@ A feature permite o aviso antes do início da aula. Na reposição, ela devolve 
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| AVR-01 | P1: Aviso da reposição | Tasks | Pending |
-| AVR-02 | P1: Aviso da reposição | Tasks | Pending |
-| AVR-03 | P1: Aviso da reposição | Tasks | Pending |
-| AVR-04 | P1: Aviso da reposição | Tasks | Pending |
+| AVR-01 | P1: Aviso da reposição | Tasks | Implementing |
+| AVR-02 | P1: Aviso da reposição | Tasks | Implementing |
+| AVR-03 | P1: Aviso da reposição | Tasks | Implementing |
+| AVR-04 | P1: Aviso da reposição | Tasks | Implementing |
 | AVR-05 | P1: Aviso da reposição | Tasks | Implementing |
-| AVR-06 | P1: Aviso da reposição | Tasks | Pending |
-| AVR-07 | P1: Aviso da reposição | Tasks | Pending |
+| AVR-06 | P1: Aviso da reposição | Tasks | Implementing |
+| AVR-07 | P1: Aviso da reposição | Tasks | Implementing |
 | AVR-08 | P1: Aviso da experimental | Tasks | Pending |
 | AVR-09 | P1: Aviso da experimental | Tasks | Implementing |
 | AVR-10 | P1: Aviso da experimental | Tasks | Pending |
@@ -184,7 +184,7 @@ A feature permite o aviso antes do início da aula. Na reposição, ela devolve 
 | AVR-27 | P1: Retirada dos avisos | Tasks | Pending |
 | AVR-28 | P1: Retirada dos avisos | Tasks | Pending |
 | AVR-29 | P1: Retirada dos avisos | Tasks | Pending |
-| AVR-30 | P1: Retirada dos avisos | Tasks | Pending |
+| AVR-30 | P1: Retirada dos avisos | Tasks | Implementing |
 
 **Coverage:** 30 total, 30 mapped to tasks (T1-T11), 0 unmapped.
 

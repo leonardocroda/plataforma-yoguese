@@ -495,7 +495,7 @@ describe("makeups", () => {
     );
     expect(cancelled.ok).toBe(true);
     if (cancelled.ok) {
-      expect(cancelled.value.booking.status).toBe("CANCELADA");
+      expect(cancelled.value.booking.status).toBe("FALTA");
       expect(cancelled.value.credit?.status).toBe("CANCELADO");
     }
 

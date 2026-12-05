@@ -157,11 +157,11 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Locks de ocorrência/reserva/crédito, guards e revalidações seguem o Design.
-- [ ] 24h devolve o mesmo crédito com o vencimento original; 23h59 cancela somente esse crédito.
-- [ ] `cancelMakeup` mantém sua interface e passa a registrar `FALTA` abaixo de 24h.
-- [ ] 8 novos testes cobrem AVR-01..07 e aviso concorrente; asserções antigas são adaptadas somente ao status novo aprovado.
-- [ ] Gate: `npm test`.
+- [x] Locks de ocorrência/reserva/crédito, guards e revalidações seguem o Design.
+- [x] 24h devolve o mesmo crédito com o vencimento original; 23h59 cancela somente esse crédito.
+- [x] `cancelMakeup` mantém sua interface e passa a registrar `FALTA` abaixo de 24h.
+- [x] 8 novos testes cobrem AVR-01..07 e aviso concorrente; asserções antigas são adaptadas somente ao status novo aprovado.
+- [x] Gate: `npm test`. 85 arquivos / 549 testes verdes.
 
 **Tests**: integration
 **Gate**: full
