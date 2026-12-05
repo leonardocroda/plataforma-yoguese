@@ -17,6 +17,8 @@ import { StatePanel } from "../../../modules/ui/components/admin-primitives";
 import { Icon } from "../../../modules/ui/components/icon";
 import { Chip } from "../../../modules/ui/components/kit";
 import { VacancyDucks } from "../../../modules/ui/components/vacancy-ducks";
+import type { AttendanceOption } from "../../../modules/credits/domain/attendance-options";
+import type { CreditStatus } from "../../../modules/credits/domain/credit-status";
 
 export type StudentOption = { id: string; name: string };
 export type CreditOption = { id: string; label: string };
@@ -25,11 +27,15 @@ export type GradeParticipant = {
   name: string;
   kind: "fixo" | "reposição" | "experimental";
   studentId: string | null;
+  bookingId: string | null;
 };
 export type GradeNotice = {
   id: string;
   name: string;
   status: "CANCELADA" | "FALTA";
+  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL";
+  creditId: string | null;
+  creditStatus: CreditStatus | null;
   creditExpiresAt: string | null;
 };
 export type GradeOccurrence = {
@@ -48,6 +54,7 @@ export type GradeOccurrence = {
   experimentalCount: number;
   availableSpots: number;
   fixedStudents: StudentOption[];
+  attendanceOptions: AttendanceOption[];
   participants: GradeParticipant[];
   notices: GradeNotice[];
   studioCancelled: number;

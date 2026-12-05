@@ -309,11 +309,11 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] Seletor usa referências `FIXED`/`BOOKING`, identifica vínculos e não oferece experimental pública.
-- [ ] Feedback distingue crédito devolvido, cancelado e gerado; aviso atualiza participantes e histórico.
-- [ ] Sem elegíveis, o envio fica impedido; retirada chama a action correta para cada tipo.
-- [ ] 3 novos testes de markup cobrem opções, vazio e avisos/ações por tipo.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"` e `npm run build; npm run lint`.
+- [x] Seletor usa referências `FIXED`/`BOOKING_ID`, identifica vínculos e não oferece experimental pública.
+- [x] Feedback distingue crédito devolvido, cancelado e gerado; aviso atualiza participantes e histórico.
+- [x] Sem elegíveis, o envio fica impedido; retirada chama a action correta para cada tipo.
+- [x] 3 novos testes de markup cobrem opções, vazio e avisos/ações por tipo.
+- [x] Gate: 218 testes unitários verdes; build e lint limpos, com apenas 2 warnings preexistentes em `approval.int.test.ts`.
 
 **Tests**: unit
 **Gate**: build

@@ -10,8 +10,12 @@ import {
   formatOccurrenceTitle,
 } from "../../../modules/bookings/domain/presentation";
 import { listOccurrences } from "../../../modules/bookings/services/occurrences";
-import { listActiveStudents } from "../../../modules/students/services/students";
+import {
+  listActiveStudents,
+  listBookableStudents,
+} from "../../../modules/students/services/students";
 import { listStudentCredits } from "../../../modules/credits/services/credits";
+import { buildAttendanceOptions } from "../../../modules/credits/domain/attendance-options";
 import { hoursUntilOccurrence } from "../../../modules/credits/domain/credit-rules";
 import { StatePanel } from "../../../modules/ui/components/admin-primitives";
 import { ResponsiveWorkflow } from "../../../modules/ui/components/responsive-workflow";
@@ -106,20 +110,22 @@ export default async function AdminGradePage({
         experimentalCount: occurrence.composition.experimentalCount,
         availableSpots: occurrence.composition.availableSpots,
         fixedStudents: occurrence.fixedStudents,
+        attendanceOptions: buildAttendanceOptions(
+          occurrence.fixedStudents,
+          occurrence.participants,
+        ),
         participants: occurrence.participants,
-        notices: occurrence.notices.map((notice) => {
-          const credit = occurrence.credits.find(
-            (item) =>
-              item.studentId === notice.studentId &&
-              item.source === "CANCELAMENTO_AULA_FIXA",
-          );
-          return {
-            id: notice.id,
-            name: notice.name,
-            status: notice.status,
-            creditExpiresAt: credit ? formatGradeDate(credit.expiresAt) : null,
-          };
-        }),
+        notices: occurrence.notices.map((notice) => ({
+          id: notice.id,
+          name: notice.name,
+          status: notice.status,
+          bookingType: notice.bookingType,
+          creditId: notice.creditId,
+          creditStatus: notice.creditStatus,
+          creditExpiresAt: notice.creditExpiresAt
+            ? formatGradeDate(notice.creditExpiresAt)
+            : null,
+        })),
         studioCancelled: occurrence.studioCancelled,
         studioCredits: occurrence.studioCredits,
         started:
@@ -143,14 +149,16 @@ export default async function AdminGradePage({
   let students: StudentOption[] = [];
   const creditsByStudent: Record<string, CreditOption[]> = {};
   if (selectedOccurrence && action) {
-    const activeStudents = await listActiveStudents(db);
-    students = activeStudents.map((student) => ({ id: student.id, name: student.name }));
+    const selectableStudents = action === "reserva"
+      ? await listBookableStudents(db)
+      : await listActiveStudents(db);
+    students = selectableStudents.map((student) => ({ id: student.id, name: student.name }));
 
     if (action === "reserva") {
       const creditLists = await Promise.all(
-        activeStudents.map((student) => listStudentCredits(db, student.id)),
+        selectableStudents.map((student) => listStudentCredits(db, student.id)),
       );
-      for (const [index, student] of activeStudents.entries()) {
+      for (const [index, student] of selectableStudents.entries()) {
         creditsByStudent[student.id] = (creditLists[index] ?? [])
           .filter((credit) => credit.status === "DISPONIVEL")
           .map((credit) => ({
@@ -213,7 +221,7 @@ export default async function AdminGradePage({
           </a>
         </div>
         <AttendanceActions
-          fixedStudents={selectedOccurrence.fixedStudents}
+          options={selectedOccurrence.attendanceOptions}
           classSessionId={selectedOccurrence.classSessionId}
           notices={selectedOccurrence.notices}
           started={selectedOccurrence.started}
