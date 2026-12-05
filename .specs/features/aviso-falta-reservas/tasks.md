@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/aviso-falta-reservas/design.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-12-04 - user: "Aprovar tasks"
 **Build**: `npm run build; npm run lint`
 **Run schema**: `npx vitest run src/db/__tests__/credit-schema.int.test.ts src/db/__tests__/booking-credit-uses.int.test.ts --reporter=verbose`
@@ -331,11 +331,11 @@ Os batches previstos são Phase 1-3 (T1-T6, 6 tasks) e Phase 4-5 (T7-T11, 5 task
 
 **Done when**:
 
-- [ ] `/creditos` lista e abre alunas `EXPERIMENTAL`, mantendo busca e deep links.
-- [ ] 2 novos testes cobrem a escolha da experimental e a origem visível na carteira.
-- [ ] `walk.mjs` reproduz as quatro Independent Tests, incluindo seletor vazio, retiradas e não regressão visual da pública.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`, `npm run build; npm run lint` e walk verde.
-- [ ] 48 novos testes no total da feature, sem remoções, além das asserções de walk.
+- [x] `/creditos` lista e abre alunas `EXPERIMENTAL`, mantendo busca e deep links.
+- [x] 2 novos testes cobrem a escolha da experimental e a origem visível na carteira.
+- [x] `walk.mjs` reproduz as quatro Independent Tests, incluindo seletor vazio, retiradas e não regressão visual da pública. 16 pass / 0 fail.
+- [x] Gate: 220 testes unitários, 583 testes na suíte completa, build/lint e walk verdes; lint apenas com os 2 warnings preexistentes.
+- [x] 48 novos testes no total da feature, sem remoções, além das asserções de walk.
 
 **Tests**: unit
 **Gate**: build
@@ -460,7 +460,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** 2026-12-04 - user escolheu "Execução inline"; batches T1-T6 e T7-T11 serão executados pelo agente principal, sem workers. 2026-12-05 - user: "Quando terminar as tasks pode ir commitando, só não dá push, mas commit pode fazer, depois o verificador vai rodar e corrigimos os problemas no final se necessario". Commits por task autorizados; push continua proibido.
 **Dispatched:** none
-**Walked:** pending
+**Walked:** 2026-12-05 - `node .specs/features/aviso-falta-reservas/walk.mjs` no dev server :3001: 16 pass / 0 fail, sem pageerror ou resposta 4xx/5xx. Login com o admin do `.env.local`; cenário `Walk AVR`: reposição agendada pela UI e crédito devolvido com a validade original; retirada da reposição com o crédito RESERVADO; reutilização recusada; experimental agendada pela UI, crédito visível em `/creditos?aluno=<id>`, bloqueio com crédito RESERVADO e remoção na retirada; reposição abaixo de 24h com FALTA e restauração; retirada sem vaga recusada; ocorrência vazia com envio desabilitado; experimental pública visível como participante e fora do seletor. Dados do cenário preservados no banco de desenvolvimento para inspeção.
 
 ---
 

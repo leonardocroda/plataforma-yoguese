@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listStudentCreditsAction } from "../../../modules/credits/actions";
 import { filterAndSortStudents } from "../../../modules/students/domain/list";
-import { listActiveStudents } from "../../../modules/students/services/students";
+import { listCreditStudents } from "../../../modules/students/services/students";
 import {
   PageHeader,
   StatePanel,
@@ -42,7 +42,7 @@ export default async function AdminCreditsPage({
 }) {
   const { db } = await import("../../../db");
   const params = await searchParams;
-  const allStudents = await listActiveStudents(db);
+  const allStudents = await listCreditStudents(db);
   const requestedStudentId =
     singleParam(params.aluna)?.trim() || singleParam(params.aluno)?.trim();
   const student = requestedStudentId
@@ -120,7 +120,7 @@ export default async function AdminCreditsPage({
               <StatePanel
                 kind="empty"
                 title="Aluna não encontrada"
-                body="O endereço não corresponde a uma aluna ativa. Busque e escolha uma aluna abaixo."
+                body="O endereço não corresponde a uma aluna ativa ou experimental. Busque e escolha uma aluna abaixo."
               />
             </div>
           ) : null}
@@ -132,10 +132,10 @@ export default async function AdminCreditsPage({
             {studentChoices.length === 0 ? (
               <StatePanel
                 kind="empty"
-                title={search ? "Nenhuma aluna encontrada" : "Nenhuma aluna ativa cadastrada"}
+                title={search ? "Nenhuma aluna encontrada" : "Nenhuma aluna disponível"}
                 body={search
                   ? "Tente outro nome ou telefone, ou limpe a busca para ver todas as alunas."
-                  : "Cadastre uma aluna ativa para administrar seus créditos."}
+                  : "Cadastre uma aluna ativa ou experimental para administrar seus créditos."}
               />
             ) : (
               <ul className="m-0 grid list-none gap-3 p-0">
