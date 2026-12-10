@@ -1,11 +1,15 @@
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, notExists, or } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../../../db/schema";
 import {
+  bookings,
   classDateBlocks,
   classSessions,
   classSlots,
   classTypes,
+  credits,
+  experimentals,
+  experimentalReschedules,
   holidays,
   studioClosures,
 } from "../../../db/schema";
@@ -174,8 +178,10 @@ export async function materializeSessionWithBlocks(
  * Resumo do cancelamento das ocorrencias futuras de uma turma (TURM-16).
  */
 export type ScheduleEditSummary = {
-  /** Ocorrencias futuras da grade antiga canceladas pela mudanca de dia/horario. */
+  /** Ocorrencias futuras da grade antiga canceladas que ficaram no historico. */
   cancelledOccurrences: number;
+  /** Ocorrencias futuras da grade antiga apagadas por nao terem historico. */
+  removedOccurrences: number;
   /** Creditos CANCELAMENTO_ESTUDIO gerados (1 por aluno fixo afetado, por ocorrencia). */
   grantedCredits: number;
 };
@@ -187,12 +193,17 @@ export type ScheduleEditSummary = {
  * credito CANCELAMENTO_ESTUDIO por aluno fixo afetado (AD-017, CRD-32), pelo
  * mesmo caminho do cancelamento de aula pelo estudio.
  *
+ * As ocorrencias que esta chamada cancelou e que nao tem nenhum vinculo
+ * (reserva, credito, experimental ou reagendamento) sao apagadas: sem isso elas
+ * ficariam CANCELADA na grade para sempre (AD-051).
+ *
  * A ocorrencia BLOQUEADA da grade antiga tambem fecha: sem isso ela
  * ressuscitaria quando o bloqueio fosse removido (AD-027). Nao gera credito -
  * a data esta de feriado/recesso, que veda credito (PRD 7.1, AD-031).
  *
- * Devolve o resumo da operacao: quantas ocorrencias da grade antiga foram
- * canceladas e quantos creditos de estudio foram gerados (TURM-16).
+ * Devolve o resumo da operacao: quantas ocorrencias da grade antiga ficaram
+ * canceladas com historico, quantas foram apagadas e quantos creditos de
+ * estudio foram gerados (TURM-16, AD-051).
  */
 export async function cancelFutureSessions(
   db: DbClient,
@@ -212,6 +223,7 @@ export async function cancelFutureSessions(
 
   let cancelledOccurrences = 0;
   let grantedCredits = 0;
+  const cancelledSessionIds: string[] = [];
 
   // O cancelamento pelo estudio cancela a ocorrencia, as reservas e devolve
   // o credito das reposicoes, e da o credito do estudio aos fixos afetados
@@ -229,11 +241,76 @@ export async function cancelFutureSessions(
             now,
           );
     if (!cancelled.ok) continue;
+    cancelledSessionIds.push(session.id);
     cancelledOccurrences += 1;
     grantedCredits += cancelled.value.grantedCredits;
   }
 
-  return { cancelledOccurrences, grantedCredits };
+  // Sem nenhum vinculo, a ocorrencia cancelada e lixo na grade: o resíduo da
+  // grade antiga e apagado junto com a edicao (AD-051). O historico fica: o
+  // que tem reserva, credito, experimental ou reagendamento continua CANCELADA.
+  const removedOccurrences = await deleteEmptyCancelledSessions(
+    db,
+    cancelledSessionIds,
+  );
+
+  return {
+    cancelledOccurrences: cancelledOccurrences - removedOccurrences,
+    removedOccurrences,
+    grantedCredits,
+  };
+}
+
+/**
+ * Apaga as sessoes informadas que nao tem reserva, credito, experimental nem
+ * reagendamento. A lista vem de quem acabou de cancela-las, entao residuo de
+ * edicoes anteriores nunca entra na limpeza (AD-051).
+ */
+async function deleteEmptyCancelledSessions(
+  db: DbClient,
+  sessionIds: string[],
+): Promise<number> {
+  if (sessionIds.length === 0) return 0;
+
+  const removed = await db
+    .delete(classSessions)
+    .where(
+      and(
+        inArray(classSessions.id, sessionIds),
+        notExists(
+          db
+            .select({ id: bookings.id })
+            .from(bookings)
+            .where(eq(bookings.classSessionId, classSessions.id)),
+        ),
+        notExists(
+          db
+            .select({ id: credits.id })
+            .from(credits)
+            .where(eq(credits.sourceSessionId, classSessions.id)),
+        ),
+        notExists(
+          db
+            .select({ id: experimentals.id })
+            .from(experimentals)
+            .where(eq(experimentals.classSessionId, classSessions.id)),
+        ),
+        notExists(
+          db
+            .select({ id: experimentalReschedules.id })
+            .from(experimentalReschedules)
+            .where(
+              or(
+                eq(experimentalReschedules.fromSessionId, classSessions.id),
+                eq(experimentalReschedules.toSessionId, classSessions.id),
+              ),
+            ),
+        ),
+      ),
+    )
+    .returning({ id: classSessions.id });
+
+  return removed.length;
 }
 
 /** Carrega todos os bloqueios globais e por turma/data. */

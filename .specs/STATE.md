@@ -473,6 +473,21 @@ com a aula fixa. Trade-off: a retirada precisa preservar a identidade do crédit
 original e revalidar capacidade; a referência atual em `used_booking_id` não
 basta depois da devolução.
 
+### AD-051 - ACTIVE - Editing a slot deletes the empty future occurrences of the old schedule (2026-12-10)
+
+User decision during the Specify de `turma-edicao-sem-residuo`: refina o AD-013.
+Ao editar o dia ou o horário de uma turma, as ocorrências futuras da grade antiga
+que não têm reserva, crédito (`source_session_id`), experimental nem
+reagendamento são apagadas de `class_sessions` na mesma edição; as que têm
+qualquer um desses vínculos continuam `CANCELADA`, com as reservas canceladas e
+os créditos do AD-017 gerados. Vale só para as ocorrências que a edição cancela:
+não há limpeza retroativa. O passado nunca é apagado. Consequência aceita: editar
+só o horário deixa de sumir com a turma, porque as vazias apagadas são recriadas
+`AGENDADA` com o novo horário na próxima leitura da grade. Rationale: o
+`CANCELADA` sem ninguém é lixo visível nas três vistas (CAL-08) e a linha
+sobrevivente impede a data de voltar a existir. Trade-off: o histórico de uma
+ocorrência vazia não é preservado — não há o que preservar.
+
 ## Handoff
 
 

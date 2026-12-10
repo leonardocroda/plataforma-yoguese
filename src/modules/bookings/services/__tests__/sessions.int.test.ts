@@ -5,10 +5,13 @@ import {
   classSessions,
   classSlots,
   credits,
+  experimentals,
+  experimentalReschedules,
   holidays,
   studioClosures,
 } from "../../../../db/schema";
 import {
+  createExperimental,
   createStudents,
   createTestClass,
   clearTables,
@@ -19,7 +22,7 @@ import {
   startPostgres,
 } from "../../../../test/postgres";
 import { todayInStudio, nextOccurrence } from "../../../classes/domain/occurrences";
-import { createEnrollment } from "../../../students/services/enrollments";
+import { createEnrollment, endEnrollment } from "../../../students/services/enrollments";
 import { updateSlot } from "../../../classes/services/classes";
 import { createBooking } from "../bookings";
 import { materializeSession } from "../sessions";
@@ -231,6 +234,347 @@ describe("sessions", () => {
       (row) => row.source !== "CANCELAMENTO_ESTUDIO",
     );
     expect(makeupCredit?.status).toBe("DISPONIVEL");
+  });
+
+  it("schedule edit deletes the empty future occurrence of the old schedule", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const day = nextOccurrence({ weekday: 3 }, today);
+    const nextDay = daysAfter(day, 7);
+    for (const date of [day, nextDay]) {
+      const materialized = await materializeSession(pg.db, {
+        classSlotId: slotId,
+        date,
+      });
+      expect(materialized.ok).toBe(true);
+    }
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    // Sem nenhum vinculo, a ocorrencia cancelada nao vira residuo: e apagada
+    const rows = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(rows).toHaveLength(0);
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(2);
+    expect(edited.value.scheduleEdit?.cancelledOccurrences).toBe(0);
+  });
+
+  it("schedule edit keeps the old occurrence that has a booking", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const [student] = await createStudents(pg.db, 1);
+    const day = nextOccurrence({ weekday: 3 }, today);
+    const materialized = await materializeSession(pg.db, {
+      classSlotId: slotId,
+      date: day,
+    });
+    expect(materialized.ok).toBe(true);
+    if (!materialized.ok) return;
+    const booking = await createBooking(pg.db, {
+      studentId: student,
+      classSlotId: slotId,
+      date: day,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, student),
+    });
+    expect(booking.ok).toBe(true);
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    // A ocorrencia com reserva e historico: continua CANCELADA, nao e apagada
+    const [session] = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(session.id).toBe(materialized.value.id);
+    expect(session.status).toBe("CANCELADA");
+    const [storedBooking] = await pg.db.select().from(bookings);
+    expect(storedBooking.status).toBe("CANCELADA");
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(0);
+    expect(edited.value.scheduleEdit?.cancelledOccurrences).toBe(1);
+  });
+
+  it("schedule edit keeps the old occurrence that has a studio credit", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const students = await createStudents(pg.db, 2);
+    const day = nextOccurrence({ weekday: 3 }, today);
+    for (const student of students) {
+      const fixed = await createEnrollment(pg.db, {
+        studentId: student,
+        classSlotId: slotId,
+        startDate: day,
+      });
+      expect(fixed.ok).toBe(true);
+    }
+    const materialized = await materializeSession(pg.db, {
+      classSlotId: slotId,
+      date: day,
+    });
+    expect(materialized.ok).toBe(true);
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    // O credito do estudio preso a ocorrencia e historico: a sessao fica
+    const [session] = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(session.status).toBe("CANCELADA");
+    const studioCredits = (await pg.db.select().from(credits)).filter(
+      (row) => row.source === "CANCELAMENTO_ESTUDIO",
+    );
+    expect(studioCredits).toHaveLength(2);
+    expect(studioCredits.every((row) => row.sourceSessionId === session.id)).toBe(
+      true,
+    );
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(0);
+    expect(edited.value.scheduleEdit?.cancelledOccurrences).toBe(1);
+  });
+
+  it("schedule edit keeps the old occurrence of an approved experimental", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const day = nextOccurrence({ weekday: 3 }, today);
+    const materialized = await materializeSession(pg.db, {
+      classSlotId: slotId,
+      date: day,
+    });
+    expect(materialized.ok).toBe(true);
+    if (!materialized.ok) return;
+    const experimental = await createExperimental(pg.db, {
+      classSessionId: materialized.value.id,
+      status: "APROVADA",
+      approvedAt: new Date(),
+    });
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    const [session] = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(session.status).toBe("CANCELADA");
+    const [stored] = await pg.db.select().from(experimentals);
+    expect(stored.id).toBe(experimental.id);
+    expect(stored.classSessionId).toBe(session.id);
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(0);
+  });
+
+  it("schedule edit keeps the old occurrence referenced by a reschedule", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const day = nextOccurrence({ weekday: 3 }, today);
+    const nextDay = daysAfter(day, 7);
+    const from = await materializeSession(pg.db, { classSlotId: slotId, date: day });
+    const to = await materializeSession(pg.db, {
+      classSlotId: slotId,
+      date: nextDay,
+    });
+    expect(from.ok).toBe(true);
+    expect(to.ok).toBe(true);
+    if (!from.ok || !to.ok) return;
+    const experimental = await createExperimental(pg.db, {
+      classSessionId: to.value.id,
+      status: "APROVADA",
+      approvedAt: new Date(),
+    });
+    await pg.db.insert(experimentalReschedules).values({
+      experimentalId: experimental.id,
+      fromSessionId: from.value.id,
+      toSessionId: to.value.id,
+      reason: "teste",
+    });
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    // As duas sessoes citadas pelo reagendamento continuam no banco
+    const rows = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.status === "CANCELADA")).toBe(true);
+    expect(await pg.db.select().from(experimentalReschedules)).toHaveLength(1);
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(0);
+  });
+
+  it("schedule edit cleaning never deletes bookings, credits, experimentals or reschedules", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const [student] = await createStudents(pg.db, 1);
+    const fixedStudents = await createStudents(pg.db, 1);
+    const day = nextOccurrence({ weekday: 3 }, today);
+    const withBooking = day;
+    const withCredit = daysAfter(day, 7);
+    const withExperimental = daysAfter(day, 14);
+    const withReschedule = daysAfter(day, 21);
+    const empty = daysAfter(day, 28);
+    const dates = [withBooking, withCredit, withExperimental, withReschedule, empty];
+    for (const date of dates) {
+      const materialized = await materializeSession(pg.db, {
+        classSlotId: slotId,
+        date,
+      });
+      expect(materialized.ok).toBe(true);
+    }
+    const booking = await createBooking(pg.db, {
+      studentId: student,
+      classSlotId: slotId,
+      date: withBooking,
+      type: "MAKEUP",
+      creditId: await grantTestCredit(pg.db, student),
+    });
+    expect(booking.ok).toBe(true);
+    const enrollment = await createEnrollment(pg.db, {
+      studentId: fixedStudents[0],
+      classSlotId: slotId,
+      startDate: withCredit,
+    });
+    expect(enrollment.ok).toBe(true);
+    expect(
+      (await endEnrollment(pg.db, enrollment.value.id, {
+        date: withExperimental,
+      })).ok,
+    ).toBe(true);
+    const experimentalSessions = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    const experimentalSession = experimentalSessions.find(
+      (row) => row.sessionDate === withExperimental,
+    );
+    const rescheduleFrom = experimentalSessions.find(
+      (row) => row.sessionDate === withReschedule,
+    );
+    if (!experimentalSession || !rescheduleFrom) {
+      throw new Error("ocorrencias do cenario nao materializadas");
+    }
+    const experimental = await createExperimental(pg.db, {
+      classSessionId: experimentalSession.id,
+      status: "APROVADA",
+      approvedAt: new Date(),
+    });
+    await pg.db.insert(experimentalReschedules).values({
+      experimentalId: experimental.id,
+      fromSessionId: rescheduleFrom.id,
+      toSessionId: experimentalSession.id,
+      reason: "teste",
+    });
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    expect(await pg.db.select().from(bookings)).toHaveLength(1);
+    expect(await pg.db.select().from(experimentals)).toHaveLength(1);
+    expect(await pg.db.select().from(experimentalReschedules)).toHaveLength(1);
+    expect(
+      (await pg.db.select().from(credits)).filter(
+        (row) => row.source === "CANCELAMENTO_ESTUDIO",
+      ),
+    ).toHaveLength(1);
+    const remaining = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(
+      remaining.map((row) => row.sessionDate).sort(),
+    ).toEqual(
+      [withBooking, withCredit, withExperimental, withReschedule].sort(),
+    );
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(1);
+  });
+
+  it("schedule edit never deletes a past occurrence of the old schedule", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const pastCancelled = daysAfter(today, -7);
+    const pastScheduled = daysAfter(today, -14);
+    await pg.db.insert(classSessions).values([
+      {
+        classSlotId: slotId,
+        sessionDate: pastCancelled,
+        status: "CANCELADA",
+      },
+      {
+        classSlotId: slotId,
+        sessionDate: pastScheduled,
+        status: "AGENDADA",
+      },
+    ]);
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    const rows = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(rows.map((row) => row.sessionDate).sort()).toEqual(
+      [pastCancelled, pastScheduled].sort(),
+    );
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(0);
+    expect(edited.value.scheduleEdit?.cancelledOccurrences).toBe(0);
+  });
+
+  it("schedule edit deletes the empty blocked occurrence without studio credits", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const day = nextOccurrence({ weekday: 3 }, today);
+    await pg.db.insert(holidays).values({ date: day, name: "Feriado Teste" });
+    const materialized = await materializeSession(pg.db, {
+      classSlotId: slotId,
+      date: day,
+    });
+    expect(materialized.ok).toBe(true);
+    if (materialized.ok) expect(materialized.value.status).toBe("BLOQUEADA");
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    const rows = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(rows).toHaveLength(0);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(1);
+    expect(edited.value.scheduleEdit?.grantedCredits).toBe(0);
+  });
+
+  it("schedule edit keeps a cancelled occurrence from a previous edit", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const day = nextOccurrence({ weekday: 3 }, today);
+    const previous = await materializeSession(pg.db, {
+      classSlotId: slotId,
+      date: day,
+    });
+    expect(previous.ok).toBe(true);
+    if (!previous.ok) return;
+    await pg.db
+      .update(classSessions)
+      .set({ status: "CANCELADA" })
+      .where(eq(classSessions.id, previous.value.id));
+
+    const edited = await updateSlot(pg.db, slotId, { weekday: 4 });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    // O residuo de uma edicao anterior nao entra na limpeza desta edicao
+    const [session] = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.classSlotId, slotId));
+    expect(session.id).toBe(previous.value.id);
+    expect(session.status).toBe("CANCELADA");
+    expect(edited.value.scheduleEdit?.removedOccurrences).toBe(0);
   });
 });
 
