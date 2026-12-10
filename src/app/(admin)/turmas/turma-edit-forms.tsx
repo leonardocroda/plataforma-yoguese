@@ -15,6 +15,7 @@ import {
 import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
 import { ConfirmDialog } from "../../../modules/ui/components/confirm-dialog";
 import { Button, Field } from "../../../modules/ui/components/kit";
+import { scheduleEditMessage } from "../../../modules/classes/domain/schedule-edit-message";
 
 type ActionState = {
   ok: boolean;
@@ -36,10 +37,6 @@ const WEEKDAYS = [
 
 const NUMBER_CLASS =
   "w-full min-h-[50px] rounded-[var(--r-md)] border-2 border-[var(--preto)] bg-[var(--pena)] px-4";
-
-function plural(count: number, singular: string, many: string): string {
-  return `${count} ${count === 1 ? singular : many}`;
-}
 
 function fieldError(state: ActionState, field: string): string {
   if (state.ok) return "";
@@ -93,7 +90,7 @@ export function ClassCardForms({
       if (!summary) return { ok: true, message: "Turma atualizada." };
       return {
         ok: true,
-        message: `Turma atualizada. ${plural(summary.cancelledOccurrences, "ocorrência cancelada", "ocorrências canceladas")} na grade antiga e ${plural(summary.grantedCredits, "crédito gerado", "créditos gerados")}.`,
+        message: scheduleEditMessage(summary),
       };
     },
     INITIAL_STATE,

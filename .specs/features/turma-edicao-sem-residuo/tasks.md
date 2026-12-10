@@ -128,9 +128,9 @@ T1 → T2 → T3 → T4
 
 **Done when**:
 
-- [ ] A cópia exibida vem de `scheduleEditMessage` e cobre removidas, canceladas com histórico e créditos
-- [ ] Nenhuma outra string de feedback da edição muda
-- [ ] Gate check passa: `npm run build; npm run lint`
+- [x] A cópia exibida vem de `scheduleEditMessage` e cobre removidas, canceladas com histórico e créditos
+- [x] Nenhuma outra string de feedback da edição muda
+- [x] Gate: `npm run build; npm run lint` — build ok, lint sem erros (2 warnings pré-existentes em `approval.int.test.ts`)
 
 **Tests**: none
 **Gate**: build
