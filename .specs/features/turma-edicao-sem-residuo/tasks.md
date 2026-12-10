@@ -108,9 +108,9 @@ T1 → T2 → T3 → T4
 
 **Done when**:
 
-- [ ] A mensagem é exatamente `Turma atualizada. N ocorrências da grade antiga removidas, M canceladas com histórico e K créditos gerados.` com singular/plural correto em cada número (inclui zero)
-- [ ] Testes unitários em `src/modules/classes/domain/__tests__/schedule-edit-message.test.ts` para zero, um e muitos em cada contagem
-- [ ] Gate check passa: `npx vitest run src/modules/classes/domain/__tests__/schedule-edit-message.test.ts --reporter=verbose`
+- [x] A mensagem é exatamente `Turma atualizada. N ocorrências da grade antiga removidas, M canceladas com histórico e K créditos gerados.` com singular/plural correto em cada número (inclui zero)
+- [x] Testes unitários em `src/modules/classes/domain/__tests__/schedule-edit-message.test.ts` para zero, um e muitos em cada contagem
+- [x] Gate: `npx vitest run src/modules/classes/domain/__tests__/schedule-edit-message.test.ts --reporter=verbose` — 3 testes verdes
 
 **Tests**: unit
 **Gate**: quick
