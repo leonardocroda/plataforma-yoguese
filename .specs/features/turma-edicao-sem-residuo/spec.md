@@ -102,19 +102,18 @@ cancelamento com histórico e N créditos.
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| EDIT-01 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-02 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-03 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-04 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-05 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-06 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-07 | P1: Edição sem resíduo | Design | Pending |
-| EDIT-08 | Edge: resíduo pré-existente | Design | Pending |
-| EDIT-09 | Edge: volta ao dia original | Design | Pending |
-| EDIT-10 | Edge: ocorrência passada | Design | Pending |
+| EDIT-01 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-02 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-03 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-04 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-05 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-06 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-07 | P1: Edição sem resíduo | Design | Verified |
+| EDIT-08 | Edge: resíduo pré-existente | Design | Verified |
+| EDIT-09 | Edge: volta ao dia original | Design | Verified |
+| EDIT-10 | Edge: ocorrência passada | Design | Verified |
 
-**Coverage:** 10 total, 0 mapeados a tasks, 10 não mapeados (tasks ainda não
-escritas).
+**Coverage:** 10 total, 10 mapeados a tasks, 0 não mapeados.
 
 ---
 
