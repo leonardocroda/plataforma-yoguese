@@ -10,7 +10,11 @@ import {
   validateSlot,
 } from "../domain/validators";
 import { todayInStudio, nextOccurrence } from "../domain/occurrences";
-import { DbClient, cancelFutureSessions } from "../../bookings/services/sessions";
+import {
+  DbClient,
+  ScheduleEditSummary,
+  cancelFutureSessions,
+} from "../../bookings/services/sessions";
 import { getOccurrenceComposition } from "../../bookings/services/composition";
 
 export type { DbClient };
@@ -23,12 +27,7 @@ export type Slot = typeof classSlots.$inferSelect;
  * horario mudou, o resumo do que a grade antiga perdeu (TURM-16).
  */
 export type SlotUpdateResult = Slot & {
-  scheduleEdit?: {
-    /** Ocorrencias futuras da grade antiga canceladas. */
-    cancelledOccurrences: number;
-    /** Creditos CANCELAMENTO_ESTUDIO gerados pela edicao. */
-    grantedCredits: number;
-  };
+  scheduleEdit?: ScheduleEditSummary;
 };
 
 export type Result<T> =

@@ -88,9 +88,9 @@ T1 → T2 → T3 → T4
 
 **Done when**:
 
-- [ ] Tipo `SlotUpdateResult` carrega `removedOccurrences`
-- [ ] Teste de integração em `classes.int.test.ts` com uma ocorrência vazia e uma com histórico afirma `removedOccurrences = 1`, `cancelledOccurrences = 1` e os créditos gerados
-- [ ] Gate check passa: `npx vitest run src/modules/classes --reporter=verbose`
+- [x] Tipo `SlotUpdateResult` carrega `removedOccurrences`
+- [x] Teste de integração em `classes.int.test.ts` com uma ocorrência vazia e uma com histórico afirma `removedOccurrences = 1`, `cancelledOccurrences = 1` e os créditos gerados
+- [x] Gate: `npx vitest run src/modules/classes --reporter=verbose` — 8 arquivos / 92 testes verdes
 
 **Tests**: integration
 **Gate**: full
