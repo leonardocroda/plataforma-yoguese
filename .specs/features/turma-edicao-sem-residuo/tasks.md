@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: none - mudança de regra de serviço e de cópia, sem decisão de arquitetura.
-**Status**: Approved
+**Status**: Done
 **Approved**: 2026-12-10 - user: "sim" (aprovou as 4 tasks, a matriz de testes e a mudança dos três testes existentes)
 **Build**: `npm run build; npm run lint`
 **Run sessions**: `npx vitest run src/modules/bookings/services/__tests__/sessions.int.test.ts --reporter=verbose`
