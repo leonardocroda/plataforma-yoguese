@@ -7,7 +7,7 @@ import { startPostgres, type PostgresTestInstance } from "../../test/postgres";
 
 // Migracao da base do admin (STUD-01, STUD-03, STUD-04, PLAN-01): users e
 // plans novas, students com o cadastro completo do PRD 4.4 e o enum com os
-// 4 status. O nome deixa de ser unico; o e-mail vira o identificador.
+// 5 status. O nome deixa de ser unico; o e-mail vira o identificador.
 
 /** O Drizzle embrulha o erro do Postgres: a mensagem original vem no cause. */
 function errorChain(error: unknown): string {
@@ -36,7 +36,7 @@ describe("students schema", () => {
     await pg.container.stop();
   });
 
-  it("applies users, plans and the 4 student statuses on an empty postgres", async () => {
+  it("applies users, plans and the 5 student statuses on an empty postgres", async () => {
     const tables = await pg.db.execute<{ table_name: string }>(
       sql`select table_name from information_schema.tables
           where table_schema = 'public'
@@ -55,6 +55,7 @@ describe("students schema", () => {
       "EXPERIMENTAL",
       "AGUARDANDO_MATRICULA",
       "ATIVO",
+      "AVULSO",
       "INATIVO",
     ]);
 
@@ -107,6 +108,22 @@ describe("students schema", () => {
     expect(student.userId).toBe(user.id);
     expect(student.notes).toBe("Prefere manhãs");
     expect(student.status).toBe("EXPERIMENTAL");
+  });
+
+  it("accepts an AVULSO without birth date and stores a null plan", async () => {
+    const [student] = await pg.db
+      .insert(students)
+      .values({
+        name: "Beatriz Avulsa",
+        phone: "11999990001",
+        email: "beatriz.avulsa@yoguese.com",
+        status: "AVULSO",
+      })
+      .returning();
+
+    expect(student.status).toBe("AVULSO");
+    expect(student.birthDate).toBeNull();
+    expect(student.planId).toBeNull();
   });
 
   it("rejects a duplicate student email", async () => {

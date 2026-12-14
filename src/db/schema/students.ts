@@ -11,12 +11,13 @@ import { classSlots } from "./classes";
 import { plans } from "./plans";
 import { users } from "./users";
 
-// Os 4 status do PRD 4.4 (STUD-03): o ciclo de vida da aluna preserva o
+// Os 5 status do PRD 4.4 e AD-052: o ciclo de vida da aluna preserva o
 // historico por status, sem exclusao fisica (PRD 13.10).
 export const studentStatusEnum = pgEnum("status_aluno", [
   "EXPERIMENTAL",
   "AGUARDANDO_MATRICULA",
   "ATIVO",
+  "AVULSO",
   "INATIVO",
 ]);
 
@@ -32,7 +33,7 @@ export const students = pgTable("students", {
   name: text("name").notNull(),
   phone: text("phone").notNull(),
   email: text("email").notNull().unique(),
-  birthDate: date("birth_date").notNull(),
+  birthDate: date("birth_date"),
   // Data de matricula: o default segue o calendario do estudio
   // (America/Sao_Paulo, RES-06/RES-10) - CURRENT_DATE puro seria avaliado
   // no fuso do Postgres e divergiria do calendario do estudio. O app grava
