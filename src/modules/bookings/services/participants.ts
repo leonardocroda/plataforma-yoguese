@@ -16,7 +16,7 @@ export type OccurrenceNotice = {
   studentId: string;
   name: string;
   status: "CANCELADA" | "FALTA";
-  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL";
+  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
   creditId: string | null;
   creditStatus: CreditStatus | null;
   creditExpiresAt: Date | null;

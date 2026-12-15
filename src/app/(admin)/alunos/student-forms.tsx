@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createStudentAction,
@@ -23,11 +23,12 @@ export type PlanOption = {
   name: string;
 };
 
-// Os 4 status do PRD 4.4 (STUD-03)
+// Os 5 status do PRD 4.4 e AD-052 (STUD-03)
 const STATUS_OPTIONS = [
   { value: "EXPERIMENTAL", label: "Experimental" },
   { value: "AGUARDANDO_MATRICULA", label: "Aguardando matrícula" },
   { value: "ATIVO", label: "Ativo" },
+  { value: "AVULSO", label: "Avulsa" },
   { value: "INATIVO", label: "Inativo" },
 ];
 
@@ -50,7 +51,7 @@ export type StudentFormData = {
   birthDate: string;
   enrollmentDate: string;
   planId: string | null;
-  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "INATIVO";
+  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "AVULSO" | "INATIVO";
   notes: string | null;
 };
 
@@ -108,6 +109,11 @@ function StudentFields({
   student?: StudentFormData;
   state: ActionState;
 }) {
+  const [status, setStatus] = useState<StudentFormData["status"]>(
+    student?.status ?? "EXPERIMENTAL",
+  );
+  const isAvulso = status === "AVULSO";
+
   return (
     <>
       <div className="mt-4 grid gap-x-4 sm:grid-cols-2">
@@ -139,37 +145,44 @@ function StudentFields({
             defaultValue={student?.email}
           />
         </Field>
-        <Field
-          label="Data de nascimento"
-          id="aluno-nascimento"
-          error={fieldError(state, "birthDate")}
-        >
-          <input
-            id="aluno-nascimento"
-            name="birthDate"
-            type="date"
-            required
-            defaultValue={student?.birthDate}
-          />
-        </Field>
-        <Field
-          label="Data de matrícula"
-          id="aluno-matricula"
-          error={fieldError(state, "enrollmentDate")}
-        >
-          <input
-            id="aluno-matricula"
-            name="enrollmentDate"
-            type="date"
-            defaultValue={student?.enrollmentDate}
-          />
-        </Field>
+        {!isAvulso ? (
+          <>
+            <Field
+              label="Data de nascimento"
+              id="aluno-nascimento"
+              error={fieldError(state, "birthDate")}
+            >
+              <input
+                id="aluno-nascimento"
+                name="birthDate"
+                type="date"
+                required
+                defaultValue={student?.birthDate}
+              />
+            </Field>
+            <Field
+              label="Data de matrícula"
+              id="aluno-matricula"
+              error={fieldError(state, "enrollmentDate")}
+            >
+              <input
+                id="aluno-matricula"
+                name="enrollmentDate"
+                type="date"
+                defaultValue={student?.enrollmentDate}
+              />
+            </Field>
+          </>
+        ) : null}
         <Field label="Status" id="aluno-status" error={fieldError(state, "status")}>
           <select
             id="aluno-status"
             name="status"
             required
             defaultValue={student?.status ?? "EXPERIMENTAL"}
+            onChange={(event) =>
+              setStatus(event.target.value as StudentFormData["status"])
+            }
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -179,24 +192,26 @@ function StudentFields({
           </select>
         </Field>
       </div>
-      <Field
-        label="Plano (obrigatório quando o status é Ativo)"
-        id="aluno-plano"
-        error={fieldError(state, "planId")}
-      >
-        <select
+      {!isAvulso ? (
+        <Field
+          label="Plano (obrigatório quando o status é Ativo)"
           id="aluno-plano"
-          name="planId"
-          defaultValue={student?.planId ?? ""}
+          error={fieldError(state, "planId")}
         >
-          <option value="">Sem plano</option>
-          {plans.map((plan) => (
-            <option key={plan.id} value={plan.id}>
-              {plan.name}
-            </option>
-          ))}
-        </select>
-      </Field>
+          <select
+            id="aluno-plano"
+            name="planId"
+            defaultValue={student?.planId ?? ""}
+          >
+            <option value="">Sem plano</option>
+            {plans.map((plan) => (
+              <option key={plan.id} value={plan.id}>
+                {plan.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
       <Field
         label="Observações"
         id="aluno-observacoes"
@@ -312,6 +327,7 @@ export function StudentStatusButton({
 
   useStudentActionEffects(state, router);
 
+  if (status === "AVULSO") return null;
   if (nextStatus === "ATIVO" && hasPlan === false) return null;
 
   const label = status === "ATIVO"

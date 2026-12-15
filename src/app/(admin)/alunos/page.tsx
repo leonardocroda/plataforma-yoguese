@@ -82,7 +82,7 @@ export default async function AdminStudentsPage({
         name: editing.name,
         phone: editing.phone,
         email: editing.email,
-        birthDate: editing.birthDate,
+        birthDate: editing.birthDate ?? "",
         enrollmentDate: editing.enrollmentDate,
         planId: editing.planId,
         status: editing.status,

@@ -235,11 +235,11 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] O formulário oferece “Avulsa” e, nesse status, exibe apenas nome, telefone, e-mail, status e observações.
-- [ ] A lista rotula “Avulsa” e o filtro “Avulsas”; a ordem visual segue o domínio.
-- [ ] O perfil mostra “Não informado” no nascimento e nenhum plano; o botão de status não aparece para `AVULSO`.
-- [ ] Testes de markup cobrem rótulo, filtro, botão escondido e status no formulário; o walk cobre o formulário condicional e o perfil.
-- [ ] Gate: `npm run build; npm run lint`.
+- [x] O formulário oferece “Avulsa” e, nesse status, exibe apenas nome, telefone, e-mail, status e observações.
+- [x] A lista rotula “Avulsa” e o filtro “Avulsas”; a ordem visual segue o domínio.
+- [x] O perfil mostra “Não informado” no nascimento e nenhum plano; o botão de status não aparece para `AVULSO`.
+- [x] Testes de markup cobrem rótulo, filtro, botão escondido e status no formulário; o walk cobre o formulário condicional e o perfil.
+- [x] Gate: `npm run build; npm run lint`.
 
 **Tests**: unit + browser walk
 **Gate**: build

@@ -33,7 +33,7 @@ export type OccurrenceCompositionData = {
   }>;
   activeBookings: Array<{
     studentId: string;
-    type: "FIXED" | "MAKEUP" | "EXPERIMENTAL";
+    type: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
     studentStatus: string;
   }>;
   absentStudentIds: Set<string>;

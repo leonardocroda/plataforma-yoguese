@@ -33,7 +33,7 @@ export type GradeNotice = {
   id: string;
   name: string;
   status: "CANCELADA" | "FALTA";
-  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL";
+  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
   creditId: string | null;
   creditStatus: CreditStatus | null;
   creditExpiresAt: string | null;

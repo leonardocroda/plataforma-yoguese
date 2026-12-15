@@ -22,6 +22,7 @@ const KIND_LABELS = {
   FIXED: "Fixa",
   MAKEUP: "Reposição",
   EXPERIMENTAL: "Experimental",
+  SINGLE: "Avulsa",
 } as const;
 
 function WithdrawNoticeForm({

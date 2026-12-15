@@ -56,9 +56,11 @@ export function validateStudent(data: StudentData): StudentValidationResult {
     errors.push({ field: "email", message: "e-mail invalido" });
   }
 
-  const hasBirthDate = data.birthDate !== null && data.birthDate !== "";
   if (
-    (data.status === "AVULSO" && hasBirthDate && !isValidDate(data.birthDate)) ||
+    (data.status === "AVULSO" &&
+      data.birthDate !== null &&
+      data.birthDate !== "" &&
+      !isValidDate(data.birthDate)) ||
     (data.status !== "AVULSO" &&
       (!data.birthDate || !isValidDate(data.birthDate)))
   ) {

@@ -24,6 +24,7 @@ export type StudentListItem = {
 
 const STATUS_LABELS: Record<StudentStatus, string> = {
   ATIVO: "Ativa",
+  AVULSO: "Avulsa",
   AGUARDANDO_MATRICULA: "Aguardando matrícula",
   EXPERIMENTAL: "Experimental",
   INATIVO: "Inativa",
@@ -102,6 +103,7 @@ export function StudentList({
             >
               <option value="">Todos</option>
               <option value="ATIVO">Ativas</option>
+              <option value="AVULSO">Avulsas</option>
               <option value="AGUARDANDO_MATRICULA">Aguardando matrícula</option>
               <option value="EXPERIMENTAL">Experimentais</option>
               <option value="INATIVO">Inativas</option>

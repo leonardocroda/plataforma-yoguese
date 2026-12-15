@@ -13,6 +13,7 @@ const statusLabel: Record<string, string> = {
   EXPERIMENTAL: "Experimental",
   AGUARDANDO_MATRICULA: "Aguardando matrícula",
   ATIVO: "Ativa",
+  AVULSO: "Avulsa",
   INATIVO: "Inativa",
   ATIVA: "Ativa",
   CANCELADA: "Cancelada",
@@ -23,6 +24,7 @@ const bookingTypeLabel: Record<string, string> = {
   FIXED: "Fixa",
   MAKEUP: "Reposição",
   EXPERIMENTAL: "Experimental",
+  SINGLE: "Avulsa",
 };
 
 const sectionClass = "border-t-2 border-t-[var(--preto)] pt-4";
@@ -114,7 +116,11 @@ export default async function StudentDetailPage({
             <dt className="text-[color:var(--cinza)]">E-mail</dt>
             <dd className="break-words">{student.email}</dd>
             <dt className="text-[color:var(--cinza)]">Nascimento</dt>
-            <dd>{formatGradeDate(student.birthDate)}</dd>
+            <dd>
+              {student.birthDate
+                ? formatGradeDate(student.birthDate)
+                : "Não informado"}
+            </dd>
             <dt className="text-[color:var(--cinza)]">Matrícula</dt>
             <dd>{formatGradeDate(student.enrollmentDate)}</dd>
             <dt className="text-[color:var(--cinza)]">Status</dt>

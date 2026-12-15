@@ -40,7 +40,7 @@ export async function createStudentAction(input: {
   birthDate: string;
   enrollmentDate?: string;
   planId?: string | null;
-  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "INATIVO";
+  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "AVULSO" | "INATIVO";
   notes?: string | null;
 }) {
   await requireAdminSession();
@@ -56,7 +56,7 @@ export async function updateStudentAction(input: {
   birthDate: string;
   enrollmentDate?: string;
   planId?: string | null;
-  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "INATIVO";
+  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "AVULSO" | "INATIVO";
   notes?: string | null;
 }) {
   await requireAdminSession();
@@ -67,7 +67,7 @@ export async function updateStudentAction(input: {
 /** Ciclo de vida por status (STUD-03): inativar e reativar. */
 export async function setStudentStatusAction(input: {
   studentId: string;
-  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "INATIVO";
+  status: "EXPERIMENTAL" | "AGUARDANDO_MATRICULA" | "ATIVO" | "AVULSO" | "INATIVO";
 }) {
   await requireAdminSession();
   return setStudentStatusService(await dbClient(), input);

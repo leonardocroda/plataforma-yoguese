@@ -58,6 +58,28 @@ describe("StudentList", () => {
     expect(bare).toContain("min-h-11");
   });
 
+  it("shows the Avulsa label and filter option", () => {
+    const html = renderToStaticMarkup(
+      createElement(StudentList, {
+        ...defaultProps,
+        students: [
+          {
+            id: "student-avulso",
+            name: "Beatriz Avulsa",
+            phone: "(11) 99999-0000",
+            email: "beatriz@exemplo.com",
+            status: "AVULSO",
+            planId: null,
+            planName: null,
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain('<span class="chip cl">Avulsa</span>');
+    expect(html).toContain('<option value="AVULSO">Avulsas</option>');
+  });
+
   it("distinguishes an empty register from a search without results", () => {
     const empty = renderToStaticMarkup(
       createElement(StudentList, { ...defaultProps, students: [] }),
