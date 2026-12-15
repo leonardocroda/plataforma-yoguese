@@ -362,10 +362,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] O comportamento observável de 24h/23h59 e da retirada da fixa não muda.
-- [ ] A decisão de status/crédito vem da política, não de um `if` de antecedência duplicado.
-- [ ] Testes existentes de `cancellations.int.test.ts` continuam verdes, sem asserção removida.
-- [ ] Gate: `npm test`.
+- [x] O comportamento observável de 24h/23h59 e da retirada da fixa não muda.
+- [x] A decisão de status/crédito vem da política, não de um `if` de antecedência duplicado.
+- [x] Testes existentes de `cancellations.int.test.ts` continuam verdes, sem asserção removida.
+- [x] Gate: `npm test` — 637 passed, 0 failed.
 
 **Tests**: integration
 **Gate**: full

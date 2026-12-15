@@ -21,8 +21,8 @@ import { cancelExperimentalsForOccurrence } from "../../experimentals/services/c
 import {
   absenceCreditExpiresAt,
   hoursUntilOccurrence,
-  isEligibleForCredit,
 } from "../domain/credit-rules";
+import { resolveAbsence } from "../domain/absence-policy";
 import {
   grantCredit,
   returnCredit,
@@ -106,8 +106,15 @@ export async function registerNonAttendance(
     };
   }
 
-  const eligible = isEligibleForCredit(noticeHours);
-  const status: "CANCELADA" | "FALTA" = eligible ? "CANCELADA" : "FALTA";
+  // Status e credito vem da politica unica (AVU-35, AVU-37): a fixa gera
+  // credito com 24h ou mais e fica sem credito abaixo disso.
+  const outcome = resolveAbsence({
+    bookingType: "FIXED",
+    accessChannel: null,
+    noticeHours,
+  });
+  const status = outcome.status;
+  const eligible = outcome.credit === "GENERATE";
 
   // O aviso e do aluno fixo da turma: sem vinculo fixo ativo que cubra a
   // ocorrencia nao ha cancelamento de aula fixa a compensar (CRD-45).
