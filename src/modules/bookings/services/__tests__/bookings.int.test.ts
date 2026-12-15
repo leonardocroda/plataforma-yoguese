@@ -6,6 +6,7 @@ import {
   classSessions,
   credits,
   holidays,
+  students,
   studioClosures,
 } from "../../../../db/schema";
 import {
@@ -93,6 +94,205 @@ describe("bookings", () => {
       .from(bookings)
       .where(and(eq(bookings.status, "ATIVA")));
     expect(Number(total?.total)).toBe(1);
+  });
+
+  it("creates a SINGLE with channel and no credit", async () => {
+    const input = await setup();
+
+    const result = await createBooking(pg.db, {
+      studentId: input.students[0],
+      classSlotId: input.slotId,
+      date: input.date,
+      type: "SINGLE",
+      accessChannel: "WELLHUB",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toMatchObject({
+      studentId: input.students[0],
+      bookingType: "SINGLE",
+      accessChannel: "WELLHUB",
+      status: "ATIVA",
+    });
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(await pg.db.select().from(bookingCreditUses)).toHaveLength(0);
+  });
+
+  it("leaves the student credits untouched for an avulsa", async () => {
+    const input = await setup();
+    const studentId = input.students[0];
+    await pg.db
+      .update(students)
+      .set({ status: "AVULSO", birthDate: null, planId: null })
+      .where(eq(students.id, studentId));
+    await grantTestCredit(pg.db, studentId);
+    const before = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.studentId, studentId));
+
+    const result = await createBooking(pg.db, {
+      studentId,
+      classSlotId: input.slotId,
+      date: input.date,
+      type: "SINGLE",
+      accessChannel: "STUDIO",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const after = await pg.db
+      .select()
+      .from(credits)
+      .where(eq(credits.studentId, studentId));
+    expect(after).toEqual(before);
+    expect(after[0]?.status).toBe("DISPONIVEL");
+    expect(after[0]?.usedBookingId).toBeNull();
+    expect(await pg.db.select().from(bookingCreditUses)).toHaveLength(0);
+  });
+
+  it("refuses SINGLE without a channel or with an invalid channel", async () => {
+    const input = await setup();
+    const base = {
+      studentId: input.students[0],
+      classSlotId: input.slotId,
+      date: input.date,
+    };
+
+    const missing = await createBooking(pg.db, { ...base, type: "SINGLE" });
+    const invalid = await createBooking(pg.db, {
+      ...base,
+      type: "SINGLE",
+      accessChannel: "PARTNER" as BookingInput["accessChannel"],
+    });
+    const wrongType = await createBooking(pg.db, {
+      ...base,
+      type: "FIXED",
+      accessChannel: "STUDIO",
+    });
+
+    for (const result of [missing, invalid, wrongType]) {
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.field).toBe("accessChannel");
+        expect(result.error).toContain("canal");
+      }
+    }
+    expect(await pg.db.select().from(bookings)).toHaveLength(0);
+  });
+
+  it("refuses SINGLE for a student outside ATIVO and AVULSO", async () => {
+    const input = await setup();
+    const base = {
+      classSlotId: input.slotId,
+      date: input.date,
+      type: "SINGLE" as const,
+      accessChannel: "TOTALPASS" as const,
+    };
+
+    for (const status of ["EXPERIMENTAL", "AGUARDANDO_MATRICULA", "INATIVO"] as const) {
+      await pg.db
+        .update(students)
+        .set({ status })
+        .where(eq(students.id, input.students[0]));
+      const result = await createBooking(pg.db, {
+        ...base,
+        studentId: input.students[0],
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.field).toBe("studentId");
+    }
+
+    const missing = await createBooking(pg.db, {
+      ...base,
+      studentId: "00000000-0000-0000-0000-000000000000",
+    });
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.field).toBe("studentId");
+    expect(await pg.db.select().from(bookings)).toHaveLength(0);
+  });
+
+  it("refuses SINGLE for a fixed or already booked student", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const [fixedStudent, bookedStudent] = await createStudents(pg.db, 2);
+    const enrollment = await createEnrollment(pg.db, {
+      studentId: fixedStudent,
+      classSlotId: slotId,
+      startDate: date,
+    });
+    expect(enrollment.ok).toBe(true);
+
+    const fixed = await createBooking(pg.db, {
+      studentId: fixedStudent,
+      classSlotId: slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "STUDIO",
+    });
+    expect(fixed.ok).toBe(false);
+    if (!fixed.ok) {
+      expect(fixed.field).toBe("studentId");
+      expect(fixed.error).toContain("fixo");
+    }
+
+    const first = await createBooking(pg.db, {
+      studentId: bookedStudent,
+      classSlotId: slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "WELLHUB",
+    });
+    expect(first.ok).toBe(true);
+    const duplicate = await createBooking(pg.db, {
+      studentId: bookedStudent,
+      classSlotId: slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "TOTALPASS",
+    });
+    expect(duplicate.ok).toBe(false);
+    if (!duplicate.ok) {
+      expect(duplicate.field).toBe("studentId");
+      expect(duplicate.error).toContain("reserva ativa");
+    }
+    expect(await pg.db.select().from(bookings)).toHaveLength(1);
+  });
+
+  it("confirms only one of two concurrent SINGLE bookings on the last spot", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 1 });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const studentIds = await createStudents(pg.db, 2);
+
+    const attempts = await Promise.allSettled(
+      studentIds.map((studentId, index) =>
+        createBooking(pg.db, {
+          studentId,
+          classSlotId: slotId,
+          date,
+          type: "SINGLE",
+          accessChannel: index === 0 ? "STUDIO" : "WELLHUB",
+        }),
+      ),
+    );
+
+    expect(attempts.every((attempt) => attempt.status === "fulfilled")).toBe(true);
+    const results = attempts.map((attempt) => {
+      if (attempt.status === "rejected") throw attempt.reason;
+      return attempt.value;
+    });
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    const rejected = results.filter((result) => !result.ok);
+    expect(rejected).toHaveLength(1);
+    if (!rejected[0]?.ok) expect(rejected[0].error).toContain("sem vaga");
+    const active = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.status, "ATIVA"));
+    expect(active).toHaveLength(1);
+    expect(active[0]?.bookingType).toBe("SINGLE");
+    expect(await pg.db.select().from(bookingCreditUses)).toHaveLength(0);
   });
 
   it("returns the booked class slot in student history and keeps its order", async () => {

@@ -319,11 +319,11 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] `SINGLE` persiste tipo, canal e status; `booking_credit_uses` e créditos da aluna ficam intocados.
-- [ ] Canal ausente/inválido e aluna fora de `ATIVO`/`AVULSO` são recusados sem escrita.
-- [ ] Duplicidade, fixa, lotação, passado, cancelamento e bloqueio continuam recusados.
-- [ ] Novo teste de concorrência com duas `SINGLE` na última vaga confirma no máximo uma.
-- [ ] Gate: `npm test`.
+- [x] `SINGLE` persiste tipo, canal e status; `booking_credit_uses` e créditos da aluna ficam intocados.
+- [x] Canal ausente/inválido e aluna fora de `ATIVO`/`AVULSO` são recusados sem escrita.
+- [x] Duplicidade, fixa, lotação, passado, cancelamento e bloqueio continuam recusados.
+- [x] Novo teste de concorrência com duas `SINGLE` na última vaga confirma no máximo uma.
+- [x] Gate: `npm test`.
 
 **Tests**: integration
 **Gate**: full
@@ -700,6 +700,7 @@ Proof: run notices | ✓ booking cancellations > restores an experimental and de
 - **Next**: executar Batch 1 (Phase 1), Batch 2 (Phase 2 + Phase 3) e Batch 3 (Phase 4), um commit por task.
 - **Workers**: 20 tasks em 3 batches sequenciais; o autor da tela fica separado do Verifier.
 - **Dispatched:** 2026-12-14 - Batch 1 (Phase 1, T1-T6) - base HEAD db5dd04 - returned: T1 afaea06, T2 007be7e, T3 dd06947, T4 ff1c8f1, T5 b0fa218, T6 a9a432f; gates verdes (599/602/615 full, 228/230/233 quick, build+lint).
-- **Dispatched:** 2026-12-14 - Batch 2 (Phase 2 + Phase 3, T7-T14) - base HEAD 06daa62 - parcial: T7 57b0bfc, T8 9e571fb commitados; worker caiu por sobrecarga durante T9; testes de T9 já escritos no working tree. Retomada T9-T14 despachada em seguida.
+- **Dispatched:** 2026-12-14 - Batch 2 (Phase 2 + Phase 3, T7-T14) - base HEAD 06daa62 - parcial: T7 57b0bfc, T8 9e571fb; worker caiu por sobrecarga durante T9. T9 concluído pelo orquestrador em 82865cb após correção da fixture pré-existente de experimentais em 74902cd (full 629/629).
+- **Dispatched:** 2026-12-15 - Batch 2 continuação (T10-T14) - base HEAD 82865cb - aguardando retorno.
 - **Walk**: `.specs/features/aula-avulsa/walk.mjs` será criado na Phase 4 e cobre cadastro, reserva, aviso, retirada e cancelamento pelo estúdio.
 - **Blocked**: nenhuma decisão de produto pendente além do default de elegibilidade `SINGLE` (`ATIVO`/`AVULSO`), já registrado na spec.

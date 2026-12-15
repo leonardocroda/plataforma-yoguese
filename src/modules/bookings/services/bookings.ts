@@ -6,6 +6,7 @@ import {
   classSlots,
   classTypes,
   fixedEnrollments,
+  students,
 } from "../../../db/schema";
 import { todayInStudio, isDatePast } from "../../classes/domain/occurrences";
 import {
@@ -20,6 +21,14 @@ import { getOccurrenceComposition } from "./composition";
 export type { DbClient };
 
 export type BookingType = (typeof bookings.bookingType.enumValues)[number];
+export type AccessChannel = (typeof bookings.accessChannel.enumValues)[number];
+
+function isAccessChannel(value: unknown): value is AccessChannel {
+  return (
+    typeof value === "string" &&
+    (bookings.accessChannel.enumValues as readonly string[]).includes(value)
+  );
+}
 
 export type Booking = typeof bookings.$inferSelect;
 
@@ -32,6 +41,8 @@ export type BookingInput = {
   classSlotId: string;
   date: string;
   type: BookingType;
+  /** Canal de acesso: obrigatorio na avulsa e proibido nos demais tipos. */
+  accessChannel?: AccessChannel | null;
   /** Credito usado na reposicao: obrigatorio no tipo MAKEUP (CRD-18). */
   creditId?: string | null;
   /** Responsavel pela reserva do credito (rotulo enquanto nao ha auth). */
@@ -56,6 +67,17 @@ export async function createBooking(
   input: BookingInput,
   now: Date = new Date(),
 ): Promise<BookingResult> {
+  if (
+    (input.type === "SINGLE" && !isAccessChannel(input.accessChannel)) ||
+    (input.type !== "SINGLE" && input.accessChannel != null)
+  ) {
+    return {
+      ok: false,
+      error: "canal de acesso invalido para o tipo de reserva",
+      field: "accessChannel",
+    };
+  }
+
   if (isDatePast(input.date, todayInStudio(now))) {
     return {
       ok: false,
@@ -100,6 +122,23 @@ export async function createBooking(
       .from(classSessions)
       .where(eq(classSessions.id, session.id))
       .for("update");
+
+    if (input.type === "SINGLE") {
+      const [student] = await tx
+        .select({ status: students.status })
+        .from(students)
+        .where(eq(students.id, input.studentId));
+      if (
+        !student ||
+        (student.status !== "ATIVO" && student.status !== "AVULSO")
+      ) {
+        return {
+          ok: false,
+          error: "reserva avulsa exige aluno ATIVO ou AVULSO",
+          field: "studentId",
+        };
+      }
+    }
 
     const [duplicate] = await tx
       .select({ id: bookings.id })
@@ -203,6 +242,7 @@ export async function createBooking(
         studentId: input.studentId,
         classSessionId: session.id,
         bookingType: input.type,
+        accessChannel: input.accessChannel ?? null,
         status: "ATIVA",
       })
       .returning();
