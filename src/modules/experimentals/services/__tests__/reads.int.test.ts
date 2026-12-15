@@ -166,8 +166,19 @@ describe("experimental reads", () => {
   });
 
   it("lists every attempt for a phone and separates future from history", async () => {
-    const { sessionId, slotId, date } = await occurrence(3, 2);
+    // A ocorrencia fica estritamente no futuro: se ela caisse em hoje, o insert
+    // da sessao de hoje repetiria o mesmo slot/data (unique). Passado, hoje e
+    // futuro precisam ser datas distintas para a separacao do quadro.
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 2 });
+    const date = addDays(today, 1);
+    const [futureSession] = await pg.db
+      .insert(classSessions)
+      .values({ classSlotId: slotId, sessionDate: date, status: "AGENDADA" })
+      .returning();
+    const sessionId = futureSession.id;
     const pastDate = addDays(date, -7);
+    expect(pastDate < today).toBe(true);
+    expect(date > today).toBe(true);
     const [pastSession] = await pg.db
       .insert(classSessions)
       .values({ classSlotId: slotId, sessionDate: pastDate, status: "AGENDADA" })
