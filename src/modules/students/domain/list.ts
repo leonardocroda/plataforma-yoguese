@@ -26,9 +26,10 @@ export type StudentListRecord = {
 
 const STATUS_ORDER: Record<StudentStatus, number> = {
   ATIVO: 0,
-  AGUARDANDO_MATRICULA: 1,
-  EXPERIMENTAL: 2,
-  INATIVO: 3,
+  AVULSO: 1,
+  AGUARDANDO_MATRICULA: 2,
+  EXPERIMENTAL: 3,
+  INATIVO: 4,
 };
 
 function singleValue(value: string | string[] | undefined): string | undefined {

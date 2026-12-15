@@ -81,6 +81,40 @@ describe("student list", () => {
     ]);
   });
 
+  it("orders AVULSO after ATIVO and before AGUARDANDO_MATRICULA", () => {
+    const people = [
+      student("Experimental", "EXPERIMENTAL"),
+      student("Pendente", "AGUARDANDO_MATRICULA"),
+      student("Avulsa", "AVULSO"),
+      student("Inativa", "INATIVO"),
+      student("Ativa", "ATIVO"),
+    ];
+
+    expect(
+      filterAndSortStudents(people).map((person) => person.status),
+    ).toEqual([
+      "ATIVO",
+      "AVULSO",
+      "AGUARDANDO_MATRICULA",
+      "EXPERIMENTAL",
+      "INATIVO",
+    ]);
+  });
+
+  it("filters students by AVULSO", () => {
+    const query = parseStudentListQuery({ status: "AVULSO" });
+    const people = [
+      student("Ativa", "ATIVO"),
+      student("Avulsa", "AVULSO"),
+      student("Pendente", "AGUARDANDO_MATRICULA"),
+    ];
+
+    expect(query).toEqual({ status: "AVULSO" });
+    expect(
+      filterAndSortStudents(people, query).map((person) => person.name),
+    ).toEqual(["Avulsa"]);
+  });
+
   it("parses canonical and legacy URL params with an active-plan allowlist", () => {
     expect(
       parseStudentListQuery(

@@ -215,9 +215,9 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] `AVULSO` é um status válido no filtro e aparece na ordem definida.
-- [ ] Testes unitários cobrem ordem e filtro por `AVULSO`, sem quebrar os status antigos.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] `AVULSO` é um status válido no filtro e aparece na ordem definida.
+- [x] Testes unitários cobrem ordem e filtro por `AVULSO`, sem quebrar os status antigos.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
 
 **Tests**: unit
 **Gate**: quick
