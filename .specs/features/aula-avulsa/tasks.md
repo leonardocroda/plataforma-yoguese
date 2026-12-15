@@ -278,9 +278,9 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] `Composition` e `CompositionInput` incluem `singleCount`; a soma e as vagas usam o novo campo.
-- [ ] Testes unitários atualizados com `singleCount: 0` e um caso com 1 avulsa.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] `Composition` e `CompositionInput` incluem `singleCount`; a soma e as vagas usam o novo campo.
+- [x] Testes unitários atualizados com `singleCount: 0` e um caso com 1 avulsa.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
 
 **Tests**: unit
 **Gate**: quick

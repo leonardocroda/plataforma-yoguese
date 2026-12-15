@@ -9,11 +9,13 @@ describe("composition (domain)", () => {
         fixedCount: 5,
         makeupCount: 2,
         experimentalCount: 1,
+        singleCount: 0,
       }),
     ).toEqual({
       fixedCount: 5,
       makeupCount: 2,
       experimentalCount: 1,
+      singleCount: 0,
       total: 8,
       availableSpots: 0,
     });
@@ -26,11 +28,13 @@ describe("composition (domain)", () => {
         fixedCount: 0,
         makeupCount: 0,
         experimentalCount: 0,
+        singleCount: 0,
       }),
     ).toEqual({
       fixedCount: 0,
       makeupCount: 0,
       experimentalCount: 0,
+      singleCount: 0,
       total: 0,
       availableSpots: 8,
     });
@@ -42,6 +46,7 @@ describe("composition (domain)", () => {
       fixedCount: 5,
       makeupCount: 2,
       experimentalCount: 2,
+      singleCount: 0,
     });
     expect(result.total).toBe(9);
     expect(result.availableSpots).toBe(-1);
@@ -53,6 +58,7 @@ describe("composition (domain)", () => {
       fixedCount: 3,
       makeupCount: 0,
       experimentalCount: 0,
+      singleCount: 0,
     });
     expect(onlyFixed.total).toBe(3);
     expect(onlyFixed.availableSpots).toBe(2);
@@ -62,8 +68,28 @@ describe("composition (domain)", () => {
       fixedCount: 0,
       makeupCount: 2,
       experimentalCount: 2,
+      singleCount: 0,
     });
     expect(onlyBookings.total).toBe(4);
     expect(onlyBookings.availableSpots).toBe(1);
+  });
+
+  it("sums single bookings into occupancy and available spots", () => {
+    expect(
+      calculateComposition({
+        capacity: 8,
+        fixedCount: 2,
+        makeupCount: 1,
+        experimentalCount: 1,
+        singleCount: 1,
+      }),
+    ).toEqual({
+      fixedCount: 2,
+      makeupCount: 1,
+      experimentalCount: 1,
+      singleCount: 1,
+      total: 5,
+      availableSpots: 3,
+    });
   });
 });

@@ -9,6 +9,7 @@ export type Composition = {
   fixedCount: number;
   makeupCount: number;
   experimentalCount: number;
+  singleCount: number;
   total: number;
   availableSpots: number;
 };
@@ -18,17 +19,22 @@ export type CompositionInput = {
   fixedCount: number;
   makeupCount: number;
   experimentalCount: number;
+  singleCount: number;
 };
 
 export function calculateComposition(
   input: CompositionInput,
 ): Composition {
   const total =
-    input.fixedCount + input.makeupCount + input.experimentalCount;
+    input.fixedCount +
+    input.makeupCount +
+    input.experimentalCount +
+    input.singleCount;
   return {
     fixedCount: input.fixedCount,
     makeupCount: input.makeupCount,
     experimentalCount: input.experimentalCount,
+    singleCount: input.singleCount,
     total,
     availableSpots: input.capacity - total,
   };
