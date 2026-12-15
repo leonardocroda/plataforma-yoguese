@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  check,
   date,
   pgEnum,
   pgTable,
@@ -20,6 +21,13 @@ export const bookingTypeEnum = pgEnum("tipo_reserva", [
   "FIXED",
   "MAKEUP",
   "EXPERIMENTAL",
+  "SINGLE",
+]);
+
+export const accessChannelEnum = pgEnum("canal_acesso", [
+  "STUDIO",
+  "WELLHUB",
+  "TOTALPASS",
 ]);
 
 export const bookingStatusEnum = pgEnum("status_reserva", [
@@ -68,6 +76,7 @@ export const bookings = pgTable(
       .notNull()
       .references(() => classSessions.id),
     bookingType: bookingTypeEnum("booking_type").notNull(),
+    accessChannel: accessChannelEnum("access_channel"),
     status: bookingStatusEnum("status").notNull().default("ATIVA"),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelledBy: bookingCancelledByEnum("cancelled_by"),
@@ -84,5 +93,9 @@ export const bookings = pgTable(
     uniqueIndex("bookings_aluno_ocorrencia_fixa_unica")
       .on(t.studentId, t.classSessionId)
       .where(sql`${t.bookingType} = 'FIXED'`),
+    check(
+      "bookings_access_channel_by_type",
+      sql`(${t.bookingType} = 'SINGLE') = (${t.accessChannel} is not null)`,
+    ),
   ],
 );

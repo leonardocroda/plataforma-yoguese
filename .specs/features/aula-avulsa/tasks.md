@@ -150,10 +150,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] Enums e coluna seguem o Design; reservas existentes ficam com canal nulo.
-- [ ] Check `(booking_type = 'SINGLE') = (access_channel IS NOT NULL)` ativo no banco.
-- [ ] Novo `aula-avulsa-schema.int.test.ts` prova enum, coluna, check e insert legado com canal nulo.
-- [ ] Gate: `npm test`; nenhum teste removido.
+- [x] Enums e coluna seguem o Design; reservas existentes ficam com canal nulo.
+- [x] Check `(booking_type = 'SINGLE') = (access_channel IS NOT NULL)` ativo no banco.
+- [x] Novo `aula-avulsa-schema.int.test.ts` prova enum, coluna, check e insert legado com canal nulo.
+- [x] Gate: `npm test`; nenhum teste removido.
 
 **Tests**: integration
 **Gate**: full
