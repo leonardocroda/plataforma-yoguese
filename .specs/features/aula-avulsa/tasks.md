@@ -257,10 +257,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] A função cobre os quatro tipos e os três canais, com 24h e 23h59.
-- [ ] `SINGLE` sempre devolve `NONE`; `FIXED` gera, `MAKEUP` devolve/cancela, `EXPERIMENTAL` gera.
-- [ ] Testes unitários cobrem cada ramo e uma varredura de todos os valores dos enums.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] A função cobre os quatro tipos e os três canais, com 24h e 23h59.
+- [x] `SINGLE` sempre devolve `NONE`; `FIXED` gera, `MAKEUP` devolve/cancela, `EXPERIMENTAL` gera.
+- [x] Testes unitários cobrem cada ramo e uma varredura de todos os valores dos enums.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
 
 **Tests**: unit
 **Gate**: quick
@@ -700,5 +700,6 @@ Proof: run notices | ✓ booking cancellations > restores an experimental and de
 - **Next**: executar Batch 1 (Phase 1), Batch 2 (Phase 2 + Phase 3) e Batch 3 (Phase 4), um commit por task.
 - **Workers**: 20 tasks em 3 batches sequenciais; o autor da tela fica separado do Verifier.
 - **Dispatched:** 2026-12-14 - Batch 1 (Phase 1, T1-T6) - base HEAD db5dd04 - returned: T1 afaea06, T2 007be7e, T3 dd06947, T4 ff1c8f1, T5 b0fa218, T6 a9a432f; gates verdes (599/602/615 full, 228/230/233 quick, build+lint).
+- **Dispatched:** 2026-12-14 - Batch 2 (Phase 2 + Phase 3, T7-T14) - base HEAD 06daa62 - aguardando retorno.
 - **Walk**: `.specs/features/aula-avulsa/walk.mjs` será criado na Phase 4 e cobre cadastro, reserva, aviso, retirada e cancelamento pelo estúdio.
 - **Blocked**: nenhuma decisão de produto pendente além do default de elegibilidade `SINGLE` (`ATIVO`/`AVULSO`), já registrado na spec.
