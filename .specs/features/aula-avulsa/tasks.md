@@ -171,10 +171,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] `StudentData.birthDate` aceita `string | null`; `AVULSO` não exige nascimento nem plano.
-- [ ] `AVULSO` com plano retorna erro `planId`; `ATIVO` sem plano/nascimento continua recusado.
-- [ ] Testes unitários cobrem `AVULSO` mínimo, data inválida, plano indevido, status inválido e os três campos obrigatórios.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] `StudentData.birthDate` aceita `string | null`; `AVULSO` não exige nascimento nem plano.
+- [x] `AVULSO` com plano retorna erro `planId`; `ATIVO` sem plano/nascimento continua recusado.
+- [x] Testes unitários cobrem `AVULSO` mínimo, data inválida, plano indevido, status inválido e os três campos obrigatórios.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
 
 **Tests**: unit
 **Gate**: quick

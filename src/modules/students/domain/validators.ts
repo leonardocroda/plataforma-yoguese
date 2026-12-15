@@ -1,7 +1,8 @@
 // Validadores puros do cadastro de aluna (STUD-02, PRD 4.4): cada campo
 // obrigatorio e recusado no servidor com erro especifico. O plano so e
 // obrigatorio quando o status e ATIVO (assuncao do spec: Experimental e
-// Aguardando matricula podem nascer sem plano).
+// Aguardando matricula podem nascer sem plano). AVULSO tem cadastro
+// simplificado, sem nascimento obrigatorio e sem plano (AD-052).
 
 import { studentStatusEnum } from "../../../db/schema/students";
 
@@ -22,7 +23,7 @@ export type StudentData = {
   name: string;
   phone: string;
   email: string;
-  birthDate: string;
+  birthDate: string | null;
   enrollmentDate?: string;
   planId?: string | null;
   status: StudentStatus;
@@ -55,7 +56,12 @@ export function validateStudent(data: StudentData): StudentValidationResult {
     errors.push({ field: "email", message: "e-mail invalido" });
   }
 
-  if (!isValidDate(data.birthDate)) {
+  const hasBirthDate = data.birthDate !== null && data.birthDate !== "";
+  if (
+    (data.status === "AVULSO" && hasBirthDate && !isValidDate(data.birthDate)) ||
+    (data.status !== "AVULSO" &&
+      (!data.birthDate || !isValidDate(data.birthDate)))
+  ) {
     errors.push({
       field: "birthDate",
       message: "data de nascimento invalida",
@@ -81,6 +87,13 @@ export function validateStudent(data: StudentData): StudentValidationResult {
     errors.push({
       field: "planId",
       message: "plano obrigatorio para aluna ativa",
+    });
+  }
+
+  if (data.status === "AVULSO" && data.planId) {
+    errors.push({
+      field: "planId",
+      message: "aluna avulsa nao pode ter plano",
     });
   }
 

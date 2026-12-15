@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isValidDate, validateStudent } from "../validators";
 
-// STUD-02, STUD-03: os campos obrigatorios do PRD 4.4 e os 4 status sao
-// recusados/aceitos no servidor com erro por campo.
+// STUD-02, STUD-03 e AVU-01/04/05: os campos obrigatorios e os 5 status
+// sao recusados/aceitos no servidor com erro por campo.
 
 function studentData(
   overrides: Partial<Parameters<typeof validateStudent>[0]> = {},
@@ -70,11 +70,12 @@ describe("student validators", () => {
     }
   });
 
-  it("aceita os 4 status do PRD e plano so e exigido no ATIVO (STUD-03)", () => {
+  it("aceita os 5 status e plano so e exigido no ATIVO (STUD-03)", () => {
     const statuses = [
       "EXPERIMENTAL",
       "AGUARDANDO_MATRICULA",
       "ATIVO",
+      "AVULSO",
       "INATIVO",
     ] as const;
 
@@ -89,13 +90,100 @@ describe("student validators", () => {
     }
   });
 
-  it("recusa status fora dos 4 valores do PRD", () => {
+  it("recusa status fora dos 5 valores", () => {
     const result = validateStudent(
       studentData({ status: "PAUSADO" as never }),
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errors[0].field).toBe("status");
+    }
+  });
+
+  it("accepts an AVULSO with only name, phone and email", () => {
+    const result = validateStudent(
+      studentData({ status: "AVULSO", birthDate: null, planId: null }),
+    );
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("requires a birth date for every status except AVULSO", () => {
+    const statuses = [
+      "EXPERIMENTAL",
+      "AGUARDANDO_MATRICULA",
+      "ATIVO",
+      "INATIVO",
+    ] as const;
+
+    for (const status of statuses) {
+      const result = validateStudent(studentData({ status, birthDate: null }));
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors).toContainEqual(
+          expect.objectContaining({ field: "birthDate" }),
+        );
+      }
+    }
+
+    expect(
+      validateStudent(
+        studentData({ status: "AVULSO", birthDate: "", planId: null }),
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it("rejects a plan on AVULSO", () => {
+    const result = validateStudent(
+      studentData({
+        status: "AVULSO",
+        birthDate: null,
+        planId: "plan-uuid",
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors).toEqual([
+        expect.objectContaining({ field: "planId" }),
+      ]);
+    }
+  });
+
+  it("requires name, phone and email for AVULSO", () => {
+    for (const field of ["name", "phone", "email"] as const) {
+      const result = validateStudent(
+        studentData({
+          status: "AVULSO",
+          birthDate: null,
+          planId: null,
+          [field]: "",
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors).toEqual([
+          expect.objectContaining({ field }),
+        ]);
+      }
+    }
+  });
+
+  it("rejects an invalid optional birth date on AVULSO", () => {
+    const result = validateStudent(
+      studentData({
+        status: "AVULSO",
+        birthDate: "2026-02-30",
+        planId: null,
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors).toEqual([
+        expect.objectContaining({ field: "birthDate" }),
+      ]);
     }
   });
 
