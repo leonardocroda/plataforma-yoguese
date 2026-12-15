@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { users } from "../../db/schema";
-import type { BookingType } from "../bookings/services/bookings";
+import type { AccessChannel, BookingType } from "../bookings/services/bookings";
 import { createBooking as createBookingService } from "../bookings/services/bookings";
 import type { DbClient } from "../bookings/services/sessions";
 import { requireAdminSession } from "../auth/services/session";
@@ -114,6 +114,8 @@ export async function createBookingAction(input: {
   type: BookingType;
   /** Credito da reposicao: obrigatorio quando o tipo e MAKEUP (CRD-18). */
   creditId?: string | null;
+  /** Canal da avulsa: obrigatorio quando o tipo e SINGLE (AVU-11, AVU-17). */
+  accessChannel?: AccessChannel | null;
 }) {
   await requireAdminSession();
   return createBookingService(await dbClient(), input);

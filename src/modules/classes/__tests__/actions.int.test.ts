@@ -190,6 +190,38 @@ describe("admin actions", () => {
     expect(Number(total?.total)).toBe(1);
   });
 
+  it("books an avulsa with the channel", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 8 });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const [student] = await createStudents(pg.db, 1);
+
+    const booking = await createBookingAction({
+      studentId: student,
+      classSlotId: slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "TOTALPASS",
+    });
+
+    expect(booking.ok).toBe(true);
+    if (!booking.ok) return;
+    expect(booking.value).toMatchObject({
+      studentId: student,
+      bookingType: "SINGLE",
+      accessChannel: "TOTALPASS",
+      status: "ATIVA",
+    });
+    const [stored] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, booking.value.id));
+    expect(stored).toMatchObject({
+      bookingType: "SINGLE",
+      accessChannel: "TOTALPASS",
+      status: "ATIVA",
+    });
+  });
+
   it("propagates the no-vacancy error from the booking action", async () => {
     const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 1 });
     const date = nextOccurrence({ weekday: 3 }, today);

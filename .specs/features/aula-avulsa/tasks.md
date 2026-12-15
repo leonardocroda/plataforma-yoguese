@@ -341,10 +341,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] O formulário oferece “Avulsa” e, selecionado, exige Estúdio/Wellhub/TotalPass antes de enviar.
-- [ ] A action recebe e repassa o canal; `SINGLE` sem canal retorna erro no campo.
-- [ ] Teste de markup cobre o tipo e o select de canal; teste de action cobre reserva avulsa com canal.
-- [ ] Gate: `npm test`.
+- [x] O formulário oferece “Avulsa” e, selecionado, exige Estúdio/Wellhub/TotalPass antes de enviar.
+- [x] A action recebe e repassa o canal; `SINGLE` sem canal retorna erro no campo.
+- [x] Teste de markup cobre o tipo e o select de canal; teste de action cobre reserva avulsa com canal.
+- [x] Gate: `npm test` — 637 passed, 0 failed.
 
 **Tests**: unit, integration
 **Gate**: full
