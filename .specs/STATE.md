@@ -488,6 +488,21 @@ só o horário deixa de sumir com a turma, porque as vazias apagadas são recria
 sobrevivente impede a data de voltar a existir. Trade-off: o histórico de uma
 ocorrência vazia não é preservado — não há o que preservar.
 
+### AD-052 - ACTIVE - Aula avulsa: reserva SINGLE com canal e aluna AVULSO (2026-12-14)
+
+User decision after the PM's model: "fechou, segue com a criacao da spec". A
+aula avulsa e uma reserva `SINGLE` de uma ocorrencia, com `access_channel`
+(`STUDIO`, `WELLHUB`, `TOTALPASS`), e a pessoa pode ser uma aluna `AVULSO` com
+cadastro simplificado (nome, telefone, e-mail; sem nascimento, plano ou
+horario fixo). O modelo separa pessoa (status), canal (reserva) e politica de
+ausencia (tipo + canal), em vez de criar um tipo de aluna/reserva por parceiro.
+Nesta versao a avulsa nao gera, devolve nem cancela credito; a politica ja
+reserva a linha futura de uma avulsa paga com credito, que segue a regra da
+reposicao (devolve com 24h ou mais, cancela abaixo). A experimental cadastrada
+permanece com a regra da AD-050; a intencao da PM de "reserva unica sem
+credito" fica fora desta feature. Trade-off: `birth_date` passa a aceitar nulo
+para `AVULSO`, e o enum de status ganha um quinto valor.
+
 ## Handoff
 
 
