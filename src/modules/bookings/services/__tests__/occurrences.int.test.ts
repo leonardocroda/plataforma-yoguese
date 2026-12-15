@@ -188,6 +188,7 @@ describe("occurrences", () => {
       fixedCount: reading.value.fixedCount,
       makeupCount: reading.value.makeupCount,
       experimentalCount: reading.value.experimentalCount,
+      singleCount: reading.value.singleCount,
       total: reading.value.total,
       availableSpots: reading.value.availableSpots,
     });
@@ -195,6 +196,7 @@ describe("occurrences", () => {
       fixedCount: 1,
       makeupCount: 1,
       experimentalCount: 2,
+      singleCount: 0,
       total: 4,
       availableSpots: 0,
     });

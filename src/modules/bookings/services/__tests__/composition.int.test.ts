@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { classSessions, fixedEnrollments, plans, students } from "../../../../db/schema";
+import {
+  bookings,
+  classSessions,
+  fixedEnrollments,
+  plans,
+  students,
+} from "../../../../db/schema";
 import { createStudents, createTestClass, clearTables, grantTestCredit } from "../../../../test/fixtures";
 import { PostgresTestInstance, startPostgres } from "../../../../test/postgres";
 import { todayInStudio, nextOccurrence } from "../../../classes/domain/occurrences";
@@ -81,6 +87,7 @@ describe("occurrence composition", () => {
       fixedCount: 1,
       makeupCount: 1,
       experimentalCount: 0,
+      singleCount: 0,
       total: 2,
       availableSpots: 0,
     });
@@ -92,6 +99,7 @@ describe("occurrence composition", () => {
       expect(reading.value.fixedCount).toBe(composition.fixedCount);
       expect(reading.value.makeupCount).toBe(composition.makeupCount);
       expect(reading.value.experimentalCount).toBe(composition.experimentalCount);
+      expect(reading.value.singleCount).toBe(composition.singleCount);
       expect(reading.value.total).toBe(composition.total);
       expect(reading.value.availableSpots).toBe(composition.availableSpots);
     }
@@ -203,5 +211,98 @@ describe("occurrence composition", () => {
     const reactivated = await getOccurrenceComposition(pg.db, compositionInput);
     expect(reactivated.fixedCount).toBe(1);
     expect(reactivated.availableSpots).toBe(0);
+  });
+
+  it("counts an active SINGLE and reduces the available spot", async () => {
+    const { slotId } = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 2,
+    });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const [session] = await pg.db
+      .insert(classSessions)
+      .values({ classSlotId: slotId, sessionDate: date })
+      .returning();
+    const [active, cancelled] = await createStudents(pg.db, 2);
+
+    await pg.db.insert(bookings).values([
+      {
+        studentId: active,
+        classSessionId: session.id,
+        bookingType: "SINGLE",
+        accessChannel: "WELLHUB",
+        status: "ATIVA",
+      },
+      {
+        studentId: cancelled,
+        classSessionId: session.id,
+        bookingType: "SINGLE",
+        accessChannel: "TOTALPASS",
+        status: "CANCELADA",
+        cancelledBy: "ALUNO",
+        cancelledAt: new Date(),
+      },
+    ]);
+
+    const composition = await getOccurrenceComposition(pg.db, {
+      classSlotId: slotId,
+      sessionId: session.id,
+      date,
+      capacity: 2,
+    });
+
+    expect(composition).toEqual({
+      fixedCount: 0,
+      makeupCount: 0,
+      experimentalCount: 0,
+      singleCount: 1,
+      total: 1,
+      availableSpots: 1,
+    });
+  });
+
+  it("counts SINGLE separately from experimental", async () => {
+    const { slotId } = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 3,
+    });
+    const date = nextOccurrence({ weekday: 3 }, today);
+    const [session] = await pg.db
+      .insert(classSessions)
+      .values({ classSlotId: slotId, sessionDate: date })
+      .returning();
+    const [single, experimental] = await createStudents(pg.db, 2);
+
+    await pg.db.insert(bookings).values([
+      {
+        studentId: single,
+        classSessionId: session.id,
+        bookingType: "SINGLE",
+        accessChannel: "STUDIO",
+        status: "ATIVA",
+      },
+      {
+        studentId: experimental,
+        classSessionId: session.id,
+        bookingType: "EXPERIMENTAL",
+        status: "ATIVA",
+      },
+    ]);
+
+    const composition = await getOccurrenceComposition(pg.db, {
+      classSlotId: slotId,
+      sessionId: session.id,
+      date,
+      capacity: 3,
+    });
+
+    expect(composition).toEqual({
+      fixedCount: 0,
+      makeupCount: 0,
+      experimentalCount: 1,
+      singleCount: 1,
+      total: 2,
+      availableSpots: 1,
+    });
   });
 });

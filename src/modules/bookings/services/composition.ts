@@ -53,6 +53,7 @@ export function calculateOccurrenceComposition(
   let fixedCount = 0;
   let makeupCount = 0;
   let experimentalCount = 0;
+  let singleCount = 0;
 
   for (const student of data.fixedStudents) {
     if (counted.has(student.studentId)) continue;
@@ -68,6 +69,7 @@ export function calculateOccurrenceComposition(
     counted.add(booking.studentId);
     if (booking.type === "FIXED") fixedCount += 1;
     else if (booking.type === "MAKEUP") makeupCount += 1;
+    else if (booking.type === "SINGLE") singleCount += 1;
     else experimentalCount += 1;
   }
 
@@ -78,6 +80,7 @@ export function calculateOccurrenceComposition(
     fixedCount,
     makeupCount,
     experimentalCount,
+    singleCount,
   });
 }
 
