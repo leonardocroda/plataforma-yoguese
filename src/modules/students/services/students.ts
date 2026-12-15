@@ -52,7 +52,7 @@ export type StudentInput = {
   name: string;
   phone: string;
   email: string;
-  birthDate: string;
+  birthDate: string | null;
   enrollmentDate?: string;
   planId?: string | null;
   status: StudentStatus;
@@ -75,9 +75,9 @@ export async function listActiveStudents(db: DbClient): Promise<Student[]> {
   return listStudentsByStatuses(db, ["ATIVO"]);
 }
 
-/** Alunas que podem receber uma reserva manual de reposicao ou experimental. */
+/** Alunas que podem receber uma reserva manual, inclusive avulsa (AD-052). */
 export async function listBookableStudents(db: DbClient): Promise<Student[]> {
-  return listStudentsByStatuses(db, ["ATIVO", "EXPERIMENTAL"]);
+  return listStudentsByStatuses(db, ["ATIVO", "AVULSO", "EXPERIMENTAL"]);
 }
 
 /** Alunas cuja carteira pode ser consultada pelo admin. */
@@ -198,7 +198,7 @@ export async function createStudent(
         name: input.name.trim(),
         phone: input.phone.trim(),
         email,
-        birthDate: input.birthDate,
+        birthDate: input.birthDate || null,
         enrollmentDate: enrollmentDateOrToday(input, now),
         planId: input.planId ?? null,
         status: input.status,
@@ -287,7 +287,7 @@ export async function updateStudent(
         name: input.name.trim(),
         phone: input.phone.trim(),
         email,
-        birthDate: input.birthDate,
+        birthDate: input.birthDate || null,
         // Na edicao, matricula omitida mantem a atual (formulario manda tudo)
         enrollmentDate: input.enrollmentDate || current.enrollmentDate,
         planId: input.planId ?? null,
@@ -318,18 +318,41 @@ export async function setStudentStatus(
   now: Date = new Date(),
 ): Promise<StudentResult> {
   const [current] = await db
-    .select({ planId: students.planId })
+    .select({ planId: students.planId, birthDate: students.birthDate })
     .from(students)
     .where(eq(students.id, input.studentId));
   if (!current) return { ok: false, error: "aluna nao encontrada" };
 
-  // O invariante do cadastro vale no ciclo de vida tambem (STUD-09):
-  // reativar uma aluna sem plano contornaria "plano obrigatorio quando Ativo"
+  // O invariante do cadastro vale no ciclo de vida tambem (STUD-09, AVU-09).
+  if (input.status === "ATIVO" && !current.birthDate) {
+    return {
+      ok: false,
+      error: "birthDate: data de nascimento obrigatoria para aluna ativa",
+      field: "birthDate",
+    };
+  }
   if (input.status === "ATIVO" && !current.planId) {
     return {
       ok: false,
       error: "planId: plano obrigatorio para aluna ativa",
       field: "planId",
+    };
+  }
+  if (input.status === "AVULSO" && current.planId) {
+    return {
+      ok: false,
+      error: "planId: aluna avulsa nao pode ter plano",
+      field: "planId",
+    };
+  }
+  if (
+    input.status === "AVULSO" &&
+    (await countActiveEnrollments(db, input.studentId, todayInStudio(now))) > 0
+  ) {
+    return {
+      ok: false,
+      error: "aluna com horarios fixos ativos nao pode ser avulsa",
+      field: "status",
     };
   }
 
@@ -395,7 +418,7 @@ export async function listStudents(
   // Chamadas legadas sem query conservam exatamente a ordem usada pela Agenda.
   const rows = query
     ? await selection.orderBy(
-        sql`case ${students.status} when 'ATIVO' then 0 when 'AGUARDANDO_MATRICULA' then 1 when 'EXPERIMENTAL' then 2 when 'INATIVO' then 3 else 4 end`,
+        sql`case ${students.status} when 'ATIVO' then 0 when 'AVULSO' then 1 when 'AGUARDANDO_MATRICULA' then 2 when 'EXPERIMENTAL' then 3 when 'INATIVO' then 4 else 5 end`,
         asc(students.name),
       )
     : await selection.orderBy(asc(students.name));

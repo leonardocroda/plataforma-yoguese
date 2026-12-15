@@ -7,7 +7,12 @@ import {
   expect,
   it,
 } from "vitest";
-import { credits, plans, students } from "../../../../db/schema";
+import {
+  credits,
+  fixedEnrollments,
+  plans,
+  students,
+} from "../../../../db/schema";
 import {
   clearTables,
   createStudents,
@@ -759,6 +764,246 @@ describe("students services", () => {
     if (!profile.ok) return;
     expect(profile.value.fixedEnrollments).toHaveLength(1);
     expect(profile.value.fixedEnrollments[0].classSlotId).toBe(wednesday.slotId);
+  });
+
+  it("creates an AVULSO with null birth date and no plan", async () => {
+    const created = await createStudent(
+      pg.db,
+      studentInput({
+        status: "AVULSO",
+        birthDate: "",
+        planId: null,
+      }),
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.value.status).toBe("AVULSO");
+    expect(created.value.birthDate).toBeNull();
+    expect(created.value.planId).toBeNull();
+
+    const updated = await updateStudent(pg.db, {
+      studentId: created.value.id,
+      ...studentInput({
+        email: created.value.email,
+        status: "AVULSO",
+        birthDate: null,
+        planId: null,
+      }),
+    });
+    expect(updated.ok).toBe(true);
+    if (!updated.ok) return;
+
+    const [stored] = await pg.db
+      .select()
+      .from(students)
+      .where(eq(students.id, created.value.id));
+    expect(stored.status).toBe("AVULSO");
+    expect(stored.birthDate).toBeNull();
+    expect(stored.planId).toBeNull();
+  });
+
+  it("rejects a duplicate email for an AVULSO", async () => {
+    const first = await createStudent(
+      pg.db,
+      studentInput({
+        email: "avulsa@teste.com",
+        status: "AVULSO",
+        birthDate: null,
+      }),
+    );
+    expect(first.ok).toBe(true);
+
+    const duplicate = await createStudent(
+      pg.db,
+      studentInput({
+        email: "AVULSA@TESTE.COM",
+        status: "AVULSO",
+        birthDate: null,
+      }),
+    );
+    expect(duplicate.ok).toBe(false);
+    if (!duplicate.ok) {
+      expect(duplicate.field).toBe("email");
+      expect(duplicate.error).toContain("ja cadastrado");
+    }
+    expect(await pg.db.select().from(students)).toHaveLength(1);
+  });
+
+  it("refuses a fixed enrollment for an AVULSO", async () => {
+    const created = await createStudent(
+      pg.db,
+      studentInput({ status: "AVULSO", birthDate: null }),
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const { slotId } = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 8,
+    });
+
+    const enrollment = await createEnrollment(pg.db, {
+      studentId: created.value.id,
+      classSlotId: slotId,
+      startDate: nextOccurrence({ weekday: 3 }, todayInStudio(new Date())),
+    });
+
+    expect(enrollment.ok).toBe(false);
+    if (!enrollment.ok) expect(enrollment.field).toBe("planId");
+    expect(await pg.db.select().from(fixedEnrollments)).toHaveLength(0);
+  });
+
+  it("refuses to activate without birth date or plan", async () => {
+    const plan = await createTestPlan();
+    const withoutPlan = await createStudent(
+      pg.db,
+      studentInput({ status: "AVULSO", birthDate: "1990-05-10" }),
+    );
+    const withoutBirthDate = await createStudent(
+      pg.db,
+      studentInput({ status: "AVULSO", birthDate: null }),
+    );
+    expect(withoutPlan.ok).toBe(true);
+    expect(withoutBirthDate.ok).toBe(true);
+    if (!withoutPlan.ok || !withoutBirthDate.ok) return;
+    await pg.db
+      .update(students)
+      .set({ planId: plan.id })
+      .where(eq(students.id, withoutBirthDate.value.id));
+
+    const missingPlan = await setStudentStatus(pg.db, {
+      studentId: withoutPlan.value.id,
+      status: "ATIVO",
+    });
+    const missingBirthDate = await setStudentStatus(pg.db, {
+      studentId: withoutBirthDate.value.id,
+      status: "ATIVO",
+    });
+
+    expect(missingPlan.ok).toBe(false);
+    if (!missingPlan.ok) expect(missingPlan.field).toBe("planId");
+    expect(missingBirthDate.ok).toBe(false);
+    if (!missingBirthDate.ok) {
+      expect(missingBirthDate.field).toBe("birthDate");
+    }
+    const stored = await pg.db.select().from(students);
+    expect(stored.map((row) => row.status)).toEqual(["AVULSO", "AVULSO"]);
+  });
+
+  it("refuses AVULSO with a plan or an active fixed enrollment", async () => {
+    const plan = await createTestPlan();
+    const created = await createStudent(
+      pg.db,
+      studentInput({ status: "ATIVO", planId: plan.id }),
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const withPlan = await setStudentStatus(pg.db, {
+      studentId: created.value.id,
+      status: "AVULSO",
+    });
+    expect(withPlan.ok).toBe(false);
+    if (!withPlan.ok) expect(withPlan.field).toBe("planId");
+
+    const { slotId } = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity: 8,
+    });
+    const enrollment = await createEnrollment(pg.db, {
+      studentId: created.value.id,
+      classSlotId: slotId,
+      startDate: nextOccurrence({ weekday: 3 }, todayInStudio(new Date())),
+    });
+    expect(enrollment.ok).toBe(true);
+    await pg.db
+      .update(students)
+      .set({ planId: null })
+      .where(eq(students.id, created.value.id));
+
+    const withFixedEnrollment = await setStudentStatus(pg.db, {
+      studentId: created.value.id,
+      status: "AVULSO",
+    });
+    expect(withFixedEnrollment.ok).toBe(false);
+    if (!withFixedEnrollment.ok) {
+      expect(withFixedEnrollment.field).toBe("status");
+    }
+    const [stored] = await pg.db
+      .select()
+      .from(students)
+      .where(eq(students.id, created.value.id));
+    expect(stored.status).toBe("ATIVO");
+  });
+
+  it("lists AVULSO as bookable and keeps it out of the fixed list", async () => {
+    const plan = await createTestPlan();
+    const active = await createStudent(
+      pg.db,
+      studentInput({ name: "Active", status: "ATIVO", planId: plan.id }),
+    );
+    const avulso = await createStudent(
+      pg.db,
+      studentInput({ name: "Avulso", status: "AVULSO", birthDate: null }),
+    );
+    const experimental = await createStudent(
+      pg.db,
+      studentInput({ name: "Experimental", status: "EXPERIMENTAL" }),
+    );
+    expect(active.ok && avulso.ok && experimental.ok).toBe(true);
+    if (!active.ok || !avulso.ok || !experimental.ok) return;
+
+    const bookable = await listBookableStudents(pg.db);
+    const fixed = await listActiveStudents(pg.db);
+
+    expect(bookable.map((row) => row.id)).toEqual([
+      active.value.id,
+      avulso.value.id,
+      experimental.value.id,
+    ]);
+    expect(bookable.map((row) => row.status)).toEqual([
+      "ATIVO",
+      "AVULSO",
+      "EXPERIMENTAL",
+    ]);
+    expect(fixed.map((row) => row.id)).toEqual([active.value.id]);
+  });
+
+  it("orders AVULSO after ATIVO in the student list", async () => {
+    const plan = await createTestPlan();
+    const fixtures: StudentInput[] = [
+      studentInput({
+        name: "Zoe Ativa",
+        status: "ATIVO",
+        planId: plan.id,
+      }),
+      studentInput({
+        name: "Yara Avulsa",
+        status: "AVULSO",
+        birthDate: null,
+      }),
+      studentInput({
+        name: "Xena Pendente",
+        status: "AGUARDANDO_MATRICULA",
+      }),
+      studentInput({
+        name: "Wanda Experimental",
+        status: "EXPERIMENTAL",
+      }),
+      studentInput({ name: "Vera Inativa", status: "INATIVO" }),
+    ];
+    for (const fixture of fixtures) {
+      expect((await createStudent(pg.db, fixture)).ok).toBe(true);
+    }
+
+    const listed = await listStudents(pg.db, {});
+
+    expect(listed.map((row) => row.status)).toEqual([
+      "ATIVO",
+      "AVULSO",
+      "AGUARDANDO_MATRICULA",
+      "EXPERIMENTAL",
+      "INATIVO",
+    ]);
   });
 
   it("includes active and experimental students in booking and credit lists", async () => {

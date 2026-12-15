@@ -192,12 +192,12 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] Criação/edição de `AVULSO` grava nascimento nulo e plano nulo; e-mail duplicado continua recusado.
-- [ ] `setStudentStatus` recusa `ATIVO` sem nascimento/plano e `AVULSO` com plano ou fixa ativa.
-- [ ] `listBookableStudents` inclui `AVULSO`; `listActiveStudents` continua só `ATIVO`; a ordem da lista coloca `AVULSO` após `ATIVO`.
-- [ ] Novo `src/modules/students/__tests__/actions.int.test.ts` prova que criar/editar/status sem ADMIN é recusado.
-- [ ] Testes de integração cobrem criação, duplicidade, fixa recusada, ativação recusada, listagens e ordem.
-- [ ] Gate: `npm test`.
+- [x] Criação/edição de `AVULSO` grava nascimento nulo e plano nulo; e-mail duplicado continua recusado.
+- [x] `setStudentStatus` recusa `ATIVO` sem nascimento/plano e `AVULSO` com plano ou fixa ativa.
+- [x] `listBookableStudents` inclui `AVULSO`; `listActiveStudents` continua só `ATIVO`; a ordem da lista coloca `AVULSO` após `ATIVO`.
+- [x] Novo `src/modules/students/__tests__/actions.int.test.ts` prova que criar/editar/status sem ADMIN é recusado.
+- [x] Testes de integração cobrem criação, duplicidade, fixa recusada, ativação recusada, listagens e ordem.
+- [x] Gate: `npm test`.
 
 **Tests**: integration
 **Gate**: full
