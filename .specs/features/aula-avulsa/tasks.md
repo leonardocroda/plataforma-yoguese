@@ -493,7 +493,7 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 - [x] “Avisos desta aula” mostra a avulsa com status e “sem crédito”.
 - [x] O select de aviso inclui a avulsa com canal; a retirada aparece antes do início.
 - [x] O feedback de aviso/retirada informa “sem crédito” e o tipo Avulsa.
-- [ ] Teste de markup cobre aviso, consequência e botão de retirada; o walk cobre o feedback.
+- [x] Teste de markup cobre aviso, consequência e botão de retirada; o walk cobre o feedback.
 - [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"` — 246 passed, 0 failed.
 
 **Tests**: unit + browser walk
@@ -535,8 +535,8 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 - [x] O resumo separa “N avulsas” de fixas, reposições e experimentais.
 - [x] Os patinhos recebem `singleCount`; a página repassa o campo do read model.
-- [ ] Teste de markup cobre resumo e patinhos; o walk cobre a página real.
-- [x] Gate: `npm run build; npm run lint` — build ok; lint 0 errors (3 pre-existing warnings, 1 fixed).
+- [x] Teste de markup cobre resumo e patinhos; o walk cobre a página real.
+- [x] Gate: `npm run build; npm run lint` — build ok; lint 0 errors (2 pre-existing warnings).
 
 **Tests**: unit + browser walk
 **Gate**: build
@@ -702,5 +702,5 @@ Proof: run notices | ✓ booking cancellations > restores an experimental and de
 - **Dispatched:** 2026-12-14 - Batch 1 (Phase 1, T1-T6) - base HEAD db5dd04 - returned: T1 afaea06, T2 007be7e, T3 dd06947, T4 ff1c8f1, T5 b0fa218, T6 a9a432f; gates verdes (599/602/615 full, 228/230/233 quick, build+lint).
 - **Dispatched:** 2026-12-14 - Batch 2 (Phase 2 + Phase 3, T7-T14) - base HEAD 06daa62 - parcial: T7 57b0bfc, T8 9e571fb; worker caiu por sobrecarga durante T9. T9 concluído pelo orquestrador em 82865cb após correção da fixture pré-existente de experimentais em 74902cd (full 629/629).
 - **Dispatched:** 2026-12-15 - Batch 2 continuação (T10-T14) - base HEAD 82865cb - aguardando retorno.
-- **Walk**: `.specs/features/aula-avulsa/walk.mjs` será criado na Phase 4 e cobre cadastro, reserva, aviso, retirada e cancelamento pelo estúdio.
+- **Walked:** 2026-12-16 - `node .specs/features/aula-avulsa/walk.mjs` no dev server :3001: 17 pass / 0 fail, sem pageerror ou resposta 4xx/5xx. Cenário `Walk AA`: cadastro avulso simplificado (só nome, telefone, e-mail, status e observações), perfil com nascimento “Não informado”, sem plano e histórico `Avulsa`; reserva `SINGLE` pela Agenda com canal obrigatório (Wellhub) e sem crédito; resumo “N avulsas” e patinhos/pílula `Avulsa · Wellhub`; aviso com 24h+ registra cancelamento sem crédito e `Tipo: Avulsa`; retirada devolve a participante com feedback “sem crédito” persistente mesmo após o aviso sumir; segunda reserva com TotalPass e cancelamento pelo estúdio deixa a reserva `CANCELADA|ESTUDIO` sem gerar crédito. Dados do cenário preservados no banco de desenvolvimento para inspeção.
 - **Blocked**: nenhuma decisão de produto pendente além do default de elegibilidade `SINGLE` (`ATIVO`/`AVULSO`), já registrado na spec.
