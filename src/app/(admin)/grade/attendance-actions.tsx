@@ -193,9 +193,9 @@ export function AttendanceActions({
           </ul>
           {studioCancelled > 0 ? <p className="text-[14px]">{studioCancelled} reservas canceladas pelo estúdio.</p> : null}
           {studioCredits > 0 ? <p className="text-[14px]">{studioCredits} créditos do estúdio gerados.</p> : null}
-          <ActionFeedback state={withdrawFeedback} />
         </div>
       ) : null}
+      <ActionFeedback state={withdrawFeedback} />
 
       <form action={formAction} aria-label="Avisar que não vou" className="space-y-4">
         <h3 className="text-[20px] font-extrabold">Avisar que não vou</h3>
