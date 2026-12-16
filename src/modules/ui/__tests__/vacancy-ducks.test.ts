@@ -118,4 +118,47 @@ describe("VacancyDucks", () => {
       "livre",
     ]);
   });
+
+  it("paints avulsa ducks solid peach and counts them as occupied", () => {
+    const html = render({ fixed: 1, makeup: 1, experimental: 1, single: 2 });
+
+    expect(ducks(html, "fixo")).toBe(1);
+    expect(ducks(html, "rep")).toBe(1);
+    expect(ducks(html, "exp")).toBe(1);
+    expect(ducks(html, "eu")).toBe(2);
+    expect(ducks(html, "livre")).toBe(3);
+    expect(html).toContain('aria-label="3 vagas livres de 8"');
+    const order = [...html.matchAll(/class="pato (fixo|rep|exp|eu|livre)"/g)].map(
+      (m) => m[1],
+    );
+    expect(order).toEqual([
+      "fixo",
+      "rep",
+      "exp",
+      "eu",
+      "eu",
+      "livre",
+      "livre",
+      "livre",
+    ]);
+  });
+
+  it("keeps avulsa ducks visible on overflow", () => {
+    const html = render({ fixed: 8, makeup: 1, single: 1 });
+    const total = [...html.matchAll(/class="pato /g)].length;
+
+    expect(total).toBe(8);
+    expect(ducks(html, "rep")).toBe(1);
+    expect(ducks(html, "eu")).toBe(1);
+    expect(ducks(html, "livre")).toBe(0);
+    expect(html).toContain('aria-label="0 vagas livres de 8"');
+  });
+
+  it("paints avulsa dots in the admin mini grid", () => {
+    const html = render({ fixed: 2, single: 1, size: "sm" });
+
+    expect(html.split('class="dot eu"').length - 1).toBe(1);
+    expect(html.split('class="dot livre"').length - 1).toBe(5);
+    expect(html).toContain('aria-label="5 vagas livres de 8"');
+  });
 });

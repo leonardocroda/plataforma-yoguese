@@ -512,10 +512,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] `single` ocupa patinhos pessego e entra na contagem de livres/overflow.
-- [ ] Participante avulsa mostra “Avulsa · Wellhub/TotalPass/Estúdio”.
-- [ ] Testes de markup cobrem patinhos com avulsa, overflow e pílula.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] `single` ocupa patinhos pessego e entra na contagem de livres/overflow.
+- [x] Participante avulsa mostra “Avulsa · Wellhub/TotalPass/Estúdio”.
+- [x] Testes de markup cobrem patinhos com avulsa, overflow e pílula.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"` — 250 passed, 0 failed.
 
 **Tests**: unit
 **Gate**: quick

@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 // capacidade real chega pela prop; o default preserva as 8 vagas do guia.
 // Estado: fixo (preto solido), reposicao (pena, contorno
 // preto), experimental (pontilhado pessego), sua vaga (pessego solido) e livre
-// (tracejado cinza). A regra de negocio - fixo, reposicao e experimental
-// ocupam vaga do mesmo jeito - vive na composicao; aqui e so a leitura visual.
+// (tracejado cinza). A avulsa reutiliza o pessego solido ("sua vaga"). A regra
+// de negocio - fixo, reposicao, experimental e avulsa ocupam vaga do mesmo
+// jeito - vive na composicao; aqui e so a leitura visual.
 // Rotulo acessivel ("N vagas livres de 8") para leitor de tela, sem texto
 // visivel duplicado (BRAND-09). O pato nunca e redesenhado: o desenho e o do
 // guia, em paths.
@@ -39,6 +40,7 @@ export function VacancyDucks({
   fixed = 0,
   makeup = 0,
   experimental = 0,
+  single = 0,
   own = false,
   size = "xs",
   capacity = DEFAULT_CAPACITY,
@@ -48,6 +50,8 @@ export function VacancyDucks({
   fixed?: number;
   makeup?: number;
   experimental?: number;
+  /** Avulsas ativas: ocupam vaga com o estado pessego solido ("sua vaga"). */
+  single?: number;
   own?: boolean;
   size?: DuckSize;
   /** Capacidade real da turma. */
@@ -56,7 +60,7 @@ export function VacancyDucks({
   label?: string;
   children?: ReactNode;
 }) {
-  const occupied = fixed + makeup + experimental + (own ? 1 : 0);
+  const occupied = fixed + makeup + experimental + single + (own ? 1 : 0);
   const free = Math.max(0, capacity - occupied);
   const states: DuckState[] = [];
   const push = (state: DuckState, count: number) => {
@@ -69,6 +73,7 @@ export function VacancyDucks({
     push("fixo", fixed);
     push("rep", makeup);
     push("exp", experimental);
+    push("eu", single);
     if (own) push("eu", 1);
   } else {
     // Turma lotada demais nao pode sumir com o pato de alguem: cada tipo
@@ -77,7 +82,7 @@ export function VacancyDucks({
       ["fixo", fixed],
       ["rep", makeup],
       ["exp", experimental],
-      ["eu", own ? 1 : 0],
+      ["eu", single + (own ? 1 : 0)],
     ];
     for (const [kind, count] of kinds) {
       if (count > 0 && states.length < capacity) states.push(kind);

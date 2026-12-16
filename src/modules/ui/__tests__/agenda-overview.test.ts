@@ -147,7 +147,7 @@ describe("OccurrenceDetail", () => {
         occurrence: {
           ...occurrence,
           participants: [
-            { id: "student-1", studentId: "student-1", name: "Ana", kind: "fixo" },
+            { id: "student-1", studentId: "student-1", name: "Ana", kind: "fixo", accessChannel: null },
           ],
         },
         view: "dia",

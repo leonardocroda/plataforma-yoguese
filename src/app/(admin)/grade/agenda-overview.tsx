@@ -26,7 +26,8 @@ export type CreditOption = { id: string; label: string };
 export type GradeParticipant = {
   id: string;
   name: string;
-  kind: "fixo" | "reposição" | "experimental";
+  kind: "fixo" | "reposição" | "experimental" | "avulsa";
+  accessChannel: AccessChannel | null;
   studentId: string | null;
   bookingId: string | null;
 };

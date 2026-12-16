@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ACCESS_CHANNEL_LABELS } from "../../../modules/bookings/domain/access-channel";
 import { buildGradeOccurrenceHref, type CalendarView } from "../../../modules/bookings/domain/calendar";
 import {
   formatCalendarDayMonth,
@@ -20,11 +21,16 @@ function ParticipantRow({
   participant: GradeParticipant;
   profileHref: (studentId: string) => string;
 }) {
+  const channel = participant.accessChannel
+    ? ` · ${ACCESS_CHANNEL_LABELS[participant.accessChannel]}`
+    : "";
   const chip = participant.kind === "fixo"
     ? <span className="inline-flex min-h-[26px] items-center rounded-full border border-[var(--preto)] bg-[var(--preto)] px-[10px] py-[2px] text-[11.5px] font-semibold text-[color:var(--pena)]">Fixa</span>
     : participant.kind === "reposição"
       ? <span className="inline-flex min-h-[26px] items-center rounded-full border border-[var(--linha)] bg-[var(--pena)] px-[10px] py-[2px] text-[11.5px] font-semibold">Reposição</span>
-      : <span className="inline-flex min-h-[26px] items-center rounded-full border border-[var(--pessego)] bg-[var(--pessego-claro)] px-[10px] py-[2px] text-[11.5px] font-semibold">Experimental</span>;
+      : participant.kind === "avulsa"
+        ? <span className="inline-flex min-h-[26px] items-center rounded-full border border-[var(--pessego)] bg-[var(--pessego-claro)] px-[10px] py-[2px] text-[11.5px] font-semibold">Avulsa{channel}</span>
+        : <span className="inline-flex min-h-[26px] items-center rounded-full border border-[var(--pessego)] bg-[var(--pessego-claro)] px-[10px] py-[2px] text-[11.5px] font-semibold">Experimental</span>;
 
   return (
     <li className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-t border-[var(--linha)]">
