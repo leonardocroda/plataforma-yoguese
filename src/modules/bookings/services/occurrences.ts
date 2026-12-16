@@ -215,6 +215,7 @@ export async function listOccurrences(
               studentId: bookings.studentId,
               classSessionId: bookings.classSessionId,
               bookingType: bookings.bookingType,
+              accessChannel: bookings.accessChannel,
               status: bookings.status,
               cancelledBy: bookings.cancelledBy,
               studentStatus: students.status,

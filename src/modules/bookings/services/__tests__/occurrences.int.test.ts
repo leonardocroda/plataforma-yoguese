@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { bookings, classSessions, classSlots, credits } from "../../../../db/schema";
+import { bookings, classSessions, classSlots, credits, students } from "../../../../db/schema";
 import {
   createExperimental,
   createStudents,
@@ -11,6 +11,7 @@ import {
 } from "../../../../test/fixtures";
 import { PostgresTestInstance, startPostgres } from "../../../../test/postgres";
 import { grantCredit } from "../../../credits/services/credits";
+import { cancelOccurrenceByStudio } from "../../../credits/services/cancellations";
 import { createEnrollment } from "../../../students/services/enrollments";
 import { blockClassSlotDate } from "../../../classes/services/blocks";
 import { studioDateTimeToInstant } from "../../../classes/domain/occurrences";
@@ -548,5 +549,139 @@ describe("occurrences", () => {
     expect(listed.ok).toBe(true);
     if (!listed.ok) return;
     expect(listed.value[0].notices).toEqual([]);
+  });
+
+  it("reads an active avulsa with its channel and single count", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 4 });
+    const date = "2026-11-17";
+    const [studentId] = await createStudents(pg.db, 1);
+    await pg.db
+      .update(students)
+      .set({ status: "AVULSO", birthDate: null, planId: null })
+      .where(eq(students.id, studentId));
+    const booked = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: slotId,
+        date,
+        type: "SINGLE",
+        accessChannel: "WELLHUB",
+      },
+      NOW,
+    );
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
+
+    const listed = await listOccurrences(pg.db, { from: date, to: date, now: NOW });
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    const occurrence = listed.value[0];
+    expect(occurrence.composition.singleCount).toBe(1);
+    expect(occurrence.composition.availableSpots).toBe(3);
+    expect(occurrence.participants).toEqual([
+      {
+        id: studentId,
+        name: expect.any(String),
+        kind: "avulsa",
+        accessChannel: "WELLHUB",
+        studentId,
+        bookingId: booked.value.id,
+      },
+    ]);
+    expect(occurrence.notices).toEqual([]);
+  });
+
+  it("reads an avulsa notice with its channel and no credit", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 4 });
+    const date = "2026-11-17";
+    const [studentId] = await createStudents(pg.db, 1);
+    const booked = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: slotId,
+        date,
+        type: "SINGLE",
+        accessChannel: "TOTALPASS",
+      },
+      NOW,
+    );
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
+
+    const start = studioDateTimeToInstant(date, "19:00:00");
+    const lateNotice = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: booked.value.id, adminLabel: "Admin" },
+      new Date(start.getTime() - (23 * 60 + 30) * 60 * 1000),
+    );
+    expect(lateNotice.ok).toBe(true);
+
+    const listed = await listOccurrences(pg.db, { from: date, to: date, now: NOW });
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    const occurrence = listed.value[0];
+    expect(occurrence.participants).toEqual([]);
+    expect(occurrence.composition.singleCount).toBe(0);
+    expect(occurrence.composition.availableSpots).toBe(4);
+    expect(occurrence.notices).toEqual([
+      {
+        id: booked.value.id,
+        studentId,
+        name: expect.any(String),
+        status: "FALTA",
+        bookingType: "SINGLE",
+        accessChannel: "TOTALPASS",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
+      },
+    ]);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+  });
+
+  it("cancels an avulsa by the studio without credit and keeps it out of notices", async () => {
+    const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 4 });
+    const date = "2026-11-17";
+    const [studentId] = await createStudents(pg.db, 1);
+    const booked = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: slotId,
+        date,
+        type: "SINGLE",
+        accessChannel: "STUDIO",
+      },
+      NOW,
+    );
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
+
+    const listed = await listOccurrences(pg.db, { from: date, to: date, now: NOW });
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    const sessionId = listed.value[0].sessionId;
+
+    const cancelled = await cancelOccurrenceByStudio(pg.db, { classSessionId: sessionId }, NOW);
+    expect(cancelled.ok).toBe(true);
+    if (cancelled.ok) {
+      expect(cancelled.value.cancelledBookings).toBe(1);
+      expect(cancelled.value.grantedCredits).toBe(0);
+    }
+
+    const relisted = await listOccurrences(pg.db, { from: date, to: date, now: NOW });
+    expect(relisted.ok).toBe(true);
+    if (!relisted.ok) return;
+    const occurrence = relisted.value[0];
+    expect(occurrence.sessionStatus).toBe("CANCELADA");
+    expect(occurrence.studioCancelled).toBe(1);
+    expect(occurrence.studioCredits).toBe(0);
+    expect(occurrence.notices).toEqual([]);
+    expect(occurrence.participants).toEqual([]);
+    expect(occurrence.composition.singleCount).toBe(0);
+    expect(occurrence.composition.availableSpots).toBe(4);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
   });
 });

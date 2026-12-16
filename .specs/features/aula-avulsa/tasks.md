@@ -448,10 +448,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] `OccurrenceRow.composition.singleCount` e participantes/avisos com canal chegam à grade.
-- [ ] Aviso de avulsa aparece em “Avisos desta aula”; cancelamento pelo estúdio conta sem crédito.
-- [ ] Testes de integração de `occurrences.int.test.ts` cobrem avulsa ativa, avisada e cancelada pelo estúdio.
-- [ ] Gate: `npm test`.
+- [x] `OccurrenceRow.composition.singleCount` e participantes/avisos com canal chegam à grade.
+- [x] Aviso de avulsa aparece em “Avisos desta aula”; cancelamento pelo estúdio conta sem crédito.
+- [x] Testes de integração de `occurrences.int.test.ts` cobrem avulsa ativa, avisada e cancelada pelo estúdio.
+- [x] Gate: `npm test` — 651 passed, 0 failed.
 
 **Tests**: integration
 **Gate**: full
