@@ -598,4 +598,35 @@ describe("studio cancellation", () => {
       .where(eq(bookings.classSessionId, sessionId));
     expect(booking.status).toBe("CANCELADA");
   });
+
+  it("cancels an avulsa without generating a credit", async () => {
+    const { slotId, sessionId } = await setupClass();
+    const [studentId] = await createStudents(pg.db, 1);
+    await pg.db.insert(bookings).values({
+      studentId,
+      classSessionId: sessionId,
+      bookingType: "SINGLE",
+      accessChannel: "WELLHUB",
+      status: "ATIVA",
+    });
+
+    const result = await cancelOccurrenceByStudio(
+      pg.db,
+      { classSessionId: sessionId },
+      cancelNow,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.cancelledBookings).toBe(1);
+    }
+
+    const [stored] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.classSessionId, sessionId));
+    expect(stored.status).toBe("CANCELADA");
+    expect(stored.cancelledBy).toBe("ESTUDIO");
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
+  });
 });

@@ -13,8 +13,8 @@ import type { DbClient } from "../../bookings/services/sessions";
 import {
   absenceCreditExpiresAt,
   hoursUntilOccurrence,
-  isEligibleForCredit,
 } from "../domain/credit-rules";
+import { resolveAbsence } from "../domain/absence-policy";
 import {
   cancelCredit,
   grantCredit,
@@ -30,7 +30,7 @@ export type BookingNonAttendanceInput = {
   adminLabel?: string;
 };
 
-export type BookingCreditEffect = "RETURNED" | "CANCELLED" | "GRANTED";
+export type BookingCreditEffect = "RETURNED" | "CANCELLED" | "GRANTED" | "NONE";
 
 export type BookingNonAttendanceResult =
   | {
@@ -39,7 +39,7 @@ export type BookingNonAttendanceResult =
         booking: Booking;
         noticeHours: number;
         status: "CANCELADA" | "FALTA";
-        credit: Credit;
+        credit: Credit | null;
         creditEffect: BookingCreditEffect;
       };
     }
@@ -55,10 +55,13 @@ class CreditMovementFailure extends Error {
 }
 
 /**
- * Aviso de nao comparecimento de reposicao e experimental cadastrada (AD-050).
- * A reposicao segue a regra de 24h e movimenta o credito original. A
- * experimental sempre fica CANCELADA e recebe um credito novo de reposicao com
- * vencimento ancorado na aula perdida. Tudo grava em uma unica transacao.
+ * Aviso de nao comparecimento de reposicao, experimental cadastrada (AD-050)
+ * e avulsa (SINGLE). A reposicao segue a regra de 24h e movimenta o credito
+ * original. A experimental sempre fica CANCELADA e recebe um credito novo de
+ * reposicao com vencimento ancorado na aula perdida. A avulsa segue a mesma
+ * antecedencia, mas nao gera, devolve nem cancela credito. O status e o
+ * efeito vem da politica unica (resolveAbsence). Tudo grava em uma unica
+ * transacao.
  */
 export async function registerBookingNonAttendance(
   db: DbClient,
@@ -96,10 +99,14 @@ export async function registerBookingNonAttendance(
       if (!booking) {
         return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
       }
-      if (booking.bookingType !== "MAKEUP" && booking.bookingType !== "EXPERIMENTAL") {
+      if (
+        booking.bookingType !== "MAKEUP" &&
+        booking.bookingType !== "EXPERIMENTAL" &&
+        booking.bookingType !== "SINGLE"
+      ) {
         return {
           ok: false,
-          error: "reserva nao e reposicao ou experimental cadastrada",
+          error: "reserva nao e reposicao, experimental ou avulsa",
           field: "bookingId",
         };
       }
@@ -135,11 +142,44 @@ export async function registerBookingNonAttendance(
         };
       }
 
+      const outcome = resolveAbsence({
+        bookingType: booking.bookingType,
+        accessChannel: booking.accessChannel,
+        noticeHours,
+      });
+
+      // A avulsa nao movimenta credito: 24h ou mais vira CANCELADA, abaixo
+      // vira FALTA, sempre com a vaga liberada (AVU-23, AVU-24, AVU-25).
+      if (booking.bookingType === "SINGLE") {
+        const [cancelled] = await tx
+          .update(bookings)
+          .set({
+            status: outcome.status,
+            cancelledAt: now,
+            cancelledBy: "ALUNO",
+            updatedAt: now,
+          })
+          .where(eq(bookings.id, booking.id))
+          .returning();
+        if (!cancelled) throw new CreditMovementFailure("falha ao gravar o aviso");
+
+        return {
+          ok: true,
+          value: {
+            booking: cancelled,
+            noticeHours,
+            status: outcome.status,
+            credit: null,
+            creditEffect: "NONE",
+          },
+        };
+      }
+
       if (booking.bookingType === "EXPERIMENTAL") {
         const [cancelled] = await tx
           .update(bookings)
           .set({
-            status: "CANCELADA",
+            status: outcome.status,
             cancelledAt: now,
             cancelledBy: "ALUNO",
             updatedAt: now,
@@ -208,8 +248,8 @@ export async function registerBookingNonAttendance(
         };
       }
 
-      const eligible = isEligibleForCredit(noticeHours);
-      const status = eligible ? ("CANCELADA" as const) : ("FALTA" as const);
+      const eligible = outcome.credit === "RETURN";
+      const status = outcome.status;
       const [cancelled] = await tx
         .update(bookings)
         .set({

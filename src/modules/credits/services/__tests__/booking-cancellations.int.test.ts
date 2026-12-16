@@ -123,6 +123,33 @@ describe("booking cancellations", () => {
     return { booking: booked.value, slotId, sessionId: materialized.value.id, studentId };
   }
 
+  async function setupSingle(capacity = 8) {
+    const { slotId } = await createTestClass(pg.db, {
+      weekday: 3,
+      capacity,
+      startTime: START_TIME,
+      endTime: "20:00:00",
+    });
+    const [studentId] = await createStudents(pg.db, 1);
+    await pg.db
+      .update(students)
+      .set({ status: "AVULSO", birthDate: null, planId: null })
+      .where(eq(students.id, studentId));
+    const materialized = await materializeSession(pg.db, { classSlotId: slotId, date });
+    expect(materialized.ok).toBe(true);
+    if (!materialized.ok) throw new Error(materialized.error);
+    const booked = await createBooking(pg.db, {
+      studentId,
+      classSlotId: slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "WELLHUB",
+    });
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) throw new Error(booked.error);
+    return { booking: booked.value, slotId, sessionId: materialized.value.id, studentId };
+  }
+
   async function composition(slotId: string, sessionId: string, capacity = 8) {
     return getOccurrenceComposition(pg.db, {
       classSlotId: slotId,
@@ -1089,5 +1116,128 @@ describe("booking cancellations", () => {
     expect(booking.status).toBe("ATIVA");
     expect(await pg.db.select().from(credits)).toHaveLength(0);
     expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
+  });
+
+  it("cancels an avulsa at 24 hours with no credit and releases the spot", async () => {
+    const setup = await setupSingle();
+    const result = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.status).toBe("CANCELADA");
+    expect(result.value.booking.status).toBe("CANCELADA");
+    expect(result.value.booking.cancelledBy).toBe("ALUNO");
+    expect(result.value.credit).toBeNull();
+    expect(result.value.creditEffect).toBe("NONE");
+    expect(result.value.noticeHours).toBe(24);
+
+    const after = await composition(setup.slotId, setup.sessionId);
+    expect(after.singleCount).toBe(0);
+    expect(after.availableSpots).toBe(8);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
+  });
+
+  it("records an avulsa absence at 23 hours 59 minutes with no credit", async () => {
+    const setup = await setupSingle();
+    const at2359 = new Date(noticeInstant(24).getTime() + 60_000);
+    const result = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      at2359,
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.status).toBe("FALTA");
+    expect(result.value.booking.status).toBe("FALTA");
+    expect(result.value.booking.cancelledBy).toBe("ALUNO");
+    expect(result.value.credit).toBeNull();
+    expect(result.value.creditEffect).toBe("NONE");
+
+    const after = await composition(setup.slotId, setup.sessionId);
+    expect(after.singleCount).toBe(0);
+    expect(after.availableSpots).toBe(8);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
+  });
+
+  it("refuses invalid or started avulsa notices without changes", async () => {
+    const setup = await setupSingle();
+
+    const missing = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: EMPTY_UUID, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    expect(missing.ok).toBe(false);
+
+    const [fixedStudent] = await createStudents(pg.db, 1);
+    const [fixedBooking] = await pg.db
+      .insert(bookings)
+      .values({
+        studentId: fixedStudent,
+        classSessionId: setup.sessionId,
+        bookingType: "FIXED",
+        status: "ATIVA",
+      })
+      .returning();
+    const wrongType = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: fixedBooking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    expect(wrongType.ok).toBe(false);
+
+    const started = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(0),
+    );
+    expect(started.ok).toBe(false);
+
+    const [storedSingle] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, setup.booking.id));
+    expect(storedSingle.status).toBe("ATIVA");
+    expect(storedSingle.cancelledAt).toBeNull();
+    const after = await composition(setup.slotId, setup.sessionId);
+    expect(after.singleCount).toBe(1);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+  });
+
+  it("accepts only one concurrent avulsa notice", async () => {
+    const setup = await setupSingle();
+    const now = noticeInstant(24);
+
+    const attempts = await Promise.all([
+      registerBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+      registerBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+    ]);
+
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    expect(attempts.filter((attempt) => !attempt.ok)).toHaveLength(1);
+    const [stored] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, setup.booking.id));
+    expect(stored.status).toBe("CANCELADA");
+    const after = await composition(setup.slotId, setup.sessionId);
+    expect(after.singleCount).toBe(0);
+    expect(after.availableSpots).toBe(8);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
   });
 });

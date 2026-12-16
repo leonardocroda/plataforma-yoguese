@@ -383,12 +383,12 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] 24h marca `CANCELADA`; 23h59 marca `FALTA`; ambos liberam a vaga e não movimentam crédito.
-- [ ] Reserva não `SINGLE`, não `ATIVA`, ocorrência cancelada/bloqueada ou início chegado são recusados sem mudança.
-- [ ] Avisos concorrentes aceitam no máximo um.
-- [ ] Estúdio cancela a avulsa com `cancelled_by = ESTUDIO` e sem crédito.
-- [ ] Action de aviso/retirada sem ADMIN é recusada.
-- [ ] Gate: `npm test`.
+- [x] 24h marca `CANCELADA`; 23h59 marca `FALTA`; ambos liberam a vaga e não movimentam crédito.
+- [x] Reserva não `SINGLE`, não `ATIVA`, ocorrência cancelada/bloqueada ou início chegado são recusados sem mudança.
+- [x] Avisos concorrentes aceitam no máximo um.
+- [x] Estúdio cancela a avulsa com `cancelled_by = ESTUDIO` e sem crédito.
+- [x] Action de aviso/retirada sem ADMIN é recusada.
+- [x] Gate: `npm test` — 643 passed, 0 failed.
 
 **Tests**: integration
 **Gate**: full

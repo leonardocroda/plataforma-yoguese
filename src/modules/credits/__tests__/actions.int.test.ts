@@ -676,6 +676,36 @@ describe("credit actions", () => {
     expect(withdrawalError).toBeInstanceOf(Error);
     expect((withdrawalError as { digest?: string }).digest ?? "").toContain("/login");
   });
+
+  it("refuses avulsa notice and withdrawal without an admin session", async () => {
+    const { slotId, date } = await createOccurrence(48);
+    const [studentId] = await createStudents(pg.db, 1);
+    const booked = await createBooking(pg.db, {
+      studentId,
+      classSlotId: slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "STUDIO",
+    });
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
+
+    authTestState.jar.clear();
+    const input = { bookingId: booked.value.id };
+    const noticeError = await registerBookingNonAttendanceAction(input).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    const withdrawalError = await withdrawBookingNonAttendanceAction(input).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+
+    expect(noticeError).toBeInstanceOf(Error);
+    expect((noticeError as { digest?: string }).digest ?? "").toContain("/login");
+    expect(withdrawalError).toBeInstanceOf(Error);
+    expect((withdrawalError as { digest?: string }).digest ?? "").toContain("/login");
+  });
 });
 
 // Segredo do ambiente de teste: setSessionCookie assina com ele
