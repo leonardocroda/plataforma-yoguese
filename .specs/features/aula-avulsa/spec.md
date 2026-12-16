@@ -179,37 +179,37 @@ A feature cria a aluna avulsa com cadastro simplificado, a reserva avulsa com ca
 | AVU-08 | P1: Cadastro da avulsa | Phase 1 | Done |
 | AVU-09 | P1: Cadastro da avulsa | Phase 1 | Done |
 | AVU-10 | P1: Cadastro da avulsa | Phase 1 | Done |
-| AVU-11 | P1: Reserva avulsa | - | Pending |
-| AVU-12 | P1: Reserva avulsa | - | Pending |
+| AVU-11 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-12 | P1: Reserva avulsa | Phase 2 | Done |
 | AVU-13 | P1: Reserva avulsa | - | Pending |
 | AVU-14 | P1: Reserva avulsa | - | Pending |
 | AVU-15 | P1: Reserva avulsa | - | Pending |
 | AVU-16 | P1: Reserva avulsa | - | Pending |
-| AVU-17 | P1: Reserva avulsa | - | Pending |
-| AVU-18 | P1: Reserva avulsa | - | Pending |
-| AVU-19 | P1: Reserva avulsa | - | Pending |
-| AVU-20 | P1: Reserva avulsa | - | Pending |
-| AVU-21 | P1: Reserva avulsa | - | Pending |
-| AVU-22 | P1: Reserva avulsa | - | Pending |
-| AVU-23 | P1: Aviso da avulsa | - | Pending |
-| AVU-24 | P1: Aviso da avulsa | - | Pending |
-| AVU-25 | P1: Aviso da avulsa | - | Pending |
+| AVU-17 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-18 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-19 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-20 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-21 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-22 | P1: Reserva avulsa | Phase 2 | Done |
+| AVU-23 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-24 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-25 | P1: Aviso da avulsa | Phase 3 | Done |
 | AVU-26 | P1: Aviso da avulsa | - | Pending |
-| AVU-27 | P1: Aviso da avulsa | - | Pending |
-| AVU-28 | P1: Aviso da avulsa | - | Pending |
-| AVU-29 | P1: Aviso da avulsa | - | Pending |
-| AVU-30 | P1: Aviso da avulsa | - | Pending |
+| AVU-27 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-28 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-29 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-30 | P1: Aviso da avulsa | Phase 3 | Done |
 | AVU-31 | P1: Aviso da avulsa | - | Pending |
 | AVU-32 | P1: Aviso da avulsa | - | Pending |
-| AVU-33 | P1: Aviso da avulsa | - | Pending |
-| AVU-34 | P1: Aviso da avulsa | - | Pending |
-| AVU-35 | P1: Política de ausência | - | Pending |
-| AVU-36 | P1: Política de ausência | - | Pending |
-| AVU-37 | P1: Política de ausência | - | Pending |
-| AVU-38 | P1: Política de ausência | - | Pending |
-| AVU-39 | P1: Política de ausência | - | Pending |
-| AVU-40 | P1: Política de ausência | - | Pending |
-| AVU-41 | P1: Política de ausência | - | Pending |
+| AVU-33 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-34 | P1: Aviso da avulsa | Phase 3 | Done |
+| AVU-35 | P1: Política de ausência | Phase 2 | Done |
+| AVU-36 | P1: Política de ausência | Phase 2 | Done |
+| AVU-37 | P1: Política de ausência | Phase 2 | Done |
+| AVU-38 | P1: Política de ausência | Phase 2 | Done |
+| AVU-39 | P1: Política de ausência | Phase 2 | Done |
+| AVU-40 | P1: Política de ausência | Phase 2 | Done |
+| AVU-41 | P1: Política de ausência | Phase 2 | Done |
 
 **Coverage:** 41 total, 0 mapped to tasks (tasks not created yet), 41 unmapped.
 
