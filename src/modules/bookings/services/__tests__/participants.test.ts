@@ -25,8 +25,9 @@ function enrollment(
 function booking(
   id: string,
   studentId: string,
-  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL",
+  bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE",
   status: "ATIVA" | "CANCELADA" | "FALTA" = "ATIVA",
+  accessChannel: "STUDIO" | "WELLHUB" | "TOTALPASS" | null = null,
 ) {
   return {
     id,
@@ -34,6 +35,7 @@ function booking(
     bookingType,
     status,
     cancelledBy: status === "ATIVA" ? null : "ALUNO",
+    accessChannel,
   };
 }
 
@@ -70,6 +72,7 @@ describe("participants", () => {
         id: "fixed-student",
         name: "Ana Fixa",
         kind: "fixo",
+        accessChannel: null,
         studentId: "fixed-student",
         bookingId: null,
       },
@@ -96,6 +99,7 @@ describe("participants", () => {
         name: "Ana Avisou",
         status: "FALTA",
         bookingType: "FIXED",
+        accessChannel: null,
         creditId: null,
         creditStatus: null,
         creditExpiresAt: null,
@@ -128,6 +132,7 @@ describe("participants", () => {
         id: "makeup-student",
         name: "Ana Reposicao",
         kind: "reposição",
+        accessChannel: null,
         studentId: "makeup-student",
         bookingId: "booking-makeup",
       },
@@ -135,6 +140,7 @@ describe("participants", () => {
         id: "experimental-student",
         name: "Ana Experimental",
         kind: "experimental",
+        accessChannel: null,
         studentId: "experimental-student",
         bookingId: "booking-experimental",
       },
@@ -142,6 +148,7 @@ describe("participants", () => {
         id: "booking-fixed-student",
         name: "Ana Reserva Fixa",
         kind: "fixo",
+        accessChannel: null,
         studentId: "booking-fixed-student",
         bookingId: "booking-fixed",
       },
@@ -165,6 +172,7 @@ describe("participants", () => {
         id: "experimental-1",
         name: "Ana Convidada",
         kind: "experimental",
+        accessChannel: null,
         studentId: null,
         bookingId: null,
       },
@@ -203,6 +211,7 @@ describe("participants", () => {
         id: "fixed-student",
         name: "Ana Fixa",
         kind: "fixo",
+        accessChannel: null,
         studentId: "fixed-student",
         bookingId: null,
       },
@@ -210,6 +219,7 @@ describe("participants", () => {
         id: "makeup-student",
         name: "Ana Reposicao",
         kind: "reposição",
+        accessChannel: null,
         studentId: "makeup-student",
         bookingId: "booking-makeup",
       },
@@ -217,6 +227,7 @@ describe("participants", () => {
         id: "experimental-student",
         name: "Ana Experimental",
         kind: "experimental",
+        accessChannel: null,
         studentId: "experimental-student",
         bookingId: "booking-experimental",
       },
@@ -224,6 +235,7 @@ describe("participants", () => {
         id: "experimental-1",
         name: "Ana Convidada",
         kind: "experimental",
+        accessChannel: null,
         studentId: null,
         bookingId: null,
       },
@@ -236,6 +248,7 @@ describe("participants", () => {
         id: "makeup-student",
         name: "Ana Reposicao",
         kind: "reposição",
+        accessChannel: null,
         studentId: "makeup-student",
         bookingId: "booking-makeup",
       },
@@ -249,6 +262,7 @@ describe("participants", () => {
         id: "experimental-student",
         name: "Ana Experimental",
         kind: "experimental",
+        accessChannel: null,
         studentId: "experimental-student",
         bookingId: "booking-experimental",
       },
@@ -256,6 +270,7 @@ describe("participants", () => {
         id: "experimental-1",
         name: "Ana Convidada",
         kind: "experimental",
+        accessChannel: null,
         studentId: null,
         bookingId: null,
       },
@@ -279,6 +294,7 @@ describe("participants", () => {
         name: "Ana Avisou",
         status: "FALTA",
         bookingType: "FIXED",
+        accessChannel: null,
         creditId: null,
         creditStatus: null,
         creditExpiresAt: null,
@@ -289,6 +305,7 @@ describe("participants", () => {
         name: "Ana Cancelou",
         status: "CANCELADA",
         bookingType: "FIXED",
+        accessChannel: null,
         creditId: null,
         creditStatus: null,
         creditExpiresAt: null,
@@ -322,6 +339,7 @@ describe("participants", () => {
         id: "makeup-student",
         name: "Ana Reposição",
         kind: "reposição",
+        accessChannel: null,
         studentId: "makeup-student",
         bookingId: "active-makeup",
       },
@@ -333,6 +351,53 @@ describe("participants", () => {
         name: "Clara Experimental",
         status: "CANCELADA",
         bookingType: "EXPERIMENTAL",
+        accessChannel: null,
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
+      },
+    ]);
+  });
+
+  it("lists an active SINGLE as avulsa with its channel and keeps the notice channel", () => {
+    const result = occurrenceParticipants({
+      slotId: SLOT_ID,
+      date: DATE,
+      enrollments: [],
+      bookings: [
+        booking("booking-avulsa", "avulsa-student", "SINGLE", "ATIVA", "WELLHUB"),
+        booking("notice-avulsa", "notified-avulsa", "SINGLE", "FALTA", "TOTALPASS"),
+        {
+          ...booking("studio-avulsa", "studio-avulsa", "SINGLE", "CANCELADA", "STUDIO"),
+          cancelledBy: "ESTUDIO",
+        },
+      ],
+      nameById: names([
+        ["avulsa-student", "Ana Avulsa"],
+        ["notified-avulsa", "Bia Avisou"],
+        ["studio-avulsa", "Carla Estudio"],
+      ]),
+      approvedExperimentals: [],
+    });
+
+    expect(result.participants).toEqual([
+      {
+        id: "avulsa-student",
+        name: "Ana Avulsa",
+        kind: "avulsa",
+        accessChannel: "WELLHUB",
+        studentId: "avulsa-student",
+        bookingId: "booking-avulsa",
+      },
+    ]);
+    expect(result.notices).toEqual([
+      {
+        id: "notice-avulsa",
+        studentId: "notified-avulsa",
+        name: "Bia Avisou",
+        status: "FALTA",
+        bookingType: "SINGLE",
+        accessChannel: "TOTALPASS",
         creditId: null,
         creditStatus: null,
         creditExpiresAt: null,

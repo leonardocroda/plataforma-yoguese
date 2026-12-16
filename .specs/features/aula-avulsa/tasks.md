@@ -427,10 +427,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] Reserva `SINGLE` ativa vira participante `avulsa` com canal; aviso carrega status e canal.
-- [ ] Fixa, reposição e experimental continuam com os `kind` atuais.
-- [ ] Testes unitários cobrem avulsa, aviso e regressão dos três tipos.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] Reserva `SINGLE` ativa vira participante `avulsa` com canal; aviso carrega status e canal.
+- [x] Fixa, reposição e experimental continuam com os `kind` atuais.
+- [x] Testes unitários cobrem avulsa, aviso e regressão dos três tipos.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"` — 242 passed, 0 failed.
 
 **Tests**: unit
 **Gate**: quick

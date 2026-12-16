@@ -1,10 +1,13 @@
 import type { bookings, fixedEnrollments } from "../../../db/schema";
 import type { CreditStatus } from "../../credits/domain/credit-status";
+import type { AccessChannel } from "../domain/access-channel";
 
 export type OccurrenceParticipant = {
   id: string;
   name: string;
-  kind: "fixo" | "reposição" | "experimental";
+  kind: "fixo" | "reposição" | "experimental" | "avulsa";
+  /** Canal de acesso da reserva avulsa; nulo nos demais tipos. */
+  accessChannel: AccessChannel | null;
   /** Aluno com cadastro; a experimental aprovada ainda nao tem um. */
   studentId: string | null;
   /** Reserva concreta; a fixa derivada e a experimental publica nao tem uma. */
@@ -17,6 +20,7 @@ export type OccurrenceNotice = {
   name: string;
   status: "CANCELADA" | "FALTA";
   bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
+  accessChannel: AccessChannel | null;
   creditId: string | null;
   creditStatus: CreditStatus | null;
   creditExpiresAt: Date | null;
@@ -34,7 +38,7 @@ type Enrollment = Pick<
 
 type Booking = Pick<
   typeof bookings.$inferSelect,
-  "id" | "studentId" | "bookingType" | "status" | "cancelledBy"
+  "id" | "studentId" | "bookingType" | "status" | "cancelledBy" | "accessChannel"
 >;
 
 type ApprovedExperimentalParticipant = {
@@ -82,6 +86,7 @@ export function occurrenceParticipants(input: {
       name: nameOf(booking.studentId),
       status: booking.status as "CANCELADA" | "FALTA",
       bookingType: booking.bookingType,
+      accessChannel: booking.accessChannel,
       creditId: null,
       creditStatus: null,
       creditExpiresAt: null,
@@ -103,6 +108,7 @@ export function occurrenceParticipants(input: {
         id: enrollment.studentId,
         name,
         kind: "fixo",
+        accessChannel: null,
         studentId: enrollment.studentId,
         bookingId: null,
       });
@@ -120,6 +126,7 @@ export function occurrenceParticipants(input: {
         id: booking.studentId,
         name,
         kind: "reposição",
+        accessChannel: null,
         studentId: booking.studentId,
         bookingId: booking.id,
       });
@@ -128,6 +135,16 @@ export function occurrenceParticipants(input: {
         id: booking.studentId,
         name,
         kind: "experimental",
+        accessChannel: null,
+        studentId: booking.studentId,
+        bookingId: booking.id,
+      });
+    } else if (booking.bookingType === "SINGLE") {
+      participants.push({
+        id: booking.studentId,
+        name,
+        kind: "avulsa",
+        accessChannel: booking.accessChannel,
         studentId: booking.studentId,
         bookingId: booking.id,
       });
@@ -136,6 +153,7 @@ export function occurrenceParticipants(input: {
         id: booking.studentId,
         name,
         kind: "fixo",
+        accessChannel: null,
         studentId: booking.studentId,
         bookingId: booking.id,
       });
@@ -150,6 +168,7 @@ export function occurrenceParticipants(input: {
       id: experimental.id,
       name: experimental.name,
       kind: "experimental",
+      accessChannel: null,
       studentId: null,
       bookingId: null,
     });
