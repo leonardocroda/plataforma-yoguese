@@ -1,3 +1,6 @@
+import {
+  ACCESS_CHANNEL_LABELS,
+} from "../../bookings/domain/access-channel";
 import type {
   FixedParticipant,
   OccurrenceParticipant,
@@ -18,7 +21,16 @@ const KIND_LABELS: Record<OccurrenceParticipant["kind"], string> = {
   fixo: "Fixa",
   "reposição": "Reposição",
   experimental: "Experimental",
+  avulsa: "Avulsa",
 };
+
+function optionLabel(participant: OccurrenceParticipant): string {
+  const base = `${participant.name} — ${KIND_LABELS[participant.kind]}`;
+  if (participant.kind === "avulsa" && participant.accessChannel) {
+    return `${base} · ${ACCESS_CHANNEL_LABELS[participant.accessChannel]}`;
+  }
+  return base;
+}
 
 /** Participantes que o aviso administrativo consegue identificar no servidor. */
 export function buildAttendanceOptions(
@@ -41,7 +53,9 @@ export function buildAttendanceOptions(
       (participant) =>
         participant.studentId !== null &&
         participant.bookingId !== null &&
-        (participant.kind === "reposição" || participant.kind === "experimental"),
+        (participant.kind === "reposição" ||
+          participant.kind === "experimental" ||
+          participant.kind === "avulsa"),
     )
     .map((participant): AttendanceOption => {
       const bookingId = participant.bookingId!;
@@ -54,7 +68,7 @@ export function buildAttendanceOptions(
         bookingId,
         name: participant.name,
         kind: participant.kind,
-        label: `${participant.name} — ${KIND_LABELS[participant.kind]}`,
+        label: optionLabel(participant),
       };
     });
 

@@ -9,6 +9,7 @@ function participant(
     id: "participant-1",
     name: "Ana",
     kind: "reposição",
+    accessChannel: null,
     studentId: "student-1",
     bookingId: "booking-1",
     ...overrides,
@@ -65,5 +66,53 @@ describe("attendance options", () => {
     ]);
 
     expect(options).toEqual([]);
+  });
+
+  it("includes an active avulsa with its channel and keeps the other kinds", () => {
+    const options = buildAttendanceOptions(
+      [{ id: "fixed-student", name: "Ana Fixa" }],
+      [
+        participant({ name: "Bia Reposição" }),
+        participant({
+          id: "avulsa-student",
+          name: "Carla Avulsa",
+          kind: "avulsa",
+          accessChannel: "WELLHUB",
+          studentId: "avulsa-student",
+          bookingId: "booking-avulsa",
+        }),
+        participant({
+          id: "experimental-student",
+          name: "Dani Experimental",
+          kind: "experimental",
+          studentId: "experimental-student",
+          bookingId: "booking-experimental",
+        }),
+        participant({
+          id: "public-experimental",
+          name: "Visitante Pública",
+          kind: "experimental",
+          studentId: null,
+          bookingId: null,
+        }),
+      ],
+    );
+
+    expect(options.map((option) => option.label)).toEqual([
+      "Ana Fixa — Fixa",
+      "Bia Reposição — Reposição",
+      "Carla Avulsa — Avulsa · Wellhub",
+      "Dani Experimental — Experimental",
+    ]);
+    expect(options.find((option) => option.kind === "avulsa")).toEqual({
+      value: "BOOKING_ID:booking-avulsa",
+      referenceType: "BOOKING_ID",
+      referenceId: "booking-avulsa",
+      studentId: "avulsa-student",
+      bookingId: "booking-avulsa",
+      name: "Carla Avulsa",
+      kind: "avulsa",
+      label: "Carla Avulsa — Avulsa · Wellhub",
+    });
   });
 });

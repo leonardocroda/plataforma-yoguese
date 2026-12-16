@@ -469,10 +469,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] Avulsa ativa aparece no select com nome, tipo e canal.
-- [ ] Fixa, reposição, experimental e experimental pública mantêm o comportamento.
-- [ ] Testes unitários cobrem avulsa e regressão dos tipos.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] Avulsa ativa aparece no select com nome, tipo e canal.
+- [x] Fixa, reposição, experimental e experimental pública mantêm o comportamento.
+- [x] Testes unitários cobrem avulsa e regressão dos tipos.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"` — 243 passed, 0 failed.
 
 **Tests**: unit
 **Gate**: quick
