@@ -148,7 +148,7 @@ export async function cancelMakeup(
     value: {
       booking: result.value.booking,
       credit: result.value.credit,
-      creditStatus: result.value.credit.status,
+      creditStatus: result.value.credit?.status ?? null,
     },
   };
 }
