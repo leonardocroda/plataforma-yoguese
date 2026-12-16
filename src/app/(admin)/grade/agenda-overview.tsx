@@ -55,6 +55,7 @@ export type GradeOccurrence = {
   fixedCount: number;
   makeupCount: number;
   experimentalCount: number;
+  singleCount: number;
   availableSpots: number;
   fixedStudents: StudentOption[];
   attendanceOptions: AttendanceOption[];
@@ -95,7 +96,12 @@ function OccurrenceSummary({
   const meta = [`${occurrence.fixedCount} fixas`];
   if (occurrence.makeupCount > 0) meta.push(`${occurrence.makeupCount} reposições`);
   if (occurrence.experimentalCount > 0) meta.push(`${occurrence.experimentalCount} experimentais`);
-  if (occurrence.makeupCount === 0 && occurrence.experimentalCount === 0) {
+  if (occurrence.singleCount > 0) meta.push(`${occurrence.singleCount} avulsas`);
+  if (
+    occurrence.makeupCount === 0 &&
+    occurrence.experimentalCount === 0 &&
+    occurrence.singleCount === 0
+  ) {
     meta.push(`${occurrence.availableSpots} vagas`);
   }
   if (occurrence.sessionStatus !== "AGENDADA") {
@@ -123,6 +129,7 @@ function OccurrenceSummary({
             fixed={occurrence.fixedCount}
             makeup={occurrence.makeupCount}
             experimental={occurrence.experimentalCount}
+            single={occurrence.singleCount}
             capacity={occurrence.capacity}
             size="sm"
           />
@@ -160,6 +167,7 @@ function OccurrenceSummary({
           fixed={occurrence.fixedCount}
           makeup={occurrence.makeupCount}
           experimental={occurrence.experimentalCount}
+          single={occurrence.singleCount}
           capacity={occurrence.capacity}
           size="sm"
         />

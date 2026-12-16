@@ -99,6 +99,7 @@ export function OccurrenceDetail({
           fixed={occurrence.fixedCount}
           makeup={occurrence.makeupCount}
           experimental={occurrence.experimentalCount}
+          single={occurrence.singleCount}
           capacity={occurrence.capacity}
           size="xs"
         />

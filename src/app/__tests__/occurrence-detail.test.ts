@@ -19,6 +19,7 @@ const occurrence: GradeOccurrence = {
   fixedCount: 1,
   makeupCount: 0,
   experimentalCount: 0,
+  singleCount: 0,
   availableSpots: 4,
   fixedStudents: [],
   attendanceOptions: [],

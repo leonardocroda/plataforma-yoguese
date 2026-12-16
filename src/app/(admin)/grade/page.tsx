@@ -108,6 +108,7 @@ export default async function AdminGradePage({
         fixedCount: occurrence.composition.fixedCount,
         makeupCount: occurrence.composition.makeupCount,
         experimentalCount: occurrence.composition.experimentalCount,
+        singleCount: occurrence.composition.singleCount,
         availableSpots: occurrence.composition.availableSpots,
         fixedStudents: occurrence.fixedStudents,
         attendanceOptions: buildAttendanceOptions(

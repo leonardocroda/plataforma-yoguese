@@ -533,10 +533,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] O resumo separa “N avulsas” de fixas, reposições e experimentais.
-- [ ] Os patinhos recebem `singleCount`; a página repassa o campo do read model.
+- [x] O resumo separa “N avulsas” de fixas, reposições e experimentais.
+- [x] Os patinhos recebem `singleCount`; a página repassa o campo do read model.
 - [ ] Teste de markup cobre resumo e patinhos; o walk cobre a página real.
-- [ ] Gate: `npm run build; npm run lint`.
+- [x] Gate: `npm run build; npm run lint` — build ok; lint 0 errors (3 pre-existing warnings, 1 fixed).
 
 **Tests**: unit + browser walk
 **Gate**: build

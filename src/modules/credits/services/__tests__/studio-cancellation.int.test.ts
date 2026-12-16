@@ -600,7 +600,7 @@ describe("studio cancellation", () => {
   });
 
   it("cancels an avulsa without generating a credit", async () => {
-    const { slotId, sessionId } = await setupClass();
+    const { sessionId } = await setupClass();
     const [studentId] = await createStudents(pg.db, 1);
     await pg.db.insert(bookings).values({
       studentId,

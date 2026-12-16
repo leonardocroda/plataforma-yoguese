@@ -23,6 +23,7 @@ const occurrence: GradeOccurrence = {
   fixedCount: 2,
   makeupCount: 1,
   experimentalCount: 0,
+  singleCount: 0,
   availableSpots: 5,
   fixedStudents: [],
   participants: [],
@@ -73,6 +74,31 @@ describe("AgendaOverview", () => {
 
     expect(html).toContain('aria-label="2 vagas livres de 12"');
     expect(html.match(/class="dot /g)).toHaveLength(12);
+  });
+
+  it("shows the avulsas count in the summary", () => {
+    const html = renderToStaticMarkup(
+      createElement(AgendaOverview, {
+        days: [{
+          date: "2026-12-01",
+          occurrences: [{
+            ...occurrence,
+            fixedCount: 2,
+            makeupCount: 0,
+            experimentalCount: 0,
+            singleCount: 2,
+            availableSpots: 4,
+          }],
+        }],
+        view: "dia",
+        date: "2026-12-01",
+      }),
+    );
+
+    expect(html).toContain("2 fixas · 2 avulsas");
+    expect(html).not.toContain("4 vagas</span>");
+    expect(html.match(/class="dot eu"/g)).toHaveLength(2);
+    expect(html).toContain('aria-label="4 vagas livres de 8"');
   });
 
   it("uses a readable day selector below desktop and seven columns above it", () => {
