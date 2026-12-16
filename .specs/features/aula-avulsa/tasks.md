@@ -548,6 +548,7 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **C1** - O cadastro avulso exige nome, telefone e e-mail e não exige nascimento, plano ou horário fixo (AVU-01)
 Proof: run students | ✓ student validators > accepts an AVULSO with only name, phone and email
+Proof: run students | ✓ student validators > requires name, phone and email for AVULSO
 Proof: walk - o formulário de avulsa mostra apenas nome, telefone, e-mail, status e observações
 
 **C2** - O cadastro grava status `AVULSO`, nascimento nulo e plano nulo (AVU-02)
@@ -566,6 +567,7 @@ Proof: run students | ✓ students services > refuses AVULSO with a plan or an a
 
 **C6** - `/alunos` lista a avulsa como “Avulsa” e permite filtrar pelo status (AVU-06)
 Proof: run students | ✓ student list > orders AVULSO after ATIVO and before AGUARDANDO_MATRICULA
+Proof: run students | ✓ student list > filters students by AVULSO
 Proof: run ui | ✓ StudentList > shows the Avulsa label and filter option
 
 **C7** - O perfil da avulsa mostra cadastro simplificado e histórico “Avulsa”, sem plano nem horários fixos (AVU-07)

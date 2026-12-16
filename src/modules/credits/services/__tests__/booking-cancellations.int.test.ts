@@ -159,6 +159,31 @@ describe("booking cancellations", () => {
     });
   }
 
+  async function occurrenceSnapshot(
+    setup: { slotId: string; sessionId: string },
+    capacity = 8,
+  ) {
+    const [session] = await pg.db
+      .select()
+      .from(classSessions)
+      .where(eq(classSessions.id, setup.sessionId));
+    return {
+      session,
+      bookings: await pg.db
+        .select()
+        .from(bookings)
+        .where(eq(bookings.classSessionId, setup.sessionId))
+        .orderBy(asc(bookings.id)),
+      composition: await composition(setup.slotId, setup.sessionId, capacity),
+      credits: await pg.db.select().from(credits),
+      creditTransactions: await pg.db.select().from(creditTransactions),
+      bookingCreditUses: await pg.db
+        .select()
+        .from(bookingCreditUses)
+        .orderBy(asc(bookingCreditUses.bookingId)),
+    };
+  }
+
   it("cancels a makeup at 24 hours and releases the spot", async () => {
     const setup = await setupMakeup();
     const result = await registerBookingNonAttendance(
@@ -1167,48 +1192,82 @@ describe("booking cancellations", () => {
   });
 
   it("refuses invalid or started avulsa notices without changes", async () => {
-    const setup = await setupSingle();
-
+    const missingSetup = await setupSingle();
+    const beforeMissing = await occurrenceSnapshot(missingSetup);
     const missing = await registerBookingNonAttendance(
       pg.db,
       { bookingId: EMPTY_UUID, adminLabel: "Admin" },
       noticeInstant(24),
     );
     expect(missing.ok).toBe(false);
+    expect(await occurrenceSnapshot(missingSetup)).toEqual(beforeMissing);
 
+    const wrongTypeSetup = await setupSingle();
     const [fixedStudent] = await createStudents(pg.db, 1);
     const [fixedBooking] = await pg.db
       .insert(bookings)
       .values({
         studentId: fixedStudent,
-        classSessionId: setup.sessionId,
+        classSessionId: wrongTypeSetup.sessionId,
         bookingType: "FIXED",
         status: "ATIVA",
       })
       .returning();
+    const beforeWrongType = await occurrenceSnapshot(wrongTypeSetup);
     const wrongType = await registerBookingNonAttendance(
       pg.db,
       { bookingId: fixedBooking.id, adminLabel: "Admin" },
       noticeInstant(24),
     );
     expect(wrongType.ok).toBe(false);
+    expect(await occurrenceSnapshot(wrongTypeSetup)).toEqual(beforeWrongType);
 
+    const inactiveSetup = await setupSingle();
+    await pg.db
+      .update(bookings)
+      .set({
+        status: "FALTA",
+        cancelledAt: noticeInstant(24),
+        cancelledBy: "ALUNO",
+      })
+      .where(eq(bookings.id, inactiveSetup.booking.id));
+    const beforeInactive = await occurrenceSnapshot(inactiveSetup);
+    const inactive = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: inactiveSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    expect(inactive.ok).toBe(false);
+    if (!inactive.ok) expect(inactive.error).toContain("ativa");
+    expect(await occurrenceSnapshot(inactiveSetup)).toEqual(beforeInactive);
+
+    for (const status of ["CANCELADA", "BLOQUEADA"] as const) {
+      const sessionSetup = await setupSingle();
+      await pg.db
+        .update(classSessions)
+        .set({ status })
+        .where(eq(classSessions.id, sessionSetup.sessionId));
+      const beforeSession = await occurrenceSnapshot(sessionSetup);
+      const onSession = await registerBookingNonAttendance(
+        pg.db,
+        { bookingId: sessionSetup.booking.id, adminLabel: "Admin" },
+        noticeInstant(24),
+      );
+      expect(onSession.ok).toBe(false);
+      if (!onSession.ok) expect(onSession.error).toContain("ocorrencia");
+      expect(await occurrenceSnapshot(sessionSetup)).toEqual(beforeSession);
+    }
+
+    const startedSetup = await setupSingle();
+    const beforeStarted = await occurrenceSnapshot(startedSetup);
     const started = await registerBookingNonAttendance(
       pg.db,
-      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      { bookingId: startedSetup.booking.id, adminLabel: "Admin" },
       noticeInstant(0),
     );
     expect(started.ok).toBe(false);
-
-    const [storedSingle] = await pg.db
-      .select()
-      .from(bookings)
-      .where(eq(bookings.id, setup.booking.id));
-    expect(storedSingle.status).toBe("ATIVA");
-    expect(storedSingle.cancelledAt).toBeNull();
-    const after = await composition(setup.slotId, setup.sessionId);
-    expect(after.singleCount).toBe(1);
-    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    if (!started.ok) expect(started.error).toContain("comecou");
+    expect(await occurrenceSnapshot(startedSetup)).toEqual(beforeStarted);
   });
 
   it("accepts only one concurrent avulsa notice", async () => {
@@ -1289,6 +1348,7 @@ describe("booking cancellations", () => {
       accessChannel: "STUDIO",
     });
     expect(otherBooking.ok).toBe(true);
+    const beforeTaken = await occurrenceSnapshot(takenSetup, 1);
     const taken = await withdrawBookingNonAttendance(
       pg.db,
       { bookingId: takenSetup.booking.id, adminLabel: "Admin" },
@@ -1296,6 +1356,7 @@ describe("booking cancellations", () => {
     );
     expect(taken.ok).toBe(false);
     if (!taken.ok) expect(taken.error).toContain("vaga");
+    expect(await occurrenceSnapshot(takenSetup, 1)).toEqual(beforeTaken);
 
     const startedSetup = await setupSingle();
     await registerBookingNonAttendance(
@@ -1303,6 +1364,7 @@ describe("booking cancellations", () => {
       { bookingId: startedSetup.booking.id, adminLabel: "Admin" },
       noticeInstant(24),
     );
+    const beforeStarted = await occurrenceSnapshot(startedSetup);
     const started = await withdrawBookingNonAttendance(
       pg.db,
       { bookingId: startedSetup.booking.id, adminLabel: "Admin" },
@@ -1310,6 +1372,7 @@ describe("booking cancellations", () => {
     );
     expect(started.ok).toBe(false);
     if (!started.ok) expect(started.error).toContain("comecou");
+    expect(await occurrenceSnapshot(startedSetup)).toEqual(beforeStarted);
 
     const cancelledSetup = await setupSingle();
     await registerBookingNonAttendance(
@@ -1321,6 +1384,7 @@ describe("booking cancellations", () => {
       .update(classSessions)
       .set({ status: "CANCELADA" })
       .where(eq(classSessions.id, cancelledSetup.sessionId));
+    const beforeCancelled = await occurrenceSnapshot(cancelledSetup);
     const cancelled = await withdrawBookingNonAttendance(
       pg.db,
       { bookingId: cancelledSetup.booking.id, adminLabel: "Admin" },
@@ -1328,12 +1392,14 @@ describe("booking cancellations", () => {
     );
     expect(cancelled.ok).toBe(false);
     if (!cancelled.ok) expect(cancelled.error).toContain("cancelada");
+    expect(await occurrenceSnapshot(cancelledSetup)).toEqual(beforeCancelled);
 
     const studioSetup = await setupSingle();
     await pg.db
       .update(bookings)
       .set({ status: "CANCELADA", cancelledBy: "ESTUDIO", cancelledAt: new Date() })
       .where(eq(bookings.id, studioSetup.booking.id));
+    const beforeStudio = await occurrenceSnapshot(studioSetup);
     const studioNotice = await withdrawBookingNonAttendance(
       pg.db,
       { bookingId: studioSetup.booking.id, adminLabel: "Admin" },
@@ -1341,6 +1407,7 @@ describe("booking cancellations", () => {
     );
     expect(studioNotice.ok).toBe(false);
     if (!studioNotice.ok) expect(studioNotice.error).toContain("aviso");
+    expect(await occurrenceSnapshot(studioSetup)).toEqual(beforeStudio);
   });
 
   it("accepts only one concurrent avulsa withdrawal", async () => {
