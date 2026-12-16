@@ -551,7 +551,7 @@ describe("occurrences", () => {
     expect(listed.value[0].notices).toEqual([]);
   });
 
-  it("reads an active avulsa with its channel and single count", async () => {
+  it("counts SINGLE in the composition and summary with its channel", async () => {
     const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 4 });
     const date = "2026-11-17";
     const [studentId] = await createStudents(pg.db, 1);
@@ -641,7 +641,7 @@ describe("occurrences", () => {
     expect(await pg.db.select().from(credits)).toHaveLength(0);
   });
 
-  it("cancels an avulsa by the studio without credit and keeps it out of notices", async () => {
+  it("counts a studio-cancelled avulsa without a credit", async () => {
     const { slotId } = await createTestClass(pg.db, { weekday: 3, capacity: 4 });
     const date = "2026-11-17";
     const [studentId] = await createStudents(pg.db, 1);

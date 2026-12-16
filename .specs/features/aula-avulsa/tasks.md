@@ -490,11 +490,11 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] “Avisos desta aula” mostra a avulsa com status e “sem crédito”.
-- [ ] O select de aviso inclui a avulsa com canal; a retirada aparece antes do início.
-- [ ] O feedback de aviso/retirada informa “sem crédito” e o tipo Avulsa.
+- [x] “Avisos desta aula” mostra a avulsa com status e “sem crédito”.
+- [x] O select de aviso inclui a avulsa com canal; a retirada aparece antes do início.
+- [x] O feedback de aviso/retirada informa “sem crédito” e o tipo Avulsa.
 - [ ] Teste de markup cobre aviso, consequência e botão de retirada; o walk cobre o feedback.
-- [ ] Gate: `npx vitest run --exclude "**/*.int.test.ts"`.
+- [x] Gate: `npx vitest run --exclude "**/*.int.test.ts"` — 246 passed, 0 failed.
 
 **Tests**: unit + browser walk
 **Gate**: quick

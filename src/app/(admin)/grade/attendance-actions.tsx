@@ -9,6 +9,7 @@ import {
   withdrawBookingNonAttendanceAction,
   withdrawNonAttendanceAction,
 } from "../../../modules/credits/actions";
+import { ACCESS_CHANNEL_LABELS } from "../../../modules/bookings/domain/access-channel";
 import { formatGradeDate } from "../../../modules/bookings/domain/presentation";
 import type { AttendanceOption } from "../../../modules/credits/domain/attendance-options";
 import { ActionFeedback } from "../../../modules/ui/components/action-feedback";
@@ -40,9 +41,13 @@ function WithdrawNoticeForm({
       const result = bookingType === "FIXED"
         ? await withdrawNonAttendanceAction({ bookingId })
         : await withdrawBookingNonAttendanceAction({ bookingId });
-      return result.ok
-        ? { ok: true, message: "Aviso retirado: a aluna volta para a turma." }
-        : { ok: false, message: result.error };
+      if (!result.ok) return { ok: false, message: result.error };
+      return {
+        ok: true,
+        message: bookingType === "SINGLE"
+          ? "Aviso retirado: a aluna volta para a turma (sem crédito). Tipo: Avulsa."
+          : "Aviso retirado: a aluna volta para a turma.",
+      };
     },
     INITIAL_STATE,
   );
@@ -63,6 +68,7 @@ function WithdrawNoticeForm({
 }
 
 function noticeConsequence(notice: GradeNotice): string {
+  if (notice.bookingType === "SINGLE") return "sem crédito";
   if (notice.bookingType === "MAKEUP") {
     if (notice.status === "FALTA") return "crédito cancelado, sem novo crédito";
     return notice.creditExpiresAt
@@ -75,12 +81,20 @@ function noticeConsequence(notice: GradeNotice): string {
   return "sem crédito";
 }
 
+function noticeChannel(notice: GradeNotice): string {
+  if (notice.bookingType !== "SINGLE" || !notice.accessChannel) return "";
+  return ` (${ACCESS_CHANNEL_LABELS[notice.accessChannel]})`;
+}
+
 function optionHelp(option: AttendanceOption | undefined): string {
   if (option?.kind === "reposição") {
     return "Na reposição, com 24 horas ou mais, o crédito usado volta com a mesma validade; abaixo disso, é cancelado.";
   }
   if (option?.kind === "experimental") {
     return "Na experimental, o aviso sempre gera um crédito de reposição que vence 30 dias após a aula.";
+  }
+  if (option?.kind === "avulsa") {
+    return "Na avulsa, o aviso nunca gera, devolve nem cancela crédito, independentemente da antecedência.";
   }
   return "Com 24 horas ou mais de antecedência, o aviso gera crédito; abaixo disso, registra falta sem crédito.";
 }
@@ -136,9 +150,12 @@ export function AttendanceActions({
       } else if (credit) {
         consequence = `crédito gerado, vence em ${formatGradeDate(credit.expiresAt)}`;
       }
+      const channel = booking.accessChannel
+        ? ` · ${ACCESS_CHANNEL_LABELS[booking.accessChannel]}`
+        : "";
       return {
         ok: true,
-        message: `${outcome} registrado (${Math.floor(noticeHours)}h de antecedência): ${consequence}. Tipo: ${KIND_LABELS[booking.bookingType]}.`,
+        message: `${outcome} registrado (${Math.floor(noticeHours)}h de antecedência): ${consequence}. Tipo: ${KIND_LABELS[booking.bookingType]}${channel}.`,
       };
     },
     INITIAL_STATE,
@@ -161,7 +178,7 @@ export function AttendanceActions({
             {notices.map((notice) => (
               <li key={notice.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[14px]">
                 <p>
-                  {notice.name} — {KIND_LABELS[notice.bookingType]}: {notice.status === "FALTA" ? "falta" : "cancelamento"},{" "}
+                  {notice.name} — {KIND_LABELS[notice.bookingType]}{noticeChannel(notice)}: {notice.status === "FALTA" ? "falta" : "cancelamento"},{" "}
                   {noticeConsequence(notice)}.
                 </p>
                 {!started && sessionStatus !== "CANCELADA" ? (

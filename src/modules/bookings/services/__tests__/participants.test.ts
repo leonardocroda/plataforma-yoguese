@@ -359,24 +359,15 @@ describe("participants", () => {
     ]);
   });
 
-  it("lists an active SINGLE as avulsa with its channel and keeps the notice channel", () => {
+  it("lists an active SINGLE as avulsa with its channel", () => {
     const result = occurrenceParticipants({
       slotId: SLOT_ID,
       date: DATE,
       enrollments: [],
       bookings: [
         booking("booking-avulsa", "avulsa-student", "SINGLE", "ATIVA", "WELLHUB"),
-        booking("notice-avulsa", "notified-avulsa", "SINGLE", "FALTA", "TOTALPASS"),
-        {
-          ...booking("studio-avulsa", "studio-avulsa", "SINGLE", "CANCELADA", "STUDIO"),
-          cancelledBy: "ESTUDIO",
-        },
       ],
-      nameById: names([
-        ["avulsa-student", "Ana Avulsa"],
-        ["notified-avulsa", "Bia Avisou"],
-        ["studio-avulsa", "Carla Estudio"],
-      ]),
+      nameById: names([["avulsa-student", "Ana Avulsa"]]),
       approvedExperimentals: [],
     });
 
@@ -390,6 +381,29 @@ describe("participants", () => {
         bookingId: "booking-avulsa",
       },
     ]);
+    expect(result.notices).toEqual([]);
+  });
+
+  it("includes an avulsa notice with status and channel", () => {
+    const result = occurrenceParticipants({
+      slotId: SLOT_ID,
+      date: DATE,
+      enrollments: [],
+      bookings: [
+        booking("notice-avulsa", "notified-avulsa", "SINGLE", "FALTA", "TOTALPASS"),
+        {
+          ...booking("studio-avulsa", "studio-avulsa", "SINGLE", "CANCELADA", "STUDIO"),
+          cancelledBy: "ESTUDIO",
+        },
+      ],
+      nameById: names([
+        ["notified-avulsa", "Bia Avisou"],
+        ["studio-avulsa", "Carla Estudio"],
+      ]),
+      approvedExperimentals: [],
+    });
+
+    expect(result.participants).toEqual([]);
     expect(result.notices).toEqual([
       {
         id: "notice-avulsa",

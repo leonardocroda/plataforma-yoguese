@@ -68,7 +68,7 @@ describe("attendance options", () => {
     expect(options).toEqual([]);
   });
 
-  it("includes an active avulsa with its channel and keeps the other kinds", () => {
+  it("includes an avulsa booking with its channel and keeps the other kinds", () => {
     const options = buildAttendanceOptions(
       [{ id: "fixed-student", name: "Ana Fixa" }],
       [

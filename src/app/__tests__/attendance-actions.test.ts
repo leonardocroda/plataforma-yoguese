@@ -24,6 +24,7 @@ function notice(overrides: Partial<GradeNotice>): GradeNotice {
     name: "Ana",
     status: "CANCELADA",
     bookingType: "FIXED",
+    accessChannel: null,
     creditId: "credit-1",
     creditStatus: "DISPONIVEL",
     creditExpiresAt: "30/12/2026",
@@ -40,6 +41,7 @@ describe("attendance actions", () => {
           id: "makeup-1",
           name: "Bia Reposição",
           kind: "reposição",
+          accessChannel: null,
           studentId: "makeup-student",
           bookingId: "makeup-booking",
         },
@@ -47,6 +49,7 @@ describe("attendance actions", () => {
           id: "experimental-booking",
           name: "Clara Experimental",
           kind: "experimental",
+          accessChannel: null,
           studentId: "experimental-student",
           bookingId: "experimental-booking",
         },
@@ -54,6 +57,7 @@ describe("attendance actions", () => {
           id: "public-experimental",
           name: "Visitante Pública",
           kind: "experimental",
+          accessChannel: null,
           studentId: null,
           bookingId: null,
         },
@@ -109,5 +113,63 @@ describe("attendance actions", () => {
     expect(text).toContain("Reposição: falta, crédito cancelado, sem novo crédito");
     expect(text).toContain("Experimental: cancelamento, crédito gerado, vence em 30/12/2026");
     expect(html.match(/Retirar aviso/g)).toHaveLength(3);
+  });
+
+  it("shows an avulsa notice with status and the no-credit consequence", () => {
+    const options = buildAttendanceOptions(
+      [],
+      [
+        {
+          id: "avulsa-1",
+          name: "Carla Avulsa",
+          kind: "avulsa",
+          accessChannel: "WELLHUB",
+          studentId: "avulsa-student",
+          bookingId: "avulsa-booking",
+        },
+      ],
+    );
+    const notices = [
+      notice({
+        id: "avulsa-notice",
+        name: "Carla Avulsa",
+        status: "FALTA",
+        bookingType: "SINGLE",
+        accessChannel: "WELLHUB",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
+      }),
+    ];
+    const html = renderToStaticMarkup(
+      createElement(AttendanceActions, { ...baseProps, options, notices }),
+    );
+    const text = html.replace(/<[^>]*>/g, "");
+
+    expect(text).toContain("Carla Avulsa — Avulsa (Wellhub): falta, sem crédito.");
+    expect(text).toContain("Carla Avulsa — Avulsa · Wellhub");
+    expect(html).toContain('value="BOOKING_ID:avulsa-booking"');
+    expect(html).toContain("Retirar aviso");
+  });
+
+  it("hides the avulsa withdraw action after the occurrence starts", () => {
+    const notices = [
+      notice({
+        id: "avulsa-notice",
+        status: "CANCELADA",
+        bookingType: "SINGLE",
+        accessChannel: "STUDIO",
+        creditId: null,
+        creditStatus: null,
+        creditExpiresAt: null,
+      }),
+    ];
+    const html = renderToStaticMarkup(
+      createElement(AttendanceActions, { ...baseProps, started: true, options: [], notices }),
+    );
+
+    const text = html.replace(/<[^>]*>/g, "");
+    expect(text).toContain("Avulsa (Estúdio): cancelamento, sem crédito.");
+    expect(html).not.toContain("Retirar aviso");
   });
 });

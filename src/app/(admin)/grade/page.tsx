@@ -120,6 +120,7 @@ export default async function AdminGradePage({
           name: notice.name,
           status: notice.status,
           bookingType: notice.bookingType,
+          accessChannel: notice.accessChannel,
           creditId: notice.creditId,
           creditStatus: notice.creditStatus,
           creditExpiresAt: notice.creditExpiresAt

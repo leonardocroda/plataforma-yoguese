@@ -17,6 +17,7 @@ import { StatePanel } from "../../../modules/ui/components/admin-primitives";
 import { Icon } from "../../../modules/ui/components/icon";
 import { Chip } from "../../../modules/ui/components/kit";
 import { VacancyDucks } from "../../../modules/ui/components/vacancy-ducks";
+import type { AccessChannel } from "../../../modules/bookings/domain/access-channel";
 import type { AttendanceOption } from "../../../modules/credits/domain/attendance-options";
 import type { CreditStatus } from "../../../modules/credits/domain/credit-status";
 
@@ -34,6 +35,7 @@ export type GradeNotice = {
   name: string;
   status: "CANCELADA" | "FALTA";
   bookingType: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
+  accessChannel: AccessChannel | null;
   creditId: string | null;
   creditStatus: CreditStatus | null;
   creditExpiresAt: string | null;
