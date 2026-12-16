@@ -317,9 +317,10 @@ export type WithdrawBookingNonAttendanceResult =
   | { ok: false; error: string; field?: string };
 
 /**
- * Retira o aviso de reposicao ou experimental antes do inicio. A vaga e
- * revalidada. Na reposicao, o credito original volta a RESERVADO; na
- * experimental, o credito gerado e removido se ainda nao estiver em uso.
+ * Retira o aviso de reposicao, experimental ou avulsa antes do inicio. A vaga
+ * e revalidada. Na reposicao, o credito original volta a RESERVADO; na
+ * experimental, o credito gerado e removido se ainda nao estiver em uso; na
+ * avulsa, nao ha credito a restaurar, so a reserva volta a ATIVA.
  */
 export async function withdrawBookingNonAttendance(
   db: DbClient,
@@ -357,10 +358,14 @@ export async function withdrawBookingNonAttendance(
       if (!booking) {
         return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
       }
-      if (booking.bookingType !== "MAKEUP" && booking.bookingType !== "EXPERIMENTAL") {
+      if (
+        booking.bookingType !== "MAKEUP" &&
+        booking.bookingType !== "EXPERIMENTAL" &&
+        booking.bookingType !== "SINGLE"
+      ) {
         return {
           ok: false,
-          error: "reserva nao e reposicao ou experimental cadastrada",
+          error: "reserva nao e reposicao, experimental ou avulsa",
           field: "bookingId",
         };
       }
@@ -409,6 +414,27 @@ export async function withdrawBookingNonAttendance(
           ok: false,
           error: "a vaga liberada ja foi ocupada",
           field: "classSessionId",
+        };
+      }
+
+      // A avulsa nao tem credito a restaurar: a retirada reativa a reserva e
+      // ocupa a vaga novamente, depois da revalidacao da capacidade (AVU-29).
+      if (booking.bookingType === "SINGLE") {
+        const [reactivated] = await tx
+          .update(bookings)
+          .set({
+            status: "ATIVA",
+            cancelledAt: null,
+            cancelledBy: null,
+            updatedAt: now,
+          })
+          .where(eq(bookings.id, booking.id))
+          .returning();
+        if (!reactivated) throw new CreditMovementFailure("falha ao retirar o aviso");
+
+        return {
+          ok: true,
+          value: { booking: reactivated, credit: null, classSessionId: session.id },
         };
       }
 

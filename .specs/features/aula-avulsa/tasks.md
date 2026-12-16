@@ -406,10 +406,10 @@ Os batches previstos são Batch 1 = Phase 1 (T1-T6, 6 tasks), Batch 2 = Phase 2 
 
 **Done when**:
 
-- [ ] Retirada antes do início e com vaga restaura a reserva e devolve `credit: null`.
-- [ ] Vaga ocupada, início chegado, ocorrência cancelada e registro inválido são recusados sem mudança.
-- [ ] Retiradas concorrentes e retirada vs. última vaga serializam; no máximo uma vence.
-- [ ] Gate: `npm test`.
+- [x] Retirada antes do início e com vaga restaura a reserva e devolve `credit: null`.
+- [x] Vaga ocupada, início chegado, ocorrência cancelada e registro inválido são recusados sem mudança.
+- [x] Retiradas concorrentes e retirada vs. última vaga serializam; no máximo uma vence.
+- [x] Gate: `npm test` — 647 passed, 0 failed.
 
 **Tests**: integration
 **Gate**: full

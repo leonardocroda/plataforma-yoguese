@@ -1240,4 +1240,171 @@ describe("booking cancellations", () => {
     expect(after.availableSpots).toBe(8);
     expect(await pg.db.select().from(credits)).toHaveLength(0);
   });
+
+  it("withdraws an avulsa notice and restores the active booking", async () => {
+    const setup = await setupSingle();
+    const noticed = await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    expect(noticed.ok).toBe(true);
+    const released = await composition(setup.slotId, setup.sessionId);
+    expect(released.singleCount).toBe(0);
+
+    const result = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(23),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.status).toBe("ATIVA");
+    expect(result.value.booking.cancelledAt).toBeNull();
+    expect(result.value.booking.cancelledBy).toBeNull();
+    expect(result.value.credit).toBeNull();
+    expect(result.value.classSessionId).toBe(setup.sessionId);
+
+    const after = await composition(setup.slotId, setup.sessionId);
+    expect(after.singleCount).toBe(1);
+    expect(after.availableSpots).toBe(7);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+    expect(await pg.db.select().from(creditTransactions)).toHaveLength(0);
+  });
+
+  it("refuses avulsa withdrawals when the spot is taken, started, cancelled or not a student notice", async () => {
+    const takenSetup = await setupSingle(1);
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: takenSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    const [otherStudent] = await createStudents(pg.db, 1);
+    const otherBooking = await createBooking(pg.db, {
+      studentId: otherStudent,
+      classSlotId: takenSetup.slotId,
+      date,
+      type: "SINGLE",
+      accessChannel: "STUDIO",
+    });
+    expect(otherBooking.ok).toBe(true);
+    const taken = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: takenSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(23),
+    );
+    expect(taken.ok).toBe(false);
+    if (!taken.ok) expect(taken.error).toContain("vaga");
+
+    const startedSetup = await setupSingle();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: startedSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    const started = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: startedSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(0),
+    );
+    expect(started.ok).toBe(false);
+    if (!started.ok) expect(started.error).toContain("comecou");
+
+    const cancelledSetup = await setupSingle();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: cancelledSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(24),
+    );
+    await pg.db
+      .update(classSessions)
+      .set({ status: "CANCELADA" })
+      .where(eq(classSessions.id, cancelledSetup.sessionId));
+    const cancelled = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: cancelledSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(23),
+    );
+    expect(cancelled.ok).toBe(false);
+    if (!cancelled.ok) expect(cancelled.error).toContain("cancelada");
+
+    const studioSetup = await setupSingle();
+    await pg.db
+      .update(bookings)
+      .set({ status: "CANCELADA", cancelledBy: "ESTUDIO", cancelledAt: new Date() })
+      .where(eq(bookings.id, studioSetup.booking.id));
+    const studioNotice = await withdrawBookingNonAttendance(
+      pg.db,
+      { bookingId: studioSetup.booking.id, adminLabel: "Admin" },
+      noticeInstant(23),
+    );
+    expect(studioNotice.ok).toBe(false);
+    if (!studioNotice.ok) expect(studioNotice.error).toContain("aviso");
+  });
+
+  it("accepts only one concurrent avulsa withdrawal", async () => {
+    const setup = await setupSingle();
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    const now = noticeInstant(47);
+    const attempts = await Promise.all([
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+    ]);
+
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    expect(attempts.filter((attempt) => !attempt.ok)).toHaveLength(1);
+    const [stored] = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.id, setup.booking.id));
+    expect(stored.status).toBe("ATIVA");
+    const after = await composition(setup.slotId, setup.sessionId);
+    expect(after.singleCount).toBe(1);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+  });
+
+  it("serializes an avulsa withdrawal with the last spot", async () => {
+    const setup = await setupSingle(1);
+    await registerBookingNonAttendance(
+      pg.db,
+      { bookingId: setup.booking.id, adminLabel: "Admin" },
+      noticeInstant(48),
+    );
+    const [otherStudent] = await createStudents(pg.db, 1);
+    const now = noticeInstant(47);
+
+    const [withdrawal, otherBooking] = await Promise.all([
+      withdrawBookingNonAttendance(
+        pg.db,
+        { bookingId: setup.booking.id, adminLabel: "Admin" },
+        now,
+      ),
+      createBooking(pg.db, {
+        studentId: otherStudent,
+        classSlotId: setup.slotId,
+        date,
+        type: "SINGLE",
+        accessChannel: "STUDIO",
+      }),
+    ]);
+
+    expect([withdrawal.ok, otherBooking.ok].filter(Boolean)).toHaveLength(1);
+    const after = await composition(setup.slotId, setup.sessionId, 1);
+    expect(after.singleCount).toBe(1);
+    expect(after.availableSpots).toBe(0);
+    expect(await pg.db.select().from(credits)).toHaveLength(0);
+  });
 });
