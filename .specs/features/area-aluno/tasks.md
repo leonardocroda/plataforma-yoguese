@@ -270,10 +270,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `releaseStudentAccess` trava o aluno, recusa conta existente ou e-mail já usado por outro usuário sem efeitos e cria `ALUNO` com e-mail normalizado, hash da senha temporária, `mustChangePassword = true` e vínculo em `students.user_id`, devolvendo a senha uma vez.
-- [ ] `generateNewTemporaryPassword` recusa aluno sem conta, troca o hash e marca pendência, invalidando a senha temporária anterior; `getStudentAccessState` devolve `hasAccess` e `loginEmail`.
-- [ ] Nenhum texto puro é persistido; vínculo, reservas, créditos, matrículas fixas e experimental ficam intactos; criação de aluno e conversão de experimental não criam conta.
-- [ ] `student-access.int.test.ts` cobre ALU-01 a ALU-04, ALU-06, ALU-08, ALU-12, ALU-14 e ALU-15, inclusive liberação concorrente; gate full verde.
+- [x] `releaseStudentAccess` trava o aluno, recusa conta existente ou e-mail já usado por outro usuário sem efeitos e cria `ALUNO` com e-mail normalizado, hash da senha temporária, `mustChangePassword = true` e vínculo em `students.user_id`, devolvendo a senha uma vez.
+- [x] `generateNewTemporaryPassword` recusa aluno sem conta, troca o hash e marca pendência, invalidando a senha temporária anterior; `getStudentAccessState` devolve `hasAccess` e `loginEmail`.
+- [x] Nenhum texto puro é persistido; vínculo, reservas, créditos, matrículas fixas e experimental ficam intactos; criação de aluno e conversão de experimental não criam conta.
+- [x] `student-access.int.test.ts` cobre ALU-01 a ALU-04, ALU-06, ALU-08, ALU-12, ALU-14 e ALU-15, inclusive liberação concorrente; gate full verde.
 
 **Tests**: integration
 **Gate**: full
