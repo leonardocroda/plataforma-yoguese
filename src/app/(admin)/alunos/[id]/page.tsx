@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { getStudentProfileAction } from "../../../../modules/students/actions";
+import { getStudentAccessStateAction } from "../../../../modules/auth/student-access-actions";
 import { todayInStudio } from "../../../../modules/classes/domain/occurrences";
 import { buildGradeOccurrenceHref } from "../../../../modules/bookings/domain/calendar";
 import { formatGradeDate } from "../../../../modules/bookings/domain/presentation";
 import { Chip } from "../../../../modules/ui/components/kit";
 import { StudentStatusButton } from "../student-forms";
 import { EnrollmentsSection } from "./enrollment-forms";
+import { StudentAccessCard } from "./student-access";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +52,14 @@ export default async function StudentDetailPage({
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const [{ id }, requestedFrom] = await Promise.all([params, searchParams]);
-  const profile = await getStudentProfileAction(id);
+  const [profile, accessResult] = await Promise.all([
+    getStudentProfileAction(id),
+    // Erro de leitura do acesso nao quebra o restante do detalhe (ALU-08)
+    getStudentAccessStateAction(id).catch(() => null),
+  ]);
+  const access = accessResult?.ok
+    ? accessResult.value
+    : { hasAccess: false, loginEmail: null };
 
   if (!profile.ok) {
     return (
@@ -140,6 +149,12 @@ export default async function StudentDetailPage({
             <dd className="break-words">{student.notes ?? "-"}</dd>
           </dl>
         </section>
+
+        <StudentAccessCard
+          studentId={student.id}
+          hasAccess={access.hasAccess}
+          loginEmail={access.loginEmail}
+        />
 
         <section id="student-fixed-schedules" className={sectionClass}>
           <h2 className={headingClass}>Horários fixos ativos</h2>

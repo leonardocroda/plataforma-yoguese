@@ -353,9 +353,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] A página passa `studentId`, `hasAccess` e `loginEmail` ao cartão; erro de leitura não quebra o restante do detalhe.
-- [ ] Página renderizada mostra o cartão com a ação correta para aluno com e sem conta.
-- [ ] `student-access.test.ts` ganha teste da página (mock da action) e o markup continua sem senha após render limpo; gate quick verde e `Run copy` verde.
+- [x] A página passa `studentId`, `hasAccess` e `loginEmail` ao cartão; erro de leitura não quebra o restante do detalhe.
+- [x] Página renderizada mostra o cartão com a ação correta para aluno com e sem conta.
+- [x] `student-access.test.ts` ganha teste da página (mock da action) e o markup continua sem senha após render limpo; gate quick verde e `Run copy` verde.
 
 **Tests**: unit
 **Gate**: quick
