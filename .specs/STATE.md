@@ -488,6 +488,51 @@ só o horário deixa de sumir com a turma, porque as vazias apagadas são recria
 sobrevivente impede a data de voltar a existir. Trade-off: o histórico de uma
 ocorrência vazia não é preservado — não há o que preservar.
 
+### AD-054 - ACTIVE - Área do aluno: primeiro recorte e decisões de produto (2026-12-21)
+
+User answers during the student-area Specify, each to a multiple-choice
+question with a recommendation:
+- Login único em `/login`: "Login único em /login (Recomendado)" — o mesmo
+  login aceita ADMIN e ALUNO com copy neutra e redireciona por papel.
+- Conta do aluno: "Admin libera + senha temporária (Recomendado)" — o admin
+  libera o acesso no detalhe do aluno ("Liberar acesso"), recebe uma senha
+  temporária exibida uma única vez para repassar por WhatsApp; o aluno cria
+  a própria senha no 1º login e o admin pode gerar nova senha temporária.
+- Status não limita o acesso: "nao devemos limitar o acesso por status de
+  aluno, podem ter momentos onde experimental precisa do acesso".
+- Conversão de experimental: "o admin deve poder liberar o acesso
+  independente da conversão, mas essa ação sempre parte do admin".
+- Meu perfil somente leitura: "Somente leitura (Recomendado)".
+- Limite de 1 aula/dia no autoatendimento (AD-011) conta contra qualquer
+  aula ativa no dia (fixa ou reserva), não só outras reposições:
+  "Qualquer aula ativa no dia (Recomendado)".
+- Fora do primeiro recorte: alterar horário fixo (PRD 5.2), Pato Yoga Club,
+  "Avisos do estúdio" na Home e retirada de aviso pelo aluno:
+  "Sim, todos fora (Recomendado)".
+- Varredura de "aluna" na copy existente: "Varredura em feature separada
+  (Recomendado)" (a regra neutra é a AD-053; a área do aluno já nasce sem
+  "aluna").
+- A Home segue a composição das capturas do guia de marca
+  (`guide-home-aluno.png`, `guide-home-aviso.png`) e ganha navegação para as
+  outras telas do recorte (Meu calendário, Meus créditos, Meu perfil) e
+  "Sair". O próprio guia diz que as regras (24h, 8 vagas, 30 dias) vêm da
+  especificação do produto; por isso a confirmação do PRD 6.1 antes do aviso
+  e o botão "Repor" só com crédito válido disponível seguem o PRD.
+Trade-off: a captura única do guia vira quatro telas com casca de navegação
+própria, e a copy existente do admin/site continua com "aluna" até a feature
+de varredura.
+
+### AD-053 - ACTIVE - "Aluno" é o termo neutro; não usar "aluna" (2026-12-21)
+
+User instruction during the student-area Specify: "nao devemos chamar de
+aluna, mas sim de aluno, pois temos homens tambem, aluno é neutro, aluna é
+só feminino". Toda copy de produto (UI, seed, mensagens, specs e prosa das
+features) usa "aluno" como termo neutro — "aluno", "alunos", "do aluno", "o
+aluno" — e nunca "aluna"/"alunas" para se referir a quem estuda no estúdio.
+Vale para todas as features a partir desta data (a área do aluno nasce com
+essa regra); identificadores em inglês não mudam (AD-012). Escopo da
+varredura da copy existente decidido na spec da área do aluno.
+
 ### AD-052 - ACTIVE - Aula avulsa: reserva SINGLE com canal e aluna AVULSO (2026-12-14)
 
 User decision after the PM's model: "fechou, segue com a criacao da spec". A
