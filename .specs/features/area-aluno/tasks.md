@@ -129,9 +129,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `users.mustChangePassword` existe com default `false` e nome de coluna `must_change_password`.
-- [ ] `npm run db:generate` cria migration aplicável e `student-access-schema.int.test.ts` cobre o default falso após inserir usuário sem informar a flag.
-- [ ] Teste de schema novo passa no gate full, sem alterar nem remover testes existentes.
+- [x] `users.mustChangePassword` existe com default `false` e nome de coluna `must_change_password`.
+- [x] `npm run db:generate` cria migration aplicável e `student-access-schema.int.test.ts` cobre o default falso após inserir usuário sem informar a flag.
+- [x] Teste de schema novo passa no gate full, sem alterar nem remover testes existentes.
 
 **Tests**: integration
 **Gate**: full
@@ -1357,7 +1357,7 @@ Proof: run ui | ✓ student profile page > shows nao informado or the matching e
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - dispatched, pending return
 **Walked:** pending Execute
 
 ---
