@@ -169,9 +169,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `generateTemporaryPassword` usa `randomInt` e devolve senha com tamanho e variedade suficientes, sem caracteres ambíguos.
-- [ ] `validateNewPassword` recusa senha com menos de 8 caracteres, senha igual à atual (via callback de verificação) e confirmação diferente, com erro e campo claros; aceita o caso válido.
-- [ ] `password.test.ts` cobre todos os ramos e mantém os testes existentes; gate quick verde.
+- [x] `generateTemporaryPassword` usa `randomInt` e devolve senha com tamanho e variedade suficientes, sem caracteres ambíguos.
+- [x] `validateNewPassword` recusa senha com menos de 8 caracteres, senha igual à atual (via callback de verificação) e confirmação diferente, com erro e campo claros; aceita o caso válido.
+- [x] `password.test.ts` cobre todos os ramos e mantém os testes existentes; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
