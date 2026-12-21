@@ -1,12 +1,14 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { users } from "../../../db/schema";
-import { clearTables } from "../../../test/fixtures";
+import { students, users } from "../../../db/schema";
+import { clearTables, createStudents } from "../../../test/fixtures";
 import { startPostgres, type PostgresTestInstance } from "../../../test/postgres";
 import { hashPassword } from "../domain/password";
 import { normalizeEmail, verifyCredentials } from "../services/credentials";
 
-// AUTH-02, AUTH-03: credenciais autenticam o admin do banco; e-mail
-// desconhecido e senha errada falham com o mesmo erro generico.
+// AUTH-02, AUTH-03, ALU-17, ALU-18, ALU-20: credenciais autenticam ADMIN e
+// ALUNO pelo e-mail normalizado + hash; e-mail desconhecido e senha errada
+// falham com o mesmo erro generico.
 
 describe("credentials", () => {
   let pg: PostgresTestInstance;
@@ -92,21 +94,43 @@ describe("credentials", () => {
     expect(result).toEqual({ ok: false });
   });
 
-  it("credenciais de role ALUNO nao autenticam no admin (AUTH-09)", async () => {
-    await pg.db.insert(users).values({
-      name: "Aluna com conta",
-      email: "aluna@yoguese.com",
-      passwordHash: hashPassword("S3nha!Segura"),
-      role: "ALUNO",
-    });
+  it("autentica ALUNO com senha correta sem consultar o status do aluno", async () => {
+    const statuses = ["EXPERIMENTAL", "AVULSO", "INATIVO"] as const;
+    for (const [index, status] of statuses.entries()) {
+      const email = `aluno-${index}@yoguese.com`;
+      const [account] = await pg.db
+        .insert(users)
+        .values({
+          name: "Aluno com conta",
+          email,
+          passwordHash: hashPassword("S3nha!Segura"),
+          role: "ALUNO",
+        })
+        .returning();
+      const [studentId] = await createStudents(pg.db, 1);
+      await pg.db
+        .update(students)
+        .set({ userId: account.id, status })
+        .where(eq(students.id, studentId));
 
-    const result = await verifyCredentials(pg.db, {
-      email: "aluna@yoguese.com",
-      password: "S3nha!Segura",
-    });
+      const result = await verifyCredentials(pg.db, {
+        email,
+        password: "S3nha!Segura",
+      });
 
-    // Recusa generica identica: nenhuma pista de que o e-mail existe
-    expect(result).toEqual({ ok: false });
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.user.id).toBe(account.id);
+        expect(result.user.role).toBe("ALUNO");
+      }
+
+      // Senha errada continua com a recusa generica
+      const wrong = await verifyCredentials(pg.db, {
+        email,
+        password: "SenhaErrada",
+      });
+      expect(wrong).toEqual({ ok: false });
+    }
   });
 
   it("normalizeEmail devolve trim e lowercase", () => {

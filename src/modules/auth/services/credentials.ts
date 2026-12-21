@@ -2,7 +2,7 @@
 // e-mail desconhecido e senha errada devolvem exatamente o mesmo resultado,
 // sem dizer qual dos dois errou.
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { users } from "../../../db/schema";
 import type { DbClient } from "../../bookings/services/sessions";
 import { verifyPassword } from "../domain/password";
@@ -22,17 +22,12 @@ export async function verifyCredentials(
   db: DbClient,
   input: { email: string; password: string },
 ): Promise<CredentialsResult> {
+  // Login unico (AD-054, ALU-17, ALU-18): ADMIN e ALUNO entram pelo mesmo
+  // e-mail + hash. O status do aluno nao limita o acesso.
   const [user] = await db
     .select()
     .from(users)
-    .where(
-      and(
-        eq(users.email, normalizeEmail(input.email)),
-        // O painel e de admin: credenciais de ALUNO nao iniciam sessao aqui
-        // (AUTH-09) - a recusa e a mesma generica, sem pista do papel
-        eq(users.role, "ADMIN"),
-      ),
-    );
+    .where(eq(users.email, normalizeEmail(input.email)));
 
   if (!user) return { ok: false };
   if (!verifyPassword(input.password, user.passwordHash)) return { ok: false };

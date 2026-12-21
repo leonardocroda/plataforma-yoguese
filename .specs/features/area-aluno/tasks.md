@@ -229,9 +229,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `verifyCredentials` autentica ADMIN e ALUNO pelo e-mail normalizado + hash, sem filtrar status de aluno.
-- [ ] E-mail inexistente e senha errada continuam devolvendo o mesmo `ok: false` genérico.
-- [ ] `credentials.int.test.ts` atualiza a asserção antiga de recusa de ALUNO para aceite e cobre ADMIN/ALUNO/falha; gate full verde.
+- [x] `verifyCredentials` autentica ADMIN e ALUNO pelo e-mail normalizado + hash, sem filtrar status de aluno.
+- [x] E-mail inexistente e senha errada continuam devolvendo o mesmo `ok: false` genérico.
+- [x] `credentials.int.test.ts` atualiza a asserção antiga de recusa de ALUNO para aceite e cobre ADMIN/ALUNO/falha; gate full verde.
 
 **Tests**: integration
 **Gate**: full
