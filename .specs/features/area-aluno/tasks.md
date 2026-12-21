@@ -291,9 +291,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] As três actions exigem sessão ADMIN e recusam sem sessão ou com sessão ALUNO sem tocar usuário, vínculo ou senha.
-- [ ] Actions válidas delegam ao serviço e devolvem a senha temporária somente na resposta de sucesso.
-- [ ] `student-access-actions.int.test.ts` prova recusa anônima, recusa ALUNO, leitura de estado e sucesso; gate full verde.
+- [x] As três actions exigem sessão ADMIN e recusam sem sessão ou com sessão ALUNO sem tocar usuário, vínculo ou senha.
+- [x] Actions válidas delegam ao serviço e devolvem a senha temporária somente na resposta de sucesso.
+- [x] `student-access-actions.int.test.ts` prova recusa anônima, recusa ALUNO, leitura de estado e sucesso; gate full verde.
 
 **Tests**: integration
 **Gate**: full
