@@ -332,10 +332,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Sem conta mostra "Liberar acesso"; com conta mostra "Gerar nova senha temporária" e o e-mail de login.
-- [ ] Sucesso renderiza confirmação, e-mail e senha em `<code>`; a senha só existe no estado local da resposta e nunca é persistida em storage, URL ou cookie.
-- [ ] Um render limpo (recarregar/revisitar) não contém senha temporária; markup não usa termos proibidos de marca.
-- [ ] `student-access.test.ts` cobre os dois estados, sucesso, ausência de persistência e ausência após render limpo; gate quick verde.
+- [x] Sem conta mostra "Liberar acesso"; com conta mostra "Gerar nova senha temporária" e o e-mail de login.
+- [x] Sucesso renderiza confirmação, e-mail e senha em `<code>`; a senha só existe no estado local da resposta e nunca é persistida em storage, URL ou cookie.
+- [x] Um render limpo (recarregar/revisitar) não contém senha temporária; markup não usa termos proibidos de marca.
+- [x] `student-access.test.ts` cobre os dois estados, sucesso, ausência de persistência e ausência após render limpo; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
