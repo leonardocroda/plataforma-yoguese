@@ -209,9 +209,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `setSessionCookie({ id, role, passwordChangeRequired: true })` grava o claim; sem a opção ou com `false`, o payload não ganha claim.
-- [ ] `getSession` devolve o claim apenas quando presente e mantém ADMIN, ALUNO e cookie inválido como antes.
-- [ ] `session.int.test.ts` cobre escrita/leitura do claim e preserva os testes existentes; gate full verde.
+- [x] `setSessionCookie({ id, role, passwordChangeRequired: true })` grava o claim; sem a opção ou com `false`, o payload não ganha claim.
+- [x] `getSession` devolve o claim apenas quando presente e mantém ADMIN, ALUNO e cookie inválido como antes.
+- [x] `session.int.test.ts` cobre escrita/leitura do claim e preserva os testes existentes; gate full verde.
 
 **Tests**: integration
 **Gate**: full

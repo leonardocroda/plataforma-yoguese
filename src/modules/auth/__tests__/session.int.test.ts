@@ -115,4 +115,46 @@ describe("session", () => {
     expect(cookieValue("yoguese_session")).toBeUndefined();
     expect(await getSession()).toBeNull();
   });
+
+  it("writes and reads the pending password change claim only when true", async () => {
+    function storedPayload(): Record<string, unknown> {
+      const token = cookieValue("yoguese_session");
+      expect(token).toBeTruthy();
+      const [body] = (token ?? "").split(".");
+      return JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    }
+
+    // Pendente: grava o claim e getSession o devolve
+    await setSessionCookie({
+      id: "user-2",
+      role: "ALUNO",
+      passwordChangeRequired: true,
+    });
+    expect(storedPayload().passwordChangeRequired).toBe(true);
+    expect(await getSession()).toEqual({
+      userId: "user-2",
+      role: "ALUNO",
+      passwordChangeRequired: true,
+    });
+
+    // Sem a opcao: payload nao ganha o claim
+    await setSessionCookie({ id: "user-1", role: "ADMIN" });
+    expect("passwordChangeRequired" in storedPayload()).toBe(false);
+    expect(await getSession()).toEqual({ userId: "user-1", role: "ADMIN" });
+
+    // Claim false: tambem nao vai para o payload verificado
+    await setSessionCookie({
+      id: "user-2",
+      role: "ALUNO",
+      passwordChangeRequired: false,
+    });
+    expect("passwordChangeRequired" in storedPayload()).toBe(false);
+    const student = await getSession();
+    expect(student).toEqual({ userId: "user-2", role: "ALUNO" });
+    expect(student && "passwordChangeRequired" in student).toBe(false);
+
+    // Cookie invalido continua sem sessao
+    authTestState.jar.set("yoguese_session", "cookie-invalido");
+    expect(await getSession()).toBeNull();
+  });
 });
