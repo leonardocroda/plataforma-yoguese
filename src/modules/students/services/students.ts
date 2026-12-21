@@ -21,6 +21,7 @@ import {
   fixedEnrollments,
   plans,
   students,
+  users,
 } from "../../../db/schema";
 import { todayInStudio } from "../../classes/domain/occurrences";
 import type { DbClient } from "../../bookings/services/sessions";
@@ -104,6 +105,17 @@ export function isUniqueViolation(error: unknown): boolean {
   return messages
     .join(" | ")
     .includes("duplicate key value violates unique constraint");
+}
+
+/** Violacao da unicidade de `users.email` (conta de acesso de outro usuario). */
+function isUserEmailConflict(error: unknown): boolean {
+  const messages: string[] = [];
+  let current: unknown = error;
+  while (current instanceof Error) {
+    messages.push(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return messages.join(" | ").includes("users_email_unique");
 }
 
 function enrollmentDateOrToday(
@@ -246,6 +258,23 @@ export async function updateStudent(
   if (await emailTaken(db, email, input.studentId)) {
     return { ok: false, error: "e-mail ja cadastrado", field: "email" };
   }
+  // ALU-13: a conta de acesso usa o e-mail do aluno como login; o novo e-mail
+  // nao pode pertencer a outro usuario (ADMIN ou ALUNO).
+  const loginUserId = current.userId;
+  const emailChanged = email !== current.email;
+  if (loginUserId && emailChanged) {
+    const [conflict] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email));
+    if (conflict && conflict.id !== loginUserId) {
+      return {
+        ok: false,
+        error: "e-mail ja usado por outro acesso",
+        field: "email",
+      };
+    }
+  }
   if (input.planId && !(await planExists(db, input.planId))) {
     return { ok: false, error: "planId: plano nao encontrado", field: "planId" };
   }
@@ -281,27 +310,51 @@ export async function updateStudent(
   }
 
   try {
-    const [updated] = await db
-      .update(students)
-      .set({
-        name: input.name.trim(),
-        phone: input.phone.trim(),
-        email,
-        birthDate: input.birthDate || null,
-        // Na edicao, matricula omitida mantem a atual (formulario manda tudo)
-        enrollmentDate: input.enrollmentDate || current.enrollmentDate,
-        planId: input.planId ?? null,
-        status: input.status,
-        notes: input.notes ?? null,
-        updatedAt: now,
-      })
-      .where(eq(students.id, input.studentId))
-      .returning();
-    return updated
-      ? { ok: true, value: updated }
-      : { ok: false, error: "falha ao editar aluna" };
+    // ALU-13: com conta vinculada, aluno e login trocam de e-mail na mesma
+    // transacao; qualquer recusa desfaz os dois.
+    return await db.transaction(async (tx): Promise<StudentResult> => {
+      const [updated] = await tx
+        .update(students)
+        .set({
+          name: input.name.trim(),
+          phone: input.phone.trim(),
+          email,
+          birthDate: input.birthDate || null,
+          // Na edicao, matricula omitida mantem a atual (formulario manda tudo)
+          enrollmentDate: input.enrollmentDate || current.enrollmentDate,
+          planId: input.planId ?? null,
+          status: input.status,
+          notes: input.notes ?? null,
+          updatedAt: now,
+        })
+        .where(eq(students.id, input.studentId))
+        .returning();
+      if (!updated) {
+        return { ok: false, error: "falha ao editar aluna" };
+      }
+
+      if (loginUserId && emailChanged) {
+        const [synced] = await tx
+          .update(users)
+          .set({ email, updatedAt: now })
+          .where(eq(users.id, loginUserId))
+          .returning({ id: users.id });
+        if (!synced) {
+          throw new Error("conta de acesso vinculada nao encontrada");
+        }
+      }
+
+      return { ok: true, value: updated };
+    });
   } catch (error) {
     if (isUniqueViolation(error)) {
+      if (isUserEmailConflict(error)) {
+        return {
+          ok: false,
+          error: "e-mail ja usado por outro acesso",
+          field: "email",
+        };
+      }
       return { ok: false, error: "e-mail ja cadastrado", field: "email" };
     }
     throw error;

@@ -311,10 +311,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Mudança de e-mail de aluno com conta atualiza os dois e-mails atomicamente e o login passa a funcionar só com o novo e-mail.
-- [ ] E-mail pertencente a outro usuário (ADMIN ou ALUNO) é recusado sem alterar aluno nem login; o e-mail antigo continua autenticando.
-- [ ] Aluno sem conta mantém o comportamento atual.
-- [ ] `student-email-sync.int.test.ts` cobre os dois ramos e o rollback; gate full verde.
+- [x] Mudança de e-mail de aluno com conta atualiza os dois e-mails atomicamente e o login passa a funcionar só com o novo e-mail.
+- [x] E-mail pertencente a outro usuário (ADMIN ou ALUNO) é recusado sem alterar aluno nem login; o e-mail antigo continua autenticando.
+- [x] Aluno sem conta mantém o comportamento atual.
+- [x] `student-email-sync.int.test.ts` cobre os dois ramos e o rollback; gate full verde.
 
 **Tests**: integration
 **Gate**: full
