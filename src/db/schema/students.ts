@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { classSlots } from "./classes";
@@ -58,7 +59,10 @@ export const students = pgTable("students", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (table) => [
+  // No maximo um aluno por conta de acesso (ALU-12); varios NULL convivem.
+  uniqueIndex("students_user_id_unico").on(table.userId),
+]);
 
 export const fixedEnrollments = pgTable("fixed_enrollments", {
   id: uuid("id").primaryKey().defaultRandom(),

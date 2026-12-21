@@ -149,9 +149,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `students.userId` tem índice único nomeado, permitindo vários `NULL` e recusando o mesmo usuário em dois alunos.
-- [ ] Migration gerada em `drizzle/` aplica sobre o schema da T1.
-- [ ] `student-access-schema.int.test.ts` prova os dois lados: dois alunos com `userId` nulo convivem e duas linhas com o mesmo `userId` falham; gate full verde.
+- [x] `students.userId` tem índice único nomeado, permitindo vários `NULL` e recusando o mesmo usuário em dois alunos.
+- [x] Migration gerada em `drizzle/` aplica sobre o schema da T1.
+- [x] `student-access-schema.int.test.ts` prova os dois lados: dois alunos com `userId` nulo convivem e duas linhas com o mesmo `userId` falham; gate full verde.
 
 **Tests**: integration
 **Gate**: full
