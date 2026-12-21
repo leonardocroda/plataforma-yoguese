@@ -373,10 +373,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `resolveStudentAreaAccess` distingue `no-session`, `admin`, `no-student`, `password-change` e `student`; pendência só existe com claim verdadeiro e `mustChangePassword` verdadeiro.
-- [ ] Ator deriva exclusivamente de `users.id` da sessão + vínculo `students.user_id`; status do aluno nunca bloqueia.
-- [ ] `getStudentActionActor` recusa anônimo, ADMIN, órfão, pendente e papel errado; `requireStudentPageActor` redireciona e devolve `null` para órfão; `resolveStudentLoginDestination` devolve `/aluno` ou `/nova-senha` (e `/grade` para ADMIN).
-- [ ] `session.int.test.ts` cobre todos os estados e ambos os destinos; gate full verde.
+- [x] `resolveStudentAreaAccess` distingue `no-session`, `admin`, `no-student`, `password-change` e `student`; pendência só existe com claim verdadeiro e `mustChangePassword` verdadeiro.
+- [x] Ator deriva exclusivamente de `users.id` da sessão + vínculo `students.user_id`; status do aluno nunca bloqueia.
+- [x] `getStudentActionActor` recusa anônimo, ADMIN, órfão, pendente e papel errado; `requireStudentPageActor` redireciona e devolve `null` para órfão; `resolveStudentLoginDestination` devolve `/aluno` ou `/nova-senha` (e `/grade` para ADMIN).
+- [x] `session.int.test.ts` cobre todos os estados e ambos os destinos; gate full verde.
 
 **Tests**: integration
 **Gate**: full
@@ -1357,7 +1357,7 @@ Proof: run ui | ✓ student profile page > shows nao informado or the matching e
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - dispatched, pending return
+**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - dispatched, pending return
 **Walked:** pending Execute
 
 ---
