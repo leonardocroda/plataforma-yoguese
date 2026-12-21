@@ -53,7 +53,19 @@ export async function loginAction(
     return { error: INVALID_CREDENTIALS };
   }
 
-  await setSessionCookie({ id: result.user.id, role: result.user.role });
+  // Login unico por papel (ALU-16, ALU-17, ALU-24): ADMIN vai para a grade;
+  // ALUNO vai para a nova senha enquanto a troca estiver pendente.
+  if (result.user.role === "ALUNO") {
+    const pending = result.user.mustChangePassword;
+    await setSessionCookie({
+      id: result.user.id,
+      role: "ALUNO",
+      passwordChangeRequired: pending,
+    });
+    redirect(pending ? "/nova-senha" : "/aluno");
+  }
+
+  await setSessionCookie({ id: result.user.id, role: "ADMIN" });
   redirect("/grade");
 }
 

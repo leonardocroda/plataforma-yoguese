@@ -7,8 +7,9 @@ import {
   it,
   vi,
 } from "vitest";
-import { users } from "../../../db/schema";
-import { clearTables } from "../../../test/fixtures";
+import { eq } from "drizzle-orm";
+import { students, users } from "../../../db/schema";
+import { clearTables, createStudents } from "../../../test/fixtures";
 import {
   authTestState,
   nextHeadersMock,
@@ -61,6 +62,37 @@ describe("auth actions", () => {
     });
   }
 
+  async function createStudentAccount(
+    email: string,
+    password: string,
+    options: { mustChangePassword?: boolean; status?: "EXPERIMENTAL" | "AVULSO" | "INATIVO" } = {},
+  ): Promise<string> {
+    const [account] = await pg.db
+      .insert(users)
+      .values({
+        name: "Aluno com conta",
+        email,
+        passwordHash: hashPassword(password),
+        role: "ALUNO",
+        mustChangePassword: options.mustChangePassword ?? false,
+      })
+      .returning();
+    const [studentId] = await createStudents(pg.db, 1);
+    await pg.db
+      .update(students)
+      .set({ userId: account.id, status: options.status ?? "ATIVO" })
+      .where(eq(students.id, studentId));
+    return account.id;
+  }
+
+  /** Payload assinado que o cookie carrega, sem passar pela verificacao. */
+  function cookiePayload(): Record<string, unknown> {
+    const token = authTestState.jar.get("yoguese_session");
+    expect(token).toBeTruthy();
+    const [body] = (token ?? "").split(".");
+    return JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+  }
+
   /**
    * redirect() lanca o erro do Next: o caminho vem no digest. Capturar a
    * rejeicao e o jeito de provar o destino sem um browser.
@@ -92,8 +124,65 @@ describe("auth actions", () => {
     );
 
     expect(digest).toContain("/grade");
-    // A sessao existe: o cookie assinado foi gravado
+    // A sessao existe: o cookie assinado foi gravado, sem claim de pendencia
     expect(authTestState.jar.get("yoguese_session")).toBeTruthy();
+    expect(cookiePayload().role).toBe("ADMIN");
+    expect("passwordChangeRequired" in cookiePayload()).toBe(false);
+  });
+
+  it("logs in an ALUNO and redirects to /aluno", async () => {
+    const userId = await createStudentAccount("aluno@yoguese.com", "S3nha!Segura");
+
+    const digest = await digestOf(
+      loginAction(
+        INITIAL,
+        formData({ email: "aluno@yoguese.com", password: "S3nha!Segura" }),
+      ),
+    );
+
+    expect(digest).toContain("/aluno");
+    expect(digest).not.toContain("/nova-senha");
+    expect(cookiePayload().userId).toBe(userId);
+    expect(cookiePayload().role).toBe("ALUNO");
+    expect("passwordChangeRequired" in cookiePayload()).toBe(false);
+  });
+
+  it("logs in a temporary-password ALUNO and redirects to /nova-senha", async () => {
+    const userId = await createStudentAccount(
+      "temporaria@yoguese.com",
+      "Temp3rar!a",
+      { mustChangePassword: true },
+    );
+
+    const digest = await digestOf(
+      loginAction(
+        INITIAL,
+        formData({ email: "temporaria@yoguese.com", password: "Temp3rar!a" }),
+      ),
+    );
+
+    expect(digest).toContain("/nova-senha");
+    expect(cookiePayload().userId).toBe(userId);
+    expect(cookiePayload().role).toBe("ALUNO");
+    expect(cookiePayload().passwordChangeRequired).toBe(true);
+  });
+
+  it("logs in students with EXPERIMENTAL AVULSO and INATIVO status", async () => {
+    const statuses = ["EXPERIMENTAL", "AVULSO", "INATIVO"] as const;
+    for (const [index, status] of statuses.entries()) {
+      const email = `status-${index}@yoguese.com`;
+      await createStudentAccount(email, "S3nha!Segura", { status });
+
+      const digest = await digestOf(
+        loginAction(
+          INITIAL,
+          formData({ email, password: "S3nha!Segura" }),
+        ),
+      );
+
+      expect(digest).toContain("/aluno");
+      expect(cookiePayload().role).toBe("ALUNO");
+    }
   });
 
   it("credencial invalida devolve exatamente a mensagem generica, sem sessao (AUTH-03)", async () => {

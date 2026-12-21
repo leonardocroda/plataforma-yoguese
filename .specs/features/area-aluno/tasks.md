@@ -249,10 +249,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] ADMIN válido recebe cookie sem claim e redireciona `/grade`.
-- [ ] ALUNO válido recebe papel `ALUNO` e claim apenas quando `mustChangePassword` está ativo; destino é `/nova-senha` com pendência e `/aluno` sem pendência.
-- [ ] Credencial inválida mantém a mensagem única `E-mail ou senha inválidos` e não grava cookie; logout continua limpando cookie e voltando a `/login`.
-- [ ] `actions.int.test.ts` cobre os cenários e preserva os testes atuais de validação/logout; gate full verde.
+- [x] ADMIN válido recebe cookie sem claim e redireciona `/grade`.
+- [x] ALUNO válido recebe papel `ALUNO` e claim apenas quando `mustChangePassword` está ativo; destino é `/nova-senha` com pendência e `/aluno` sem pendência.
+- [x] Credencial inválida mantém a mensagem única `E-mail ou senha inválidos` e não grava cookie; logout continua limpando cookie e voltando a `/login`.
+- [x] `actions.int.test.ts` cobre os cenários e preserva os testes atuais de validação/logout; gate full verde.
 
 **Tests**: integration
 **Gate**: full
