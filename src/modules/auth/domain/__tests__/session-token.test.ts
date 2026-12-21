@@ -86,4 +86,75 @@ describe("session-token", () => {
       if (!verified.ok) expect(verified.reason).toBe("tampered");
     }
   });
+
+  it("keeps the ALUNO role and optional password change claim in the signed payload", () => {
+    const pending: SessionPayload = {
+      ...PAYLOAD,
+      role: "ALUNO",
+      passwordChangeRequired: true,
+    };
+    const token = signSessionToken(pending, SECRET, NOW);
+    const verified = verifySessionToken(token, SECRET, NOW);
+
+    expect(verified.ok).toBe(true);
+    if (verified.ok) {
+      expect(verified.payload.role).toBe("ALUNO");
+      expect(verified.payload.passwordChangeRequired).toBe(true);
+      expect(verified.payload).toEqual({ ...pending, iat: NOW });
+    }
+  });
+
+  it("keeps tokens without the claim valid and never accepts false or non boolean as pending", () => {
+    // Sem o claim: continua valido e o payload nao ganha a chave
+    const withoutClaim = verifySessionToken(
+      signSessionToken(PAYLOAD, SECRET, NOW),
+      SECRET,
+      NOW,
+    );
+    expect(withoutClaim.ok).toBe(true);
+    if (withoutClaim.ok) {
+      expect(withoutClaim.payload).toEqual({ ...PAYLOAD, iat: NOW });
+      expect("passwordChangeRequired" in withoutClaim.payload).toBe(false);
+    }
+
+    // ALUNO sem claim: papel preservado, sem pendencia
+    const student = verifySessionToken(
+      signSessionToken({ ...PAYLOAD, role: "ALUNO" }, SECRET, NOW),
+      SECRET,
+      NOW,
+    );
+    expect(student.ok).toBe(true);
+    if (student.ok) {
+      expect(student.payload.role).toBe("ALUNO");
+      expect(student.payload.passwordChangeRequired).toBeUndefined();
+    }
+
+    // Claim false nao e pendencia: some do payload verificado
+    const falseClaim = verifySessionToken(
+      signSessionToken(
+        { ...PAYLOAD, role: "ALUNO", passwordChangeRequired: false } as unknown as SessionPayload,
+        SECRET,
+        NOW,
+      ),
+      SECRET,
+      NOW,
+    );
+    expect(falseClaim.ok).toBe(true);
+    if (falseClaim.ok) {
+      expect(falseClaim.payload.passwordChangeRequired).toBeUndefined();
+      expect("passwordChangeRequired" in falseClaim.payload).toBe(false);
+    }
+
+    // Claim nao booleano e rejeitado como token adulterado
+    for (const claim of ["true", 1, null, {}]) {
+      const token = signSessionToken(
+        { ...PAYLOAD, role: "ALUNO", passwordChangeRequired: claim } as unknown as SessionPayload,
+        SECRET,
+        NOW,
+      );
+      const verified = verifySessionToken(token, SECRET, NOW);
+      expect(verified.ok).toBe(false);
+      if (!verified.ok) expect(verified.reason).toBe("tampered");
+    }
+  });
 });

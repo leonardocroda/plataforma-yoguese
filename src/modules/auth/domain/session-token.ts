@@ -11,6 +11,8 @@ export type SessionRole = "ADMIN" | "ALUNO";
 export type SessionPayload = {
   userId: string;
   role: SessionRole;
+  /** Troca de senha obrigatoria pendente (ALU-09, ALU-29); so existe quando true. */
+  passwordChangeRequired?: true;
   /** Expiracao absoluta em ms de epoch. */
   exp: number;
 };
@@ -62,10 +64,19 @@ export function verifySessionToken(
     return { ok: false, reason: "tampered" };
   }
 
-  let payload: SessionPayload;
+  let payload: SessionPayload & { passwordChangeRequired?: unknown };
   try {
-    payload = JSON.parse(base64UrlDecode(body)) as SessionPayload;
+    payload = JSON.parse(base64UrlDecode(body)) as SessionPayload & {
+      passwordChangeRequired?: unknown;
+    };
   } catch {
+    return { ok: false, reason: "tampered" };
+  }
+
+  if (
+    payload.passwordChangeRequired !== undefined &&
+    typeof payload.passwordChangeRequired !== "boolean"
+  ) {
     return { ok: false, reason: "tampered" };
   }
 
@@ -77,5 +88,13 @@ export function verifySessionToken(
     return { ok: false, reason: "expired" };
   }
 
-  return { ok: true, payload };
+  // O claim so sobrevive quando true: `false` e ausencia nao sao pendencia
+  const { passwordChangeRequired, ...rest } = payload;
+  const verified = (
+    passwordChangeRequired === true
+      ? { ...rest, passwordChangeRequired: true }
+      : rest
+  ) as SessionPayload;
+
+  return { ok: true, payload: verified };
 }

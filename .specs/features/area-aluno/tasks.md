@@ -189,9 +189,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Token com papel `ALUNO` e `passwordChangeRequired: true` faz round trip preservando ambos.
-- [ ] Token sem o claim continua válido e o claim `false`/não booleano não é aceito como pendência.
-- [ ] `session-token.test.ts` cobre esses ramos e mantém os testes atuais; gate quick verde.
+- [x] Token com papel `ALUNO` e `passwordChangeRequired: true` faz round trip preservando ambos.
+- [x] Token sem o claim continua válido e o claim `false`/não booleano não é aceito como pendência.
+- [x] `session-token.test.ts` cobre esses ramos e mantém os testes atuais; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
