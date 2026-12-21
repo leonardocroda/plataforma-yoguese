@@ -394,10 +394,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Exige usuário `ALUNO` com `mustChangePassword = true`; senha válida é gravada só como hash e a flag vira `false`.
-- [ ] Senha curta, igual à temporária (verificada contra o hash atual) ou diferente da confirmação devolve erro claro e mantém a flag.
-- [ ] Senha nova igual à atual é recusada; trocar sem pendência também é recusado sem efeito.
-- [ ] `student-password.int.test.ts` cobre todos os ramos; gate full verde.
+- [x] Exige usuário `ALUNO` com `mustChangePassword = true`; senha válida é gravada só como hash e a flag vira `false`.
+- [x] Senha curta, igual à temporária (verificada contra o hash atual) ou diferente da confirmação devolve erro claro e mantém a flag.
+- [x] Senha nova igual à atual é recusada; trocar sem pendência também é recusado sem efeito.
+- [x] `student-password.int.test.ts` cobre todos os ramos; gate full verde.
 
 **Tests**: integration
 **Gate**: full
