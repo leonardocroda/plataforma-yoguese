@@ -864,10 +864,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Composição mostra "Oi, <nome>", cartão de créditos com número e prazo, "Suas aulas fixas", "Reposições marcadas" e ações nas seções.
-- [ ] Créditos disponíveis mostram "Repor"; zero créditos mostram zero, omitem prazo e escondem "Repor"; sem aula fixa mostra vazio sem botão de aviso; sem reposição mostra o vazio exato da captura com pato.
-- [ ] Aulas fixas mostram dia/hora no fuso do estúdio, modalidade, tempo relativo, patinhos com rótulo de vagas e ação de aviso ou estado registrado; reposições mostram data/hora/modalidade e cancelamento.
-- [ ] Página em estado de erro mostra "Não foi possível carregar sua Home" e "Tentar de novo"; `student-home.test.ts` cobre todos os estados e copy sem termos proibidos; gate quick e `Run copy` verdes.
+- [x] Composição mostra "Oi, <nome>", cartão de créditos com número e prazo, "Suas aulas fixas", "Reposições marcadas" e ações nas seções.
+- [x] Créditos disponíveis mostram "Repor"; zero créditos mostram zero, omitem prazo e escondem "Repor"; sem aula fixa mostra vazio sem botão de aviso; sem reposição mostra o vazio exato da captura com pato.
+- [x] Aulas fixas mostram dia/hora no fuso do estúdio, modalidade, tempo relativo, patinhos com rótulo de vagas e ação de aviso ou estado registrado; reposições mostram data/hora/modalidade e cancelamento.
+- [x] Página em estado de erro mostra "Não foi possível carregar sua Home" e "Tentar de novo"; `student-home.test.ts` cobre todos os estados e copy sem termos proibidos; gate quick e `Run copy` verdes.
 
 **Tests**: unit
 **Gate**: quick

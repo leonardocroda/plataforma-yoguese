@@ -22,6 +22,10 @@ const sessionMock = vi.hoisted(() => ({
   requireStudentPageActor: vi.fn(),
 }));
 
+const homeMock = vi.hoisted(() => ({
+  getStudentHome: vi.fn(),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
   usePathname: () => "/aluno",
@@ -30,6 +34,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../modules/student-area/actions", () => actionsMock);
 vi.mock("../../modules/student-area/services/session", () => sessionMock);
+vi.mock("../../modules/student-area/services/home", () => homeMock);
 
 import {
   CancelMakeupAction,
@@ -39,6 +44,14 @@ import {
   NoticeActionView,
   NoticeAction,
 } from "../(aluno)/aluno/notice-action";
+import StudentHomePage, {
+  StudentHomeView,
+} from "../(aluno)/aluno/page";
+import type {
+  StudentHome,
+  UpcomingFixedClass,
+  UpcomingMakeup,
+} from "../../modules/student-area/services/home";
 
 // ALU-42, ALU-50, ALU-53: o aviso de falta pede a confirmacao exata antes de
 // qualquer mutation, cancelar fecha sem submeter, confirmar chama a action
@@ -275,5 +288,303 @@ describe("student home page", () => {
     );
     expect(makeup).toContain("Cancelar reposição");
     expect(makeup).not.toContain("Avisar que não vou");
+  });
+
+  describe("home page composition", () => {
+    const fixedClass: UpcomingFixedClass = {
+      enrollmentId: "enrollment-1",
+      classSlotId: "slot-1",
+      sessionId: "session-1",
+      date: "2026-12-22",
+      startTime: "19:00:00",
+      endTime: "20:00:00",
+      classTypeName: "Superioga clássico",
+      weekday: 3,
+      startInstant: new Date("2026-12-22T22:00:00Z"),
+      relativeLabel: "daqui a 4 dias",
+      capacity: 8,
+      composition: {
+        fixedCount: 3,
+        makeupCount: 1,
+        experimentalCount: 0,
+        singleCount: 0,
+        availableSpots: 4,
+        own: true,
+      },
+      notice: null,
+      canNotice: true,
+    };
+
+    const makeup: UpcomingMakeup = {
+      bookingId: "booking-1",
+      date: "2026-12-24",
+      startTime: "19:00:00",
+      endTime: "20:00:00",
+      classTypeName: "Superioga clássico",
+    };
+
+    function homeFixture(overrides: Partial<StudentHome> = {}): StudentHome {
+      return {
+        studentName: "Marina Silva",
+        availableCredits: {
+          count: 2,
+          expiryHint: "O mais antigo vence em 18 dez",
+          canBook: true,
+        },
+        fixedClasses: [fixedClass],
+        makeups: [],
+        ...overrides,
+      };
+    }
+
+    function renderView(home: StudentHome): string {
+      return renderToStaticMarkup(createElement(StudentHomeView, { home }));
+    }
+
+    function actorFixture() {
+      return {
+        userId: "user-1",
+        studentId: "student-1",
+        name: "Marina Silva",
+        email: "marina@teste.com",
+      };
+    }
+
+    it("renders the greeting, credit card, fixed classes and marked makeups composition", async () => {
+      sessionMock.requireStudentPageActor.mockResolvedValueOnce(actorFixture());
+      homeMock.getStudentHome.mockResolvedValueOnce(
+        homeFixture({
+          fixedClasses: [fixedClass],
+          makeups: [makeup],
+        }),
+      );
+
+      const html = renderToStaticMarkup(await StudentHomePage());
+
+      expect(sessionMock.requireStudentPageActor).toHaveBeenCalledTimes(1);
+      expect(homeMock.getStudentHome).toHaveBeenCalledWith({}, "student-1");
+      expect(html).toContain("Oi,");
+      expect(html).toContain("Marina Silva");
+      expect(html).toContain("Créditos de reposição");
+      expect(html).toContain("Suas aulas fixas");
+      expect(html).toContain("Reposições marcadas");
+      expect(html).toContain("Terça, 19h");
+      expect(html).toContain("Superioga clássico, daqui a 4 dias");
+      expect(html).toContain("Quinta, 24 de dezembro");
+      expect(html).not.toContain("Próxima aula");
+    });
+
+    it("renders available credit count and expiry hint", () => {
+      const html = renderView(
+        homeFixture({
+          availableCredits: {
+            count: 2,
+            expiryHint: "O mais antigo vence em 18 dez",
+            canBook: true,
+          },
+        }),
+      );
+
+      expect(html).toContain(">2</span>");
+      expect(html).toContain("créditos de reposição");
+      expect(html).toContain("O mais antigo vence em 18 dez");
+    });
+
+    it("shows Repor with available credits", () => {
+      const html = renderView(
+        homeFixture({
+          availableCredits: {
+            count: 1,
+            expiryHint: "Vence em 3 dias",
+            canBook: true,
+          },
+        }),
+      );
+
+      expect(html).toContain("crédito de reposição");
+      expect(html).toContain("Vence em 3 dias");
+      expect(html).toContain('href="/aluno/repor"');
+      expect(html).toContain(">Repor<");
+    });
+
+    it("omits expiry text and Repor with zero credits", () => {
+      const html = renderView(
+        homeFixture({
+          availableCredits: { count: 0, expiryHint: null, canBook: false },
+        }),
+      );
+
+      expect(html).toContain(">0</span>");
+      expect(html).toContain("créditos de reposição");
+      expect(html).not.toContain("O mais antigo vence");
+      expect(html).not.toContain("Vence ");
+      expect(html).not.toContain('href="/aluno/repor"');
+      expect(html).not.toContain(">Repor<");
+    });
+
+    it("renders fixed classes with day, time, modality, relative time, ducks and notice action", () => {
+      const html = renderView(homeFixture());
+
+      expect(html).toContain("Terça, 19h");
+      expect(html).toContain("Superioga clássico, daqui a 4 dias");
+      expect(html).toContain('role="img"');
+      expect(html).toContain('aria-label="3 vagas livres de 8"');
+      expect(html.match(/class="pato /g)).toHaveLength(8);
+      expect(html).toContain("Avisar que não vou");
+      expect(html).toContain("Você deseja avisar que não poderá comparecer a esta aula?");
+      expect(html).toContain('name="classSlotId" value="slot-1"');
+      expect(html).toContain('name="date" value="2026-12-22"');
+    });
+
+    it("renders marked makeups with date, time, modality and cancel action", () => {
+      const html = renderView(homeFixture({ makeups: [makeup] }));
+
+      expect(html).toContain("Quinta, 24 de dezembro, 19h");
+      expect(html).toContain("Superioga clássico");
+      expect(html).toContain("Cancelar reposição");
+      expect(html).toContain('name="bookingId" value="booking-1"');
+      expect(html).not.toContain("Nenhuma reposição marcada");
+      expect(html).not.toContain("Você tem créditos para usar quando quiser.");
+    });
+
+    it("shows the empty marked makeups state with exact copy and duck", () => {
+      const html = renderView(homeFixture({ makeups: [] }));
+
+      expect(html).toContain("Nenhuma reposição marcada");
+      expect(html).toContain("Você tem créditos para usar quando quiser.");
+      expect(html).toContain("url=%2Fassets%2Fpato.png");
+      expect(html).toContain('alt=""');
+      expect(html).toContain("border-dashed");
+      expect(html).not.toContain("Cancelar reposição");
+    });
+
+    it("shows the fixed classes empty state without notice button", () => {
+      const html = renderView(homeFixture({ fixedClasses: [] }));
+
+      expect(html).toContain("Nenhuma aula fixa marcada");
+      expect(html).not.toContain("Avisar que não vou");
+      expect(html).not.toContain("Aviso registrado");
+    });
+
+    it("hides the notice action once a notice is registered", () => {
+      const html = renderView(
+        homeFixture({
+          fixedClasses: [
+            {
+              ...fixedClass,
+              canNotice: false,
+              composition: {
+                ...fixedClass.composition,
+                fixedCount: 4,
+                makeupCount: 0,
+                availableSpots: 3,
+                own: false,
+              },
+              notice: {
+                status: "CANCELADA",
+                message:
+                  "Aviso registrado. Você ganhou 1 crédito de reposição, válido até 12 dez.",
+              },
+            },
+          ],
+        }),
+      );
+
+      expect(html).not.toContain("Avisar que não vou");
+      expect(html).toContain("Aviso registrado");
+      expect(html).toMatch(/<button[^>]*disabled[^>]*>Aviso registrado<\/button>/);
+      expect(html).toContain(
+        "Aviso registrado. Você ganhou 1 crédito de reposição, válido até 12 dez.",
+      );
+      expect(html).toContain("bg-[var(--pessego-claro)]");
+      expect(html).toContain('aria-label="4 vagas livres de 8"');
+    });
+
+    it("renders the under 24 hours notice message in the bordered state", () => {
+      const html = renderView(
+        homeFixture({
+          fixedClasses: [
+            {
+              ...fixedClass,
+              canNotice: false,
+              notice: {
+                status: "FALTA",
+                message:
+                  "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.",
+              },
+            },
+          ],
+        }),
+      );
+
+      expect(html).not.toContain("Avisar que não vou");
+      expect(html).toContain("Aviso registrado");
+      expect(html).toContain(
+        "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.",
+      );
+      expect(html).toContain("border-[var(--preto)] bg-[var(--pena)]");
+    });
+
+    it("offers cancel only for makeup bookings", () => {
+      const onlyFixed = renderView(homeFixture({ makeups: [] }));
+      expect(onlyFixed).not.toContain("Cancelar reposição");
+      expect(onlyFixed).not.toContain("Confirmar cancelamento");
+
+      const html = renderView(
+        homeFixture({ fixedClasses: [fixedClass], makeups: [makeup] }),
+      );
+      const fixedSection = html.slice(
+        html.indexOf("Suas aulas fixas"),
+        html.indexOf("Reposições marcadas"),
+      );
+      const makeupSection = html.slice(html.indexOf("Reposições marcadas"));
+      expect(fixedSection).toContain("Avisar que não vou");
+      expect(fixedSection).not.toContain("Cancelar reposição");
+      expect(makeupSection).toContain("Cancelar reposição");
+      expect(makeupSection).toContain("Confirmar cancelamento");
+    });
+
+    it("shows the Home error state with retry when reading fails", async () => {
+      sessionMock.requireStudentPageActor.mockResolvedValueOnce(actorFixture());
+      homeMock.getStudentHome.mockRejectedValueOnce(new Error("database secret"));
+
+      const html = renderToStaticMarkup(await StudentHomePage());
+
+      expect(html).toContain("Não foi possível carregar sua Home");
+      expect(html).toContain("Tentar de novo");
+      expect(html).toContain('href="/aluno"');
+      expect(html).toContain('data-state="error"');
+      expect(html).not.toContain("Marina Silva");
+      expect(html).not.toContain("database secret");
+    });
+
+    it("returns nothing when the guard finds no linked student", async () => {
+      sessionMock.requireStudentPageActor.mockResolvedValueOnce(null);
+
+      const html = renderToStaticMarkup(await StudentHomePage());
+
+      expect(html).toBe("");
+      expect(homeMock.getStudentHome).not.toHaveBeenCalled();
+    });
+
+    it("keeps the Home copy free of forbidden terms", () => {
+      const html = renderView(
+        homeFixture({
+          fixedClasses: [{ ...fixedClass, canNotice: true }],
+          makeups: [makeup],
+        }),
+      );
+      const text = visibleText(html);
+
+      expect(text).not.toMatch(/\b(slot|booking|submit|enviar|ok)\b/i);
+      expect(text).not.toMatch(/sess(ã|a)o/i);
+      expect(text).not.toMatch(/aluna/i);
+      expect(text).not.toMatch(/agendamento recorrente/i);
+      expect(text).not.toMatch(/!/);
+      expect(text).not.toMatch(/\d+\s*\/\s*8/);
+      expect(
+        html.match(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/gu) ?? [],
+      ).toEqual([]);
+    });
   });
 });
