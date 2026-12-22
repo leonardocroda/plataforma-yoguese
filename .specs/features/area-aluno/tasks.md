@@ -475,9 +475,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Copy neutra para os dois papéis, com "você", sem "Área da professora" e sem o feminino de aluno; mantém o campo e o botão de entrada.
-- [ ] Sessão ADMIN → `/grade`; sessão ALUNO → `/nova-senha` se pendente, senão `/aluno`; sem sessão renderiza o formulário.
-- [ ] `student-login.test.ts` prova copy neutra e os redirecionamentos; `Run copy` e gate quick verdes.
+- [x] Copy neutra para os dois papéis, com "você", sem "Área da professora" e sem o feminino de aluno; mantém o campo e o botão de entrada.
+- [x] Sessão ADMIN → `/grade`; sessão ALUNO → `/nova-senha` se pendente, senão `/aluno`; sem sessão renderiza o formulário.
+- [x] `student-login.test.ts` prova copy neutra e os redirecionamentos; `Run copy` e gate quick verdes.
 
 **Tests**: unit
 **Gate**: quick
