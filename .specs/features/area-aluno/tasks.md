@@ -655,10 +655,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `hasActiveClassOnDate` considera vínculo fixo ativo cobrindo a data e reserva `ATIVA` de qualquer tipo; ignora ocorrência cancelada/bloqueada e aula do aluno `CANCELADA`/`FALTA`.
-- [ ] `bookMakeupByStudent` recusa dia com aula ativa e ocorrência já iniciada dentro da transação com lock do aluno; `getMakeupEligibility` expõe `hasActiveClassOnDate` e motivo; `bookMakeupByAdmin` continua sem limite semanal e sem limite diário.
-- [ ] `cancelMakeupByStudent` exige dono e `MAKEUP`, reutilizando 24h, devolução/cancelamento do crédito e locks existentes; dois cancelamentos concorrentes aplicam no máximo um efeito.
-- [ ] Testes existentes de `makeups.int.test.ts` que agendavam duas reposições no mesmo dia são ajustados para dias diferentes da mesma semana; `student-makeup-rules.int.test.ts` cobre ALU-61 a ALU-66, ALU-68 a ALU-75 e ALU-78/79 nas regras de serviço, sem apagar asserções; gate full verde.
+- [x] `hasActiveClassOnDate` considera vínculo fixo ativo cobrindo a data e reserva `ATIVA` de qualquer tipo; ignora ocorrência cancelada/bloqueada e aula do aluno `CANCELADA`/`FALTA`.
+- [x] `bookMakeupByStudent` recusa dia com aula ativa e ocorrência já iniciada dentro da transação com lock do aluno; `getMakeupEligibility` expõe `hasActiveClassOnDate` e motivo; `bookMakeupByAdmin` continua sem limite semanal e sem limite diário.
+- [x] `cancelMakeupByStudent` exige dono e `MAKEUP`, reutilizando 24h, devolução/cancelamento do crédito e locks existentes; dois cancelamentos concorrentes aplicam no máximo um efeito.
+- [x] Testes existentes de `makeups.int.test.ts` que agendavam duas reposições no mesmo dia são ajustados para dias diferentes da mesma semana; `student-makeup-rules.int.test.ts` cobre ALU-61 a ALU-66, ALU-68 a ALU-75 e ALU-78/79 nas regras de serviço, sem apagar asserções; gate full verde.
 
 **Tests**: integration
 **Gate**: full

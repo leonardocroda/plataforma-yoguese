@@ -49,12 +49,16 @@ describe("makeups", () => {
     await pg.container.stop();
   });
 
-  /** Turmas de terca com vaga, na data da ocorrencia. */
-  async function createClasses(count: number, capacity = 8): Promise<string[]> {
+  /** Turmas com vaga na data da ocorrencia (dia da semana padrao: terca). */
+  async function createClasses(
+    count: number,
+    capacity = 8,
+    weekday = 3,
+  ): Promise<string[]> {
     const slots: string[] = [];
     for (let i = 0; i < count; i++) {
       const { slotId } = await createTestClass(pg.db, {
-        weekday: 3,
+        weekday,
         capacity,
         startTime: START_TIME,
         endTime: "20:00:00",
@@ -82,7 +86,12 @@ describe("makeups", () => {
   }
 
   it("blocks the third makeup of the week for the student self service", async () => {
-    const slots = await createClasses(3);
+    const [firstSlot] = await createClasses(1);
+    const [secondSlot] = await createClasses(1, 8, 4);
+    const [thirdSlot] = await createClasses(1, 8, 5);
+    // Tres dias diferentes da mesma semana (terca, quarta e quinta)
+    const secondDate = addDays(date, 1);
+    const thirdDate = addDays(date, 2);
     const [student] = await createStudents(pg.db, 1);
     const creditsGranted = await Promise.all([
       grantTestCredit(pg.db, student),
@@ -92,7 +101,7 @@ describe("makeups", () => {
 
     const first = await bookMakeupByStudent(pg.db, {
       studentId: student,
-      classSlotId: slots[0],
+      classSlotId: firstSlot,
       date,
       creditId: creditsGranted[0],
     });
@@ -100,16 +109,16 @@ describe("makeups", () => {
 
     const second = await bookMakeupByStudent(pg.db, {
       studentId: student,
-      classSlotId: slots[1],
-      date,
+      classSlotId: secondSlot,
+      date: secondDate,
       creditId: creditsGranted[1],
     });
     expect(second.ok).toBe(true);
 
     const third = await bookMakeupByStudent(pg.db, {
       studentId: student,
-      classSlotId: slots[2],
-      date,
+      classSlotId: thirdSlot,
+      date: thirdDate,
       creditId: creditsGranted[2],
     });
     expect(third.ok).toBe(false);
@@ -129,7 +138,9 @@ describe("makeups", () => {
   });
 
   it("counts only the makeups of the occurrence week", async () => {
-    const slots = await createClasses(4);
+    const [tuesdaySlot] = await createClasses(1);
+    const [wednesdaySlot] = await createClasses(1, 8, 4);
+    const [thursdaySlot] = await createClasses(1, 8, 5);
     const [student] = await createStudents(pg.db, 1);
     const granted = await Promise.all([
       grantTestCredit(pg.db, student),
@@ -142,15 +153,20 @@ describe("makeups", () => {
     // pedido, e a da ocorrencia (CRD-20)
     const requestMoment = new Date("2026-11-02T12:00:00Z");
     const weekA = "2026-11-10"; // terca, semana de 09 a 15 de novembro
+    const weekA2 = "2026-11-11"; // quarta, mesma semana
+    const weekA3 = "2026-11-12"; // quinta, mesma semana
     const weekB = "2026-11-17"; // terca, semana de 16 a 22 de novembro
 
-    for (const index of [0, 1]) {
+    for (const [index, slotId, bookedDate] of [
+      [0, tuesdaySlot, weekA],
+      [1, wednesdaySlot, weekA2],
+    ] as const) {
       const booked = await bookMakeupByStudent(
         pg.db,
         {
           studentId: student,
-          classSlotId: slots[index],
-          date: weekA,
+          classSlotId: slotId,
+          date: bookedDate,
           creditId: granted[index],
         },
         requestMoment,
@@ -163,8 +179,8 @@ describe("makeups", () => {
       pg.db,
       {
         studentId: student,
-        classSlotId: slots[2],
-        date: weekA,
+        classSlotId: thursdaySlot,
+        date: weekA3,
         creditId: granted[2],
       },
       requestMoment,
@@ -179,7 +195,7 @@ describe("makeups", () => {
       pg.db,
       {
         studentId: student,
-        classSlotId: slots[3],
+        classSlotId: tuesdaySlot,
         date: weekB,
         creditId: granted[3],
       },
@@ -191,8 +207,11 @@ describe("makeups", () => {
     expect(active).toHaveLength(3);
   });
 
-  it("lets the admin book a makeup without the weekly limit", async () => {
-    const slots = await createClasses(3);
+  it("lets the admin book a makeup beyond the weekly limit and on a day with another class", async () => {
+    const [tuesdaySlot] = await createClasses(1);
+    const [tuesdaySecondSlot] = await createClasses(1);
+    const [wednesdaySlot] = await createClasses(1, 8, 4);
+    const wednesdayDate = addDays(date, 1);
     const [student] = await createStudents(pg.db, 1);
     const granted = await Promise.all([
       grantTestCredit(pg.db, student),
@@ -200,20 +219,25 @@ describe("makeups", () => {
       grantTestCredit(pg.db, student),
     ]);
 
-    for (const index of [0, 1]) {
+    // Duas reposicoes do aluno em dias diferentes da mesma semana
+    for (const [index, slotId, bookedDate] of [
+      [0, tuesdaySlot, date],
+      [1, wednesdaySlot, wednesdayDate],
+    ] as const) {
       const booked = await bookMakeupByStudent(pg.db, {
         studentId: student,
-        classSlotId: slots[index],
-        date,
+        classSlotId: slotId,
+        date: bookedDate,
         creditId: granted[index],
       });
       expect(booked.ok).toBe(true);
     }
 
-    // O admin agenda a terceira reposicao da mesma semana
+    // O admin agenda a terceira reposicao da mesma semana, num dia em que o
+    // aluno ja tem outra aula ativa
     const byAdmin = await bookMakeupByAdmin(pg.db, {
       studentId: student,
-      classSlotId: slots[2],
+      classSlotId: tuesdaySecondSlot,
       date,
       creditId: granted[2],
     });
@@ -267,18 +291,23 @@ describe("makeups", () => {
   });
 
   it("allows a makeup in any class type", async () => {
-    const slots = await createClasses(2);
+    const [tuesdaySlot] = await createClasses(1);
+    const [wednesdaySlot] = await createClasses(1, 8, 4);
+    const wednesdayDate = addDays(date, 1);
     const [student] = await createStudents(pg.db, 1);
     const granted = await Promise.all([
       grantTestCredit(pg.db, student),
       grantTestCredit(pg.db, student),
     ]);
 
-    for (const index of [0, 1]) {
+    for (const [index, slotId, bookedDate] of [
+      [0, tuesdaySlot, date],
+      [1, wednesdaySlot, wednesdayDate],
+    ] as const) {
       const booked = await bookMakeupByStudent(pg.db, {
         studentId: student,
-        classSlotId: slots[index],
-        date,
+        classSlotId: slotId,
+        date: bookedDate,
         creditId: granted[index],
       });
       expect(booked.ok).toBe(true);
