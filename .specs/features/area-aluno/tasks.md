@@ -515,9 +515,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `no-session` → `/login`; `admin` → `/grade`; `password-change` → `/nova-senha`; `no-student` → painel "Acesso indisponível" com "Sair"; `student` → `StudentShell`.
-- [ ] Nenhum dado de aluno é renderizado nos estados redirecionados ou de recusa.
-- [ ] `student-shell.test.ts` cobre os cinco estados com mocks do guard; gate quick verde.
+- [x] `no-session` → `/login`; `admin` → `/grade`; `password-change` → `/nova-senha`; `no-student` → painel "Acesso indisponível" com "Sair"; `student` → `StudentShell`.
+- [x] Nenhum dado de aluno é renderizado nos estados redirecionados ou de recusa.
+- [x] `student-shell.test.ts` cobre os cinco estados com mocks do guard; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
