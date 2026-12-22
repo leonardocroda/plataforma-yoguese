@@ -435,9 +435,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Campos "Nova senha" e "Confirme a nova senha", botão "Salvar nova senha" e link/botão "Sair" presentes.
-- [ ] Erros da action aparecem em `ActionFeedback`; nada usa termos proibidos de marca nem o feminino de aluno.
-- [ ] `student-password.test.ts` cobre labels, campos, botão e copy neutra; gate quick verde.
+- [x] Campos "Nova senha" e "Confirme a nova senha", botão "Salvar nova senha" e link/botão "Sair" presentes.
+- [x] Erros da action aparecem em `ActionFeedback`; nada usa termos proibidos de marca nem o feminino de aluno.
+- [x] `student-password.test.ts` cobre labels, campos, botão e copy neutra; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
