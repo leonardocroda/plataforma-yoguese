@@ -780,10 +780,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Lista somente créditos do aluno com status efetivo e resumo de disponíveis/prazo.
-- [ ] Crédito reservado cuja aula terminou vira `UTILIZADO`; crédito vencido vira `VENCIDO` e não conta como disponível na próxima leitura.
-- [ ] Uso contém data/hora/modalidade; fonte, geração, vencimento e histórico de transações preservados; aluno sem créditos devolve lista vazia e resumo zerado.
-- [ ] `credits.int.test.ts` cobre status, vencimento, uso e atualização após aviso com crédito, devolução de reposição e cancelamento pelo estúdio; gate full verde.
+- [x] Lista somente créditos do aluno com status efetivo e resumo de disponíveis/prazo.
+- [x] Crédito reservado cuja aula terminou vira `UTILIZADO`; crédito vencido vira `VENCIDO` e não conta como disponível na próxima leitura.
+- [x] Uso contém data/hora/modalidade; fonte, geração, vencimento e histórico de transações preservados; aluno sem créditos devolve lista vazia e resumo zerado.
+- [x] `credits.int.test.ts` cobre status, vencimento, uso e atualização após aviso com crédito, devolução de reposição e cancelamento pelo estúdio; gate full verde.
 
 **Tests**: integration
 **Gate**: full
