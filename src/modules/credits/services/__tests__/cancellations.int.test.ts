@@ -967,4 +967,57 @@ describe("non attendance", () => {
     expect(await pg.db.select().from(credits)).toHaveLength(1);
     expect(await pg.db.select().from(bookings)).toHaveLength(1);
   });
+
+  it("accepts only one concurrent fixed notice with one credit", async () => {
+    const { slotId, sessionId, date, studentId } = await setupOccurrence();
+    const now = noticeInstant(date, 48);
+
+    const attempts = await Promise.all([
+      registerNonAttendance(
+        pg.db,
+        { studentId, classSessionId: sessionId },
+        now,
+      ),
+      registerNonAttendance(
+        pg.db,
+        { studentId, classSessionId: sessionId },
+        now,
+      ),
+    ]);
+
+    // O lock da ocorrencia serializa os avisos: somente um confirma o aviso
+    // e o segundo e recusado como duplicidade, sem segundo credito (ALU-52)
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    const failures = attempts.filter((attempt) => !attempt.ok);
+    expect(failures).toHaveLength(1);
+    const failure = failures[0];
+    if (!failure.ok) expect(failure.error).toContain("ja existe registro");
+
+    const storedBookings = await pg.db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.classSessionId, sessionId));
+    expect(storedBookings).toHaveLength(1);
+    expect(storedBookings[0].status).toBe("CANCELADA");
+    expect(storedBookings[0].bookingType).toBe("FIXED");
+
+    const storedCredits = await pg.db.select().from(credits);
+    expect(storedCredits).toHaveLength(1);
+    expect(storedCredits[0].status).toBe("DISPONIVEL");
+    expect(storedCredits[0].source).toBe("CANCELAMENTO_AULA_FIXA");
+    const storedTransactions = await pg.db
+      .select()
+      .from(creditTransactions);
+    expect(storedTransactions).toHaveLength(1);
+
+    // A vaga foi liberada uma unica vez
+    const composition = await getOccurrenceComposition(pg.db, {
+      classSlotId: slotId,
+      sessionId,
+      date,
+      capacity: 8,
+    });
+    expect(composition.fixedCount).toBe(0);
+    expect(composition.availableSpots).toBe(8);
+  });
 });

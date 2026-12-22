@@ -142,6 +142,23 @@ export async function registerNonAttendance(
   }
 
   return db.transaction(async (tx): Promise<NonAttendanceResult> => {
+    // Trava a ocorrencia antes de ler o aviso: dois avisos simultaneos da
+    // mesma ocorrencia se serializam e o segundo enxerga o registro gravado
+    // pelo primeiro, recusando com duplicidade em vez de violar o indice
+    // unico (AD-022, ALU-52).
+    const [lockedSession] = await tx
+      .select({ id: classSessions.id })
+      .from(classSessions)
+      .where(eq(classSessions.id, session.id))
+      .for("update");
+    if (!lockedSession) {
+      return {
+        ok: false,
+        error: "ocorrencia nao encontrada",
+        field: "classSessionId",
+      };
+    }
+
     // O indice unico do fixo permite um registro por aluno e ocorrencia: o
     // aviso ocupa a linha do aluno naquela ocorrencia
     const [existing] = await tx

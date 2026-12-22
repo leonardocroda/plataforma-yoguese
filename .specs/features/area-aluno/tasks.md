@@ -676,9 +676,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Dois avisos concorrentes da mesma ocorrência são serializados pelo lock; o segundo enxerga o aviso e é recusado com erro de duplicidade, sem segundo crédito.
-- [ ] Aviso em ocorrência `BLOQUEADA` continua sendo decisão do wrapper do aluno; o serviço admin mantém o comportamento atual nos testes existentes.
-- [ ] `cancellations.int.test.ts` ganha teste concorrente nomeado e todos os testes atuais seguem verdes; gate full verde.
+- [x] Dois avisos concorrentes da mesma ocorrência são serializados pelo lock; o segundo enxerga o aviso e é recusado com erro de duplicidade, sem segundo crédito.
+- [x] Aviso em ocorrência `BLOQUEADA` continua sendo decisão do wrapper do aluno; o serviço admin mantém o comportamento atual nos testes existentes.
+- [x] `cancellations.int.test.ts` ganha teste concorrente nomeado e todos os testes atuais seguem verdes; gate full verde.
 
 **Tests**: integration
 **Gate**: full
