@@ -905,9 +905,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Página usa o aluno da sessão, mostra título, opções ou motivo de vazio e link "Voltar para a Home".
-- [ ] Erro de leitura tem estado com "Tentar de novo"; sessão inválida é redirecionada pelo guard.
-- [ ] `student-makeup.test.ts` cobre opções, vazio sem confirmação e erro; gate quick verde.
+- [x] Página usa o aluno da sessão, mostra título, opções ou motivo de vazio e link "Voltar para a Home".
+- [x] Erro de leitura tem estado com "Tentar de novo"; sessão inválida é redirecionada pelo guard.
+- [x] `student-makeup.test.ts` cobre opções, vazio sem confirmação e erro; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick

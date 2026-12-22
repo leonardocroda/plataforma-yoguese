@@ -40,6 +40,7 @@ import {
   MakeupBookingView,
   spotsLabel,
 } from "../(aluno)/aluno/repor/makeup-booking";
+import StudentMakeupPage from "../(aluno)/aluno/repor/page";
 import type { MakeupOption } from "../../modules/student-area/services/makeups";
 
 // ALU-56, ALU-58, ALU-60, ALU-66, ALU-69: o fluxo lista as aulas elegiveis
@@ -253,5 +254,68 @@ describe("student makeup ui", () => {
     expect(spotsLabel(1, 8)).toBe("1 vaga livre de 8");
     expect(spotsLabel(4, 8)).toBe("4 vagas livres de 8");
     expect(spotsLabel(0, 8)).toBe("0 vagas livres de 8");
+  });
+
+  it("renders the guarded page with the session options and return link", async () => {
+    sessionMock.requireStudentPageActor.mockResolvedValue({
+      studentId: "student-1",
+      name: "Student",
+    });
+    makeupServiceMock.getStudentMakeupOptions.mockResolvedValue({
+      options: [optionA, optionC],
+      emptyReason: null,
+    });
+
+    const html = renderToStaticMarkup(await StudentMakeupPage());
+
+    expect(html).toContain("Agendar reposição");
+    expect(html).toContain("1 crédito");
+    expect(html).toContain("Terça, 22 de dezembro");
+    expect(html).toContain("Quarta, 23 de dezembro");
+    expect(html).toContain("Superioga clássico");
+    expect(html).toContain("3 vagas livres de 8");
+    expect(html).toContain("5 vagas livres de 8");
+    expect(html).toContain("Voltar para a Home");
+    expect(makeupServiceMock.getStudentMakeupOptions).toHaveBeenCalledWith(
+      {},
+      "student-1",
+    );
+  });
+
+  it("renders the page empty state without a confirmation control", async () => {
+    sessionMock.requireStudentPageActor.mockResolvedValue({
+      studentId: "student-1",
+      name: "Student",
+    });
+    makeupServiceMock.getStudentMakeupOptions.mockResolvedValue({
+      options: [],
+      emptyReason: "Você não tem créditos disponíveis para agendar uma reposição.",
+    });
+
+    const html = renderToStaticMarkup(await StudentMakeupPage());
+
+    expect(html).toContain("Você não tem créditos disponíveis para agendar uma reposição.");
+    expect(html).not.toContain("aria-haspopup");
+    expect(html).not.toContain("<dialog");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("Confirmar reposição");
+    expect(html).toContain("Voltar para a Home");
+  });
+
+  it("renders the page reading error with retry", async () => {
+    sessionMock.requireStudentPageActor.mockResolvedValue({
+      studentId: "student-1",
+      name: "Student",
+    });
+    makeupServiceMock.getStudentMakeupOptions.mockRejectedValue(
+      new Error("database secret"),
+    );
+
+    const html = renderToStaticMarkup(await StudentMakeupPage());
+
+    expect(html).toContain("Não foi possível carregar as reposições");
+    expect(html).toContain("Tentar de novo");
+    expect(html).toContain('href="/aluno/repor"');
+    expect(html).not.toContain("database secret");
   });
 });
