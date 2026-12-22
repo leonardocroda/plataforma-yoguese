@@ -28,6 +28,10 @@ export type { DbClient };
 export type BookingNonAttendanceInput = {
   bookingId: string;
   adminLabel?: string;
+  /** Guarda opcional: so cancela reserva deste aluno (ALU-78). */
+  expectedStudentId?: string;
+  /** Guarda opcional: so cancela reserva deste tipo (ALU-78). */
+  expectedBookingType?: "FIXED" | "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
 };
 
 export type BookingCreditEffect = "RETURNED" | "CANCELLED" | "GRANTED" | "NONE";
@@ -98,6 +102,29 @@ export async function registerBookingNonAttendance(
         .for("update");
       if (!booking) {
         return { ok: false, error: "reserva nao encontrada", field: "bookingId" };
+      }
+      if (
+        input.expectedStudentId !== undefined &&
+        booking.studentId !== input.expectedStudentId
+      ) {
+        return {
+          ok: false,
+          error: "reserva nao pertence ao aluno",
+          field: "bookingId",
+        };
+      }
+      if (
+        input.expectedBookingType !== undefined &&
+        booking.bookingType !== input.expectedBookingType
+      ) {
+        return {
+          ok: false,
+          error:
+            input.expectedBookingType === "MAKEUP"
+              ? "reserva nao e reposicao"
+              : "tipo de reserva nao corresponde ao esperado",
+          field: "bookingId",
+        };
       }
       if (
         booking.bookingType !== "MAKEUP" &&

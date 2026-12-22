@@ -635,9 +635,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Input aceita `expectedStudentId` e `expectedBookingType` opcionais; dentro da transação, após os locks, reserva de outro aluno ou de tipo diferente é recusada sem alterar reserva, vaga ou crédito.
-- [ ] Chamadas atuais (admin/retirada) sem as opções preservam exatamente o comportamento atual.
-- [ ] `booking-cancellations.int.test.ts` ganha testes de dono errado e tipo diferente e todos os existentes passam; gate full verde.
+- [x] Input aceita `expectedStudentId` e `expectedBookingType` opcionais; dentro da transação, após os locks, reserva de outro aluno ou de tipo diferente é recusada sem alterar reserva, vaga ou crédito.
+- [x] Chamadas atuais (admin/retirada) sem as opções preservam exatamente o comportamento atual.
+- [x] `booking-cancellations.int.test.ts` ganha testes de dono errado e tipo diferente e todos os existentes passam; gate full verde.
 
 **Tests**: integration
 **Gate**: full

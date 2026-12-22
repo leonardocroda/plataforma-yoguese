@@ -437,6 +437,51 @@ describe("booking cancellations", () => {
     expect(credit.status).toBe("DISPONIVEL");
   });
 
+  it("refuses cancellation when the booking belongs to another student", async () => {
+    const setup = await setupMakeup();
+    const [otherStudent] = await createStudents(pg.db, 1);
+    const before = await occurrenceSnapshot(setup);
+
+    const result = await registerBookingNonAttendance(
+      pg.db,
+      {
+        bookingId: setup.booking.id,
+        expectedStudentId: otherStudent,
+        expectedBookingType: "MAKEUP",
+      },
+      noticeInstant(24),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.field).toBe("bookingId");
+      expect(result.error).toContain("aluno");
+    }
+    expect(await occurrenceSnapshot(setup)).toEqual(before);
+  });
+
+  it("refuses cancellation when the booking is not a makeup", async () => {
+    const setup = await setupExperimental();
+    const before = await occurrenceSnapshot(setup);
+
+    const result = await registerBookingNonAttendance(
+      pg.db,
+      {
+        bookingId: setup.booking.id,
+        expectedStudentId: setup.studentId,
+        expectedBookingType: "MAKEUP",
+      },
+      noticeInstant(24),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.field).toBe("bookingId");
+      expect(result.error).toContain("nao e reposicao");
+    }
+    expect(await occurrenceSnapshot(setup)).toEqual(before);
+  });
+
   it("cancels experimentals at 24 hours and 23 hours 59 minutes", async () => {
     const at2359 = new Date(noticeInstant(24).getTime() + 60_000);
     for (const now of [noticeInstant(24), at2359]) {
