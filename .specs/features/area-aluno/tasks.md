@@ -554,10 +554,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `formatRelativeFuture` devolve `daqui a N dias/horas/minutos` com piso, singular/plural e borda abaixo de 1 minuto.
-- [ ] `formatCreditExpiryHint` devolve `Vence hoje`, `Vence em N dias` (1..7) ou `O mais antigo vence em <dia> <mês>`; `summarizeAvailableCredits` conta só `DISPONIVEL` e informa se pode repor.
-- [ ] Datas e horas usam America/Sao_Paulo (`Terça, 19h`, `Terça, 10 de dezembro`, `12 dez`); mensagens de confirmação de reposição e de cancelamento trazem data/hora/modalidade e consequência do crédito.
-- [ ] `presentation.test.ts` cobre todos os ramos; gate quick verde.
+- [x] `formatRelativeFuture` devolve `daqui a N dias/horas/minutos` com piso, singular/plural e borda abaixo de 1 minuto.
+- [x] `formatCreditExpiryHint` devolve `Vence hoje`, `Vence em N dias` (1..7) ou `O mais antigo vence em <dia> <mês>`; `summarizeAvailableCredits` conta só `DISPONIVEL` e informa se pode repor.
+- [x] Datas e horas usam America/Sao_Paulo (`Terça, 19h`, `Terça, 10 de dezembro`, `12 dez`); mensagens de confirmação de reposição e de cancelamento trazem data/hora/modalidade e consequência do crédito.
+- [x] `presentation.test.ts` cobre todos os ramos; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
@@ -1357,7 +1357,7 @@ Proof: run ui | ✓ student profile page > shows nao informado or the matching e
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - dispatched, pending return
+**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - returned complete (T13 9144ada ... T21 c6cccfc). Batch 3 (Phases 4-5, T22-T34) at HEAD c6cccfc - dispatched, pending return
 **Walked:** pending Execute
 
 ---
