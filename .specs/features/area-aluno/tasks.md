@@ -615,9 +615,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `StudentCredit.usedOccurrence` contém `date`, `startTime`, `endTime` e `classTypeName` quando `usedBookingId` aponta para uma reserva com ocorrência; senão `null`.
-- [ ] Fonte, geração, vencimento, status efetivo e transações continuam iguais aos testes atuais.
-- [ ] `credit-usage.int.test.ts` cobre crédito usado e não usado, e `credits.int.test.ts` existente segue verde; gate full verde.
+- [x] `StudentCredit.usedOccurrence` contém `date`, `startTime`, `endTime` e `classTypeName` quando `usedBookingId` aponta para uma reserva com ocorrência; senão `null`.
+- [x] Fonte, geração, vencimento, status efetivo e transações continuam iguais aos testes atuais.
+- [x] `credit-usage.int.test.ts` cobre crédito usado e não usado, e `credits.int.test.ts` existente segue verde; gate full verde.
 
 **Tests**: integration
 **Gate**: full

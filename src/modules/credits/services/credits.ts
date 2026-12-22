@@ -7,6 +7,7 @@ import {
   bookings,
   classSessions,
   classSlots,
+  classTypes,
   creditSourceEnum,
   creditTransactions,
   credits,
@@ -345,6 +346,13 @@ export async function reserveCredit(
   });
 }
 
+export type CreditUsedOccurrence = {
+  date: string;
+  startTime: string;
+  endTime: string;
+  classTypeName: string;
+};
+
 export type StudentCredit = {
   id: string;
   studentId: string;
@@ -358,6 +366,8 @@ export type StudentCredit = {
   /** Status gravado no banco (cache). */
   persistedStatus: CreditStatus;
   usedBookingId: string | null;
+  /** Ocorrencia onde o credito foi usado, quando houver (ALU-91). */
+  usedOccurrence: CreditUsedOccurrence | null;
   adminLabel: string | null;
   transactions: CreditTransaction[];
 };
@@ -375,12 +385,15 @@ export async function listStudentCredits(
     .select({
       credit: credits,
       sessionDate: classSessions.sessionDate,
+      startTime: classSlots.startTime,
       endTime: classSlots.endTime,
+      classTypeName: classTypes.name,
     })
     .from(credits)
     .leftJoin(bookings, eq(bookings.id, credits.usedBookingId))
     .leftJoin(classSessions, eq(classSessions.id, bookings.classSessionId))
     .leftJoin(classSlots, eq(classSlots.id, classSessions.classSlotId))
+    .leftJoin(classTypes, eq(classTypes.id, classSlots.classTypeId))
     .where(eq(credits.studentId, studentId))
     .orderBy(desc(credits.generatedAt));
 
@@ -410,6 +423,19 @@ export async function listStudentCredits(
     ),
     persistedStatus: row.credit.status,
     usedBookingId: row.credit.usedBookingId,
+    usedOccurrence:
+      row.credit.usedBookingId &&
+      row.sessionDate &&
+      row.startTime &&
+      row.endTime &&
+      row.classTypeName
+        ? {
+            date: row.sessionDate,
+            startTime: row.startTime,
+            endTime: row.endTime,
+            classTypeName: row.classTypeName,
+          }
+        : null,
     adminLabel: row.credit.adminLabel,
     transactions: transactions.filter((row2) => row2.creditId === row.credit.id),
   }));
