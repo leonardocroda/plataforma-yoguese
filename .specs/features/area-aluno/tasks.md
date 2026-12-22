@@ -738,10 +738,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Lista apenas aulas do aluno; sessões existentes têm prioridade e evitam duplicar ocorrência virtual de vínculo fixo.
-- [ ] Próximas em ordem cronológica e histórico do mais recente ao mais antigo, com no máximo 20 passadas; presença inferida sem aviso/cancelamento; cancelada pelo estúdio aparece `Cancelada`.
-- [ ] Janela futura materializa só os próximos 60 dias; histórico gera no máximo 20 ocorrências por vínculo para trás; datas/horas no fuso do estúdio; listas vazias quando não há aulas.
-- [ ] `calendar.int.test.ts` cobre próprias/estranhas, tipos, aviso, reserva, cancelamento, presença, estúdio, corte 20 e vazio; gate full verde.
+- [x] Lista apenas aulas do aluno; sessões existentes têm prioridade e evitam duplicar ocorrência virtual de vínculo fixo.
+- [x] Próximas em ordem cronológica e histórico do mais recente ao mais antigo, com no máximo 20 passadas; presença inferida sem aviso/cancelamento; cancelada pelo estúdio aparece `Cancelada`.
+- [x] Janela futura materializa só os próximos 60 dias; histórico gera no máximo 20 ocorrências por vínculo para trás; datas/horas no fuso do estúdio; listas vazias quando não há aulas.
+- [x] `calendar.int.test.ts` cobre próprias/estranhas, tipos, aviso, reserva, cancelamento, presença, estúdio, corte 20 e vazio; gate full verde.
 
 **Tests**: integration
 **Gate**: full
