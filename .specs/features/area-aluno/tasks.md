@@ -415,9 +415,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Sem sessão, ADMIN, órfão, sem claim pendente ou com flag limpa, a action recusa sem alterar senha nem cookie.
-- [ ] Sucesso reemite sessão `ALUNO` de 7 dias sem claim e redireciona `/aluno`; erro mantém sessão, claim e flag e devolve a mensagem.
-- [ ] `student-password-actions.int.test.ts` prova sucesso, cada recusa e continuidade da pendência; gate full verde.
+- [x] Sem sessão, ADMIN, órfão, sem claim pendente ou com flag limpa, a action recusa sem alterar senha nem cookie.
+- [x] Sucesso reemite sessão `ALUNO` de 7 dias sem claim e redireciona `/aluno`; erro mantém sessão, claim e flag e devolve a mensagem.
+- [x] `student-password-actions.int.test.ts` prova sucesso, cada recusa e continuidade da pendência; gate full verde.
 
 **Tests**: integration
 **Gate**: full
