@@ -595,9 +595,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `selectEarliestValidCredit` filtra crédito do aluno `DISPONIVEL`, não vencido e com início da aula `<= expiresAt`, escolhendo o menor `expiresAt`.
-- [ ] Motivos de vazio e mapa de erros devolvem mensagens claras para falta de crédito, limite semanal, aula ativa no dia, vaga esgotada, ocorrência indisponível e aula iniciada.
-- [ ] `makeup.test.ts` cobre crédito expirado, dois válidos, crédito de outro aluno, crédito reservado e todos os motivos; gate quick verde.
+- [x] `selectEarliestValidCredit` filtra crédito do aluno `DISPONIVEL`, não vencido e com início da aula `<= expiresAt`, escolhendo o menor `expiresAt`.
+- [x] Motivos de vazio e mapa de erros devolvem mensagens claras para falta de crédito, limite semanal, aula ativa no dia, vaga esgotada, ocorrência indisponível e aula iniciada.
+- [x] `makeup.test.ts` cobre crédito expirado, dois válidos, crédito de outro aluno, crédito reservado e todos os motivos; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
