@@ -812,41 +812,20 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 ---
 
-### T35: Página Home do aluno
-
-**What**: criar `/aluno` com a composição de `guide-home-aluno.png` usando dados reais de `getStudentHome`, estado vazio, erro com tentativa e link "Repor".
-**Where**: `src/app/(aluno)/aluno/page.tsx`
-**Depends on**: T34
-**Reuses**: `requireStudentPageActor`, `getStudentHome`, `VacancyDucks`, `Button`, tokens de marca; componentes das T36/T37.
-**Requirement**: ALU-33, ALU-34, ALU-35, ALU-36, ALU-37, ALU-38, ALU-39, ALU-40, ALU-41, ALU-45, ALU-48, ALU-55
-
-**Done when**:
-
-- [ ] Composição mostra "Oi, <nome>", cartão de créditos com número e prazo, "Suas aulas fixas", "Reposições marcadas" e ações nas seções.
-- [ ] Créditos disponíveis mostram "Repor"; zero créditos mostram zero, omitem prazo e escondem "Repor"; sem aula fixa mostra vazio sem botão de aviso; sem reposição mostra o vazio exato da captura com pato.
-- [ ] Aulas fixas mostram dia/hora no fuso do estúdio, modalidade, tempo relativo, patinhos com rótulo de vagas e ação de aviso ou estado registrado; reposições mostram data/hora/modalidade e cancelamento.
-- [ ] Página em estado de erro mostra "Não foi possível carregar sua Home" e "Tentar de novo"; `student-home.test.ts` cobre todos os estados e copy sem termos proibidos; gate quick e `Run copy` verdes.
-
-**Tests**: unit
-**Gate**: quick
-**Commit**: `feat(student-area): add student home page`
-
----
-
-### T36: Ação de aviso de não comparecimento
+### T35: Ação de aviso de não comparecimento
 
 **What**: criar o componente cliente com confirmação exata, chamada da action, erro e atualização da Home após registrar o aviso.
 **Where**: `src/app/(aluno)/aluno/notice-action.tsx`
-**Depends on**: T35
+**Depends on**: T34
 **Reuses**: `ConfirmDialog`, `ActionFeedback`, `notifyFixedAbsenceAction`, `router.refresh`.
 **Requirement**: ALU-42, ALU-45, ALU-48, ALU-50, ALU-53, ALU-55
 
 **Done when**:
 
-- [ ] Mostra "Avisar que não vou" e, antes de registrar, a confirmação exata "Você deseja avisar que não poderá comparecer a esta aula?"; cancelar não submete o formulário.
-- [ ] Confirmar chama a action com `classSlotId`/`date` e atualiza a Home; erro aparece em feedback sem alterar a tela.
-- [ ] Não oferece nenhum controle de retirada de aviso; após aviso registrado o controle não aparece.
-- [ ] `student-home.test.ts` cobre confirmação, cancelamento sem submissão, ausência de retirada e ação; gate quick verde.
+- [x] Mostra "Avisar que não vou" e, antes de registrar, a confirmação exata "Você deseja avisar que não poderá comparecer a esta aula?"; cancelar não submete o formulário.
+- [x] Confirmar chama a action com `classSlotId`/`date` e atualiza a Home; erro aparece em feedback sem alterar a tela.
+- [x] Não oferece nenhum controle de retirada de aviso; após aviso registrado o controle não aparece.
+- [x] `student-home.test.ts` cobre confirmação, cancelamento sem submissão, ausência de retirada e ação; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
@@ -854,11 +833,11 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 ---
 
-### T37: Ação de cancelar reposição
+### T36: Ação de cancelar reposição
 
 **What**: criar o componente cliente de cancelamento com confirmação, consequência de 24h, feedback do crédito e atualização da tela.
 **Where**: `src/app/(aluno)/aluno/cancel-makeup-action.tsx`
-**Depends on**: T36
+**Depends on**: T35
 **Reuses**: `ConfirmDialog`, `ActionFeedback`, `cancelMakeupAction`, `cancelMakeupFeedback`, `router.refresh`.
 **Requirement**: ALU-38, ALU-70, ALU-76, ALU-77, ALU-80
 
@@ -872,6 +851,27 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(student-area): add cancel makeup action`
+
+---
+
+### T37: Página Home do aluno
+
+**What**: criar `/aluno` com a composição de `guide-home-aluno.png` usando dados reais de `getStudentHome`, estado vazio, erro com tentativa e link "Repor".
+**Where**: `src/app/(aluno)/aluno/page.tsx`
+**Depends on**: T36
+**Reuses**: `requireStudentPageActor`, `getStudentHome`, `VacancyDucks`, `Button`, tokens de marca; componentes das T35/T36.
+**Requirement**: ALU-33, ALU-34, ALU-35, ALU-36, ALU-37, ALU-38, ALU-39, ALU-40, ALU-41, ALU-45, ALU-48, ALU-55
+
+**Done when**:
+
+- [ ] Composição mostra "Oi, <nome>", cartão de créditos com número e prazo, "Suas aulas fixas", "Reposições marcadas" e ações nas seções.
+- [ ] Créditos disponíveis mostram "Repor"; zero créditos mostram zero, omitem prazo e escondem "Repor"; sem aula fixa mostra vazio sem botão de aviso; sem reposição mostra o vazio exato da captura com pato.
+- [ ] Aulas fixas mostram dia/hora no fuso do estúdio, modalidade, tempo relativo, patinhos com rótulo de vagas e ação de aviso ou estado registrado; reposições mostram data/hora/modalidade e cancelamento.
+- [ ] Página em estado de erro mostra "Não foi possível carregar sua Home" e "Tentar de novo"; `student-home.test.ts` cobre todos os estados e copy sem termos proibidos; gate quick e `Run copy` verdes.
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(student-area): add student home page`
 
 ---
 
@@ -1357,7 +1357,7 @@ Proof: run ui | ✓ student profile page > shows nao informado or the matching e
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - returned complete (T13 9144ada ... T21 c6cccfc). Batch 3 (Phases 4-5, T22-T34) at HEAD c6cccfc - dispatched, pending return
+**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - returned complete (T13 9144ada ... T21 c6cccfc). Batch 3 (Phases 4-5, T22-T34) at HEAD c6cccfc - returned complete (T22 574875a ... T34 153f3ce). Batch 4 (Phase 6, T35-T43) at HEAD 153f3ce - dispatched, pending return
 **Walked:** pending Execute
 
 ---
@@ -1417,9 +1417,9 @@ Execução estritamente sequencial dentro de cada batch. O batch 1 cobre T1-T12;
 | T32 | Serviço de Home | ✅ Coeso |
 | T33 | Serviço de créditos | ✅ Coeso |
 | T34 | Actions do aluno | ✅ Coeso |
-| T35 | Página Home | ✅ Coeso |
-| T36 | Componente de aviso | ✅ Granular |
-| T37 | Componente de cancelamento | ✅ Granular |
+| T35 | Componente de aviso | ✅ Granular |
+| T36 | Componente de cancelamento | ✅ Granular |
+| T37 | Página Home | ✅ Coeso |
 | T38 | Componente de agendamento | ✅ Coeso |
 | T39 | Página de reposição | ✅ Granular |
 | T40 | Página do calendário | ✅ Granular |
@@ -1513,9 +1513,9 @@ Execução estritamente sequencial dentro de cada batch. O batch 1 cobre T1-T12;
 | T32 | Serviço do aluno | integration | integration | ✅ OK |
 | T33 | Serviço do aluno | integration | integration | ✅ OK |
 | T34 | Actions do aluno | integration | integration | ✅ OK |
-| T35 | Página | unit | unit | ✅ OK |
+| T35 | Componente | unit | unit | ✅ OK |
 | T36 | Componente | unit | unit | ✅ OK |
-| T37 | Componente | unit | unit | ✅ OK |
+| T37 | Página | unit | unit | ✅ OK |
 | T38 | Componente | unit | unit | ✅ OK |
 | T39 | Página | unit | unit | ✅ OK |
 | T40 | Página | unit | unit | ✅ OK |
