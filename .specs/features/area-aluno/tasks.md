@@ -717,10 +717,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] `getStudentMakeupOptions` lista só ocorrências futuras `AGENDADA` com vaga, crédito válido pelo início, semana abaixo de 2 e sem aula ativa no dia; ordena por data/hora e devolve `emptyReason` claro quando vazio.
-- [ ] `bookMakeupAsStudent` valida UUIDs, recusa crédito de outro aluno/não disponível/inválido para o início, escolhe o crédito válido que vence primeiro, chama `bookMakeupByStudent` e traduz cada erro sem efeito parcial.
-- [ ] `cancelMakeupAsStudent` delega com dono/tipo e devolve o crédito ou status para feedback; recusa reserva de outro aluno, não `MAKEUP`, inativa ou iniciada sem alterar nada.
-- [ ] `makeups.int.test.ts` cobre opções, agendamento, crédito mais antigo, limites, erros, vazio, cancelamento com >=24h, <24h, 24h exato, recusas e concorrência; gate full verde.
+- [x] `getStudentMakeupOptions` lista só ocorrências futuras `AGENDADA` com vaga, crédito válido pelo início, semana abaixo de 2 e sem aula ativa no dia; ordena por data/hora e devolve `emptyReason` claro quando vazio.
+- [x] `bookMakeupAsStudent` valida UUIDs, recusa crédito de outro aluno/não disponível/inválido para o início, escolhe o crédito válido que vence primeiro, chama `bookMakeupByStudent` e traduz cada erro sem efeito parcial.
+- [x] `cancelMakeupAsStudent` delega com dono/tipo e devolve o crédito ou status para feedback; recusa reserva de outro aluno, não `MAKEUP`, inativa ou iniciada sem alterar nada.
+- [x] `makeups.int.test.ts` cobre opções, agendamento, crédito mais antigo, limites, erros, vazio, cancelamento com >=24h, <24h, 24h exato, recusas e concorrência; gate full verde.
 
 **Tests**: integration
 **Gate**: full
