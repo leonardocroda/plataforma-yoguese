@@ -455,9 +455,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Sem sessão → `/login`; ADMIN → `/grade`; aluno vinculado sem pendência → `/aluno`; órfão → `/aluno` (painel de recusa); pendente → formulário.
-- [ ] Página em estado pendente renderiza o formulário e o botão de sair, sem loop de redirecionamento.
-- [ ] `student-password.test.ts` cobre os cinco estados; gate quick verde e `Run copy` verde.
+- [x] Sem sessão → `/login`; ADMIN → `/grade`; aluno vinculado sem pendência → `/aluno`; órfão → `/aluno` (painel de recusa); pendente → formulário.
+- [x] Página em estado pendente renderiza o formulário e o botão de sair, sem loop de redirecionamento.
+- [x] `student-password.test.ts` cobre os cinco estados; gate quick verde e `Run copy` verde.
 
 **Tests**: unit
 **Gate**: quick
