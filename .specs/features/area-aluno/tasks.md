@@ -535,8 +535,8 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Loading renderiza exatamente "Respirando fundo…" e estado acessível sem overflow.
-- [ ] `student-shell.test.ts` cobre o texto; gate quick verde.
+- [x] Loading renderiza exatamente "Respirando fundo…" e estado acessível sem overflow.
+- [x] `student-shell.test.ts` cobre o texto; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick

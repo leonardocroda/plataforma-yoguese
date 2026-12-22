@@ -23,6 +23,7 @@ vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../modules/student-area/services/session", () => accessMock);
 
 import StudentLayout from "../(aluno)/aluno/layout";
+import StudentLoading from "../(aluno)/aluno/loading";
 import {
   STUDENT_NAV,
   StudentShell,
@@ -236,5 +237,16 @@ describe("student shell", () => {
       expect(html).toContain("Meu calendário");
       expect(html).toContain(">Sair</button>");
     });
+  });
+
+  it("renders the loading text Respirando fundo…", () => {
+    const html = renderToStaticMarkup(createElement(StudentLoading));
+    const visible = html.replace(/<[^>]*>/g, " ").trim();
+
+    expect(visible).toBe("Respirando fundo…");
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain("overflow-x-clip");
+    expect(html).toContain("min-h-[60vh]");
   });
 });
