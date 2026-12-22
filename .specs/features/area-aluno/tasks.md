@@ -575,9 +575,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Resolve `AGENDADA`, `PRESENCA`, `CANCELADA` e `FALTA` para os quatro rótulos e tipos (`Fixa`, `Reposição`, `Experimental`, `Avulsa`).
-- [ ] Próximas em ordem ascendente; histórico do mais recente ao mais antigo, limitado aos 20 últimos; listas vazias quando não há aulas.
-- [ ] `calendar.test.ts` cobre os ramos, ordenação, empate e corte; gate quick verde.
+- [x] Resolve `AGENDADA`, `PRESENCA`, `CANCELADA` e `FALTA` para os quatro rótulos e tipos (`Fixa`, `Reposição`, `Experimental`, `Avulsa`).
+- [x] Próximas em ordem ascendente; histórico do mais recente ao mais antigo, limitado aos 20 últimos; listas vazias quando não há aulas.
+- [x] `calendar.test.ts` cobre os ramos, ordenação, empate e corte; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
