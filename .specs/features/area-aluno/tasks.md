@@ -885,9 +885,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Cada opção mostra data, hora, modalidade, vagas como "N vagas livres de 8" (sem atalhos), confirmação com "Agendar reposição"/"Confirmar reposição" e usa 1 crédito.
-- [ ] A confirmação de sucesso mostra data, hora e modalidade e atualiza as listas; erro da action aparece em feedback.
-- [ ] Sem opções renderiza o motivo e nenhum controle de confirmação; `student-makeup.test.ts` cobre opções, diálogo, confirmação, vazio e copy; gate quick verde.
+- [x] Cada opção mostra data, hora, modalidade, vagas como "N vagas livres de 8" (sem atalhos), confirmação com "Agendar reposição"/"Confirmar reposição" e usa 1 crédito.
+- [x] A confirmação de sucesso mostra data, hora e modalidade e atualiza as listas; erro da action aparece em feedback.
+- [x] Sem opções renderiza o motivo e nenhum controle de confirmação; `student-makeup.test.ts` cobre opções, diálogo, confirmação, vazio e copy; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
