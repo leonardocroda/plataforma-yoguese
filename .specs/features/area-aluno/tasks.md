@@ -696,10 +696,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Valida UUID/data, exige vínculo fixo ativo cobrindo a ocorrência, sessão `AGENDADA` e início futuro (`hoursUntilOccurrence > 0`); recusa cancelada/bloqueada/duplicada/iniciada/sem vínculo sem efeitos, com mensagens claras.
-- [ ] Confirma aviso com >=24h (incluindo exatamente 24h) como `CANCELADA` com 1 crédito `CANCELAMENTO_AULA_FIXA`; abaixo de 24h (incluindo 23h59) como `FALTA` sem crédito; libera vaga e registra `aluno` na reserva e nas transações.
-- [ ] Devolve status e vencimento calculado para a Home; aviso e crédito jamais duplicam em concorrência.
-- [ ] `notice.int.test.ts` cobre todos os branches e a corrida; gate full verde.
+- [x] Valida UUID/data, exige vínculo fixo ativo cobrindo a ocorrência, sessão `AGENDADA` e início futuro (`hoursUntilOccurrence > 0`); recusa cancelada/bloqueada/duplicada/iniciada/sem vínculo sem efeitos, com mensagens claras.
+- [x] Confirma aviso com >=24h (incluindo exatamente 24h) como `CANCELADA` com 1 crédito `CANCELAMENTO_AULA_FIXA`; abaixo de 24h (incluindo 23h59) como `FALTA` sem crédito; libera vaga e registra `aluno` na reserva e nas transações.
+- [x] Devolve status e vencimento calculado para a Home; aviso e crédito jamais duplicam em concorrência.
+- [x] `notice.int.test.ts` cobre todos os branches e a corrida; gate full verde.
 
 **Tests**: integration
 **Gate**: full
