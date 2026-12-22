@@ -925,9 +925,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Renderiza "Próximas aulas" e "Histórico" com data, hora, modalidade, tipo e status, na ordem do serviço.
-- [ ] Estado vazio claro quando não há aulas; erro com "Tentar de novo".
-- [ ] `student-calendar.test.ts` cobre listas, labels, ordem e vazio; gate quick verde e `Run copy` verde.
+- [x] Renderiza "Próximas aulas" e "Histórico" com data, hora, modalidade, tipo e status, na ordem do serviço.
+- [x] Estado vazio claro quando não há aulas; erro com "Tentar de novo".
+- [x] `student-calendar.test.ts` cobre listas, labels, ordem e vazio; gate quick verde e `Run copy` verde.
 
 **Tests**: unit
 **Gate**: quick
