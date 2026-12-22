@@ -495,9 +495,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Shell oferece links "Home" (`/aluno`), "Meu calendário" (`/aluno/calendario`), "Meus créditos" (`/aluno/creditos`), "Meu perfil" (`/aluno/perfil`) e "Sair" em qualquer tela.
-- [ ] Estado ativo usa `aria-current`, layout não cria overflow horizontal em 390px e desktop preserva a leitura.
-- [ ] `student-shell.test.ts` cobre links, estado ativo e presença do "Sair" ligado ao logout; gate quick verde.
+- [x] Shell oferece links "Home" (`/aluno`), "Meu calendário" (`/aluno/calendario`), "Meus créditos" (`/aluno/creditos`), "Meu perfil" (`/aluno/perfil`) e "Sair" em qualquer tela.
+- [x] Estado ativo usa `aria-current`, layout não cria overflow horizontal em 390px e desktop preserva a leitura.
+- [x] `student-shell.test.ts` cobre links, estado ativo e presença do "Sair" ligado ao logout; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
