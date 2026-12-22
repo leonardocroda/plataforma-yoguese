@@ -759,10 +759,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Resumo de créditos conta só disponíveis não vencidos, calcula prazo mais antigo e `canBook`; zero créditos omitem prazo e "Repor".
-- [ ] Próxima ocorrência ativa futura de cada vínculo fixo ativo (até 8 semanas) aparece em ordem cronológica com data/hora do estúdio, modalidade, tempo relativo, composição/patinhos, `canNotice` e estado de aviso já registrado.
-- [ ] Aviso `CANCELADA` mostra mensagem com vencimento computado (`válido até <data>`); `FALTA` mostra mensagem sem crédito; após aviso `canNotice` é falso; sem aula futura devolve lista vazia.
-- [ ] Reposições `ATIVA` futuras listadas em ordem cronológica; `home.int.test.ts` cobre todos os branches; gate full verde.
+- [x] Resumo de créditos conta só disponíveis não vencidos, calcula prazo mais antigo e `canBook`; zero créditos omitem prazo e "Repor".
+- [x] Próxima ocorrência ativa futura de cada vínculo fixo ativo (até 8 semanas) aparece em ordem cronológica com data/hora do estúdio, modalidade, tempo relativo, composição/patinhos, `canNotice` e estado de aviso já registrado.
+- [x] Aviso `CANCELADA` mostra mensagem com vencimento computado (`válido até <data>`); `FALTA` mostra mensagem sem crédito; após aviso `canNotice` é falso; sem aula futura devolve lista vazia.
+- [x] Reposições `ATIVA` futuras listadas em ordem cronológica; `home.int.test.ts` cobre todos os branches; gate full verde.
 
 **Tests**: integration
 **Gate**: full
