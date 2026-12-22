@@ -15,6 +15,7 @@ const redirectMock = vi.hoisted(() =>
 
 const actionsMock = vi.hoisted(() => ({
   notifyFixedAbsenceAction: vi.fn(),
+  cancelMakeupAction: vi.fn(),
 }));
 
 const sessionMock = vi.hoisted(() => ({
@@ -30,6 +31,10 @@ vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../modules/student-area/actions", () => actionsMock);
 vi.mock("../../modules/student-area/services/session", () => sessionMock);
 
+import {
+  CancelMakeupAction,
+  CancelMakeupActionView,
+} from "../(aluno)/aluno/cancel-makeup-action";
 import {
   NoticeActionView,
   NoticeAction,
@@ -171,5 +176,104 @@ describe("student home page", () => {
     expect(html).toContain("Avisar que não vou");
     expect(html).toContain('name="classSlotId" value="slot-1"');
     expect(html).toContain('name="date" value="2026-12-22"');
+  });
+
+  it("asks for confirmation before cancelling a makeup", () => {
+    const html = renderToStaticMarkup(
+      createElement(CancelMakeupActionView, { bookingId: "booking-1" }),
+    );
+    const source = readFileSync(
+      "src/app/(aluno)/aluno/cancel-makeup-action.tsx",
+      "utf8",
+    );
+
+    expect(html).toContain("Cancelar reposição");
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain("<dialog");
+    expect(html).toContain("24 horas ou mais");
+    expect(html).toContain("volta para Disponível");
+    expect(html).toContain("Abaixo de 24 horas");
+    expect(html).toContain("o crédito é cancelado");
+    expect(html).toContain('name="bookingId" value="booking-1"');
+
+    const trigger = buttonMarkup(html, "Cancelar reposição");
+    expect(trigger).toContain('type="button"');
+    expect(trigger).not.toContain('type="submit"');
+
+    const confirm = buttonMarkup(html, "Confirmar cancelamento");
+    expect(confirm).toContain('type="submit"');
+    expect(confirm).toContain('form="cancel-makeup-booking-1"');
+    expect(html).toContain('<form id="cancel-makeup-booking-1"');
+
+    expect(source).toContain("useActionState");
+    expect(source).toContain("cancelMakeupAction");
+    expect(source).toContain("ConfirmDialog");
+    expect(source).toContain("ActionFeedback");
+    expect(source).toContain("router.refresh");
+  });
+
+  it("keeps the makeup unchanged when the cancel dialog is dismissed", () => {
+    const html = renderToStaticMarkup(
+      createElement(CancelMakeupActionView, { bookingId: "booking-1" }),
+    );
+
+    const cancel = buttonMarkup(html, "Manter reposição");
+    expect(cancel).toContain('type="button"');
+    expect(cancel).not.toContain("form=");
+    expect(cancel).not.toContain('type="submit"');
+
+    const submits = [
+      ...html.matchAll(/<button[^>]*type="submit"[^>]*>[^<]*<\/button>/g),
+    ].map((match) => match[0]);
+    expect(submits).toHaveLength(1);
+    expect(submits[0]).toContain("Confirmar cancelamento");
+  });
+
+  it("shows the credit consequence feedback after cancelling a makeup", () => {
+    const success = renderToStaticMarkup(
+      createElement(CancelMakeupActionView, {
+        bookingId: "booking-1",
+        state: {
+          ok: true,
+          message:
+            "Reposição cancelada. Seu crédito voltou para Disponível e continua válido até o vencimento original.",
+        },
+      }),
+    );
+    expect(success).toContain('data-feedback="success"');
+    expect(success).toContain(
+      "Seu crédito voltou para Disponível e continua válido até o vencimento original.",
+    );
+
+    const error = renderToStaticMarkup(
+      createElement(CancelMakeupActionView, {
+        bookingId: "booking-1",
+        state: {
+          ok: false,
+          message: "Esta reposição já começou e não pode ser cancelada.",
+        },
+      }),
+    );
+    expect(error).toContain('data-feedback="error"');
+    expect(error).toContain(
+      "Esta reposição já começou e não pode ser cancelada.",
+    );
+  });
+
+  it("offers cancellation only for makeup bookings", () => {
+    const fixed = renderToStaticMarkup(
+      createElement(NoticeActionView, {
+        classSlotId: "slot-1",
+        date: "2026-12-22",
+      }),
+    );
+    expect(fixed).not.toContain("Cancelar reposição");
+    expect(fixed).not.toContain("Confirmar cancelamento");
+
+    const makeup = renderToStaticMarkup(
+      createElement(CancelMakeupAction, { bookingId: "booking-1" }),
+    );
+    expect(makeup).toContain("Cancelar reposição");
+    expect(makeup).not.toContain("Avisar que não vou");
   });
 });

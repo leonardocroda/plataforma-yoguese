@@ -843,10 +843,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Só aparece na lista de reposições marcadas, com botão "Cancelar reposição", confirmação e explicação da consequência com 24h ou mais e abaixo de 24h.
-- [ ] Cancelar a confirmação não submete nem altera reserva, vaga ou crédito.
-- [ ] Sucesso mostra feedback claro com a consequência do crédito e atualiza a Home; erro aparece em feedback.
-- [ ] `student-home.test.ts` cobre confirmação, cancelamento sem submissão, feedback e ausência de cancelamento em aulas fixas; gate quick verde.
+- [x] Só aparece na lista de reposições marcadas, com botão "Cancelar reposição", confirmação e explicação da consequência com 24h ou mais e abaixo de 24h.
+- [x] Cancelar a confirmação não submete nem altera reserva, vaga ou crédito.
+- [x] Sucesso mostra feedback claro com a consequência do crédito e atualiza a Home; erro aparece em feedback.
+- [x] `student-home.test.ts` cobre confirmação, cancelamento sem submissão, feedback e ausência de cancelamento em aulas fixas; gate quick verde.
 
 **Tests**: unit
 **Gate**: quick
