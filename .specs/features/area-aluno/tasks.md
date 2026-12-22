@@ -801,10 +801,10 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Nenhuma action aceita `studentId` do navegador; todas usam o ator da sessão e recusam anônimo, ADMIN, órfão ou pendente sem alterar registros.
-- [ ] Entradas malformadas (UUID/data inválidos) e crédito/classe forjados são recusados sem reserva, vaga ou crédito alterados.
-- [ ] Caminhos válidos registram aviso, reserva e cancelamento para o aluno da sessão; retorno contém dados para confirmação/feedback (status do crédito, ocorrência e alvo).
-- [ ] `actions.int.test.ts` cobre recusas, identidade forjada, crédito forjado e caminhos válidos; gate full verde.
+- [x] Nenhuma action aceita `studentId` do navegador; todas usam o ator da sessão e recusam anônimo, ADMIN, órfão ou pendente sem alterar registros.
+- [x] Entradas malformadas (UUID/data inválidos) e crédito/classe forjados são recusados sem reserva, vaga ou crédito alterados.
+- [x] Caminhos válidos registram aviso, reserva e cancelamento para o aluno da sessão; retorno contém dados para confirmação/feedback (status do crédito, ocorrência e alvo).
+- [x] `actions.int.test.ts` cobre recusas, identidade forjada, crédito forjado e caminhos válidos; gate full verde.
 
 **Tests**: integration
 **Gate**: full
