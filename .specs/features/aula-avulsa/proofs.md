@@ -1,6 +1,6 @@
 # aula-avulsa proofs
 
-**HEAD**: 7690581
+**HEAD**: 3a8069a
 **Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe
 **Result**: 69 pass, 0 fail
@@ -82,17 +82,17 @@
 `Run students` - exit 0
 
 ```
- ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > refuses to activate without birth date or plan 52ms
- ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > refuses AVULSO with a plan or an active fixed enrollment 97ms
- ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > lists AVULSO as bookable and keeps it out of the fixed list 62ms
- ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > orders AVULSO after ATIVO in the student list 75ms
- ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > includes active and experimental students in booking and credit lists 58ms
- ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > keeps fixed enrollment student selection active only 56ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > refuses to activate without birth date or plan 119ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > refuses AVULSO with a plan or an active fixed enrollment 189ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > lists AVULSO as bookable and keeps it out of the fixed list 109ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > orders AVULSO after ATIVO in the student list 147ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > includes active and experimental students in booking and credit lists 99ms
+ ✓ src/modules/students/services/__tests__/students.int.test.ts > students services > keeps fixed enrollment student selection active only 106ms
 
  Test Files  4 passed (4)
       Tests  50 passed (50)
-   Start at  11:18:19
-   Duration  19.99s (tests 74%, import 24%, transform 2%)
+   Start at  11:22:57
+   Duration  18.66s (tests 77%, import 21%, transform 2%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -102,17 +102,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run schema` - exit 0
 
 ```
- ✓ src/db/__tests__/students-schema.int.test.ts > students schema > accepts an AVULSO without birth date and stores a null plan 109ms
- ✓ src/db/__tests__/students-schema.int.test.ts > students schema > rejects a duplicate student email 97ms
- ✓ src/db/__tests__/students-schema.int.test.ts > students schema > accepts two students with the same name 98ms
- ✓ src/db/__tests__/aula-avulsa-schema.int.test.ts > aula avulsa schema > adds SINGLE to booking types and the three access channels 79ms
- ✓ src/db/__tests__/aula-avulsa-schema.int.test.ts > aula avulsa schema > requires a channel for SINGLE and forbids it for other types 122ms
- ✓ src/db/__tests__/aula-avulsa-schema.int.test.ts > aula avulsa schema > keeps existing bookings with a null channel 74ms
+ ✓ src/db/__tests__/aula-avulsa-schema.int.test.ts > aula avulsa schema > keeps existing bookings with a null channel 175ms
+ ✓ src/db/__tests__/students-schema.int.test.ts > students schema > applies users, plans and the 5 student statuses on an empty postgres 196ms
+ ✓ src/db/__tests__/students-schema.int.test.ts > students schema > stores the full student profile with plan and user links 209ms
+ ✓ src/db/__tests__/students-schema.int.test.ts > students schema > accepts an AVULSO without birth date and stores a null plan 130ms
+ ✓ src/db/__tests__/students-schema.int.test.ts > students schema > rejects a duplicate student email 109ms
+ ✓ src/db/__tests__/students-schema.int.test.ts > students schema > accepts two students with the same name 158ms
 
  Test Files  2 passed (2)
       Tests  8 passed (8)
-   Start at  11:18:43
-   Duration  15.23s (tests 85%, import 14%)
+   Start at  11:23:19
+   Duration  17.25s (tests 78%, import 22%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -122,17 +122,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run ui` - exit 0
 
 ```
- ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > renders all eligible participant kinds without the public experimental 26ms
- ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > disables notice submission when no participant is eligible 4ms
- ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > shows returned cancelled and granted credit outcomes with withdraw actions 6ms
+ ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > renders all eligible participant kinds without the public experimental 27ms
+ ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > disables notice submission when no participant is eligible 5ms
+ ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > shows returned cancelled and granted credit outcomes with withdraw actions 4ms
  ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > shows an avulsa notice with status and the no-credit consequence 3ms
- ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > hides the avulsa withdraw action after the occurrence starts 3ms
- ✓ src/app/__tests__/booking-form.test.ts > BookingForm > offers the Avulsa type and the required channel select 27ms
+ ✓ src/app/__tests__/attendance-actions.test.ts > attendance actions > hides the avulsa withdraw action after the occurrence starts 2ms
+ ✓ src/app/__tests__/booking-form.test.ts > BookingForm > offers the Avulsa type and the required channel select 25ms
 
  Test Files  7 passed (7)
       Tests  34 passed (34)
-   Start at  11:19:02
-   Duration  2.13s (import 84%, transform 10%, tests 5%, worker 1%)
+   Start at  11:23:39
+   Duration  3.43s (import 81%, transform 11%, tests 5%, worker 3%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -142,17 +142,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run actions` - exit 0
 
 ```
- ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > a transacao registra o nome da admin logada, nao um rotulo fixo (AD-016) 139ms
- ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > registers makeup and experimental non attendance from admin actions 518ms
- ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > withdraws makeup and experimental notices from admin actions 472ms
- ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > uses the persisted booking type for booking notices 231ms
- ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > refuses booking notice and withdrawal actions without an admin session 82ms
- ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > refuses avulsa notice and withdrawal without an admin session 210ms
+ ✓ src/modules/classes/__tests__/actions.int.test.ts > admin actions > deletes a studio closure from the block action and unblocks the occurrences (FER-25) 162ms
+ ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > withdraws makeup and experimental notices from admin actions 515ms
+ ✓ src/modules/classes/__tests__/actions.int.test.ts > admin actions > recusa action sem sessao com redirect ao login (AUTH-01) 85ms
+ ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > uses the persisted booking type for booking notices 246ms
+ ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > refuses booking notice and withdrawal actions without an admin session 77ms
+ ✓ src/modules/credits/__tests__/actions.int.test.ts > credit actions > refuses avulsa notice and withdrawal without an admin session 979ms
 
  Test Files  2 passed (2)
       Tests  34 passed (34)
-   Start at  11:19:08
-   Duration  20.88s (tests 80%, import 18%, transform 1%)
+   Start at  11:23:46
+   Duration  22.47s (tests 82%, import 17%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -162,17 +162,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run bookings` - exit 0
 
 ```
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > refuses a booking on a date outside the class weekday 128ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > reserves the credit and links it to the booking 148ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > records the original credit use when booking a makeup 107ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > keeps immutable credit uses when a credit is booked again 293ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > requires a valid credit for a makeup booking 210ms
- ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > records audit data 101ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > refuses a booking on a date outside the class weekday 134ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > reserves the credit and links it to the booking 235ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > records the original credit use when booking a makeup 197ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > keeps immutable credit uses when a credit is booked again 364ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > requires a valid credit for a makeup booking 271ms
+ ✓ src/modules/bookings/services/__tests__/bookings.int.test.ts > bookings > records audit data 126ms
 
  Test Files  1 passed (1)
       Tests  24 passed (24)
-   Start at  11:19:32
-   Duration  16.60s (tests 81%, import 18%, transform 1%)
+   Start at  11:24:12
+   Duration  16.85s (tests 85%, import 14%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -182,17 +182,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run composition` - exit 0
 
 ```
- ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > the single composition service feeds the booking and the reading paths 783ms
- ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > matricula de aluna inativa nao conta e reativacao volta a contar (STUD-06, STUD-07) 281ms
- ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > reserva fixa de aluna inativa nao conta e reativacao volta a contar (STUD-06, STUD-07) 398ms
- ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > counts an active SINGLE and reduces the available spot 224ms
- ✓ src/modules/bookings/services/__tests__/composition-credit.int.test.ts > composition > drops the fixed student who cancelled or missed the occurrence 787ms
- ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > counts SINGLE separately from experimental 246ms
+ ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > matricula de aluna inativa nao conta e reativacao volta a contar (STUD-06, STUD-07) 330ms
+ ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > reserva fixa de aluna inativa nao conta e reativacao volta a contar (STUD-06, STUD-07) 408ms
+ ✓ src/modules/bookings/services/__tests__/composition-experimentals.int.test.ts > composition with experimentals > aprovada ocupa a vaga e pendente nao ocupa 451ms
+ ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > counts an active SINGLE and reduces the available spot 166ms
+ ✓ src/modules/bookings/services/__tests__/composition.int.test.ts > occurrence composition > counts SINGLE separately from experimental 256ms
+ ✓ src/modules/bookings/services/__tests__/composition-experimentals.int.test.ts > composition with experimentals > cancelada com direito, falta e convertida liberam a vaga 366ms
 
  Test Files  4 passed (4)
       Tests  13 passed (13)
-   Start at  11:19:53
-   Duration  22.40s (tests 86%, import 13%, transform 1%)
+   Start at  11:24:32
+   Duration  23.66s (tests 83%, import 16%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -202,17 +202,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run readers` - exit 0
 
 ```
- ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > includes participants and absence notices in each occurrence 365ms
- ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > includes makeup and experimental notices with credit outcomes 509ms
- ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > keeps studio cancellations out of student notices 298ms
+ ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > includes participants and absence notices in each occurrence 379ms
+ ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > includes makeup and experimental notices with credit outcomes 603ms
+ ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > keeps studio cancellations out of student notices 411ms
  ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > counts SINGLE in the composition and summary with its channel 221ms
- ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > reads an avulsa notice with its channel and no credit 263ms
- ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > counts a studio-cancelled avulsa without a credit 256ms
+ ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > reads an avulsa notice with its channel and no credit 233ms
+ ✓ src/modules/bookings/services/__tests__/occurrences.int.test.ts > occurrences > counts a studio-cancelled avulsa without a credit 330ms
 
  Test Files  3 passed (3)
       Tests  23 passed (23)
-   Start at  11:20:18
-   Duration  14.00s (tests 77%, import 21%, transform 2%, worker 1%)
+   Start at  11:24:59
+   Duration  14.57s (tests 77%, import 21%, transform 2%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -222,17 +222,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run notices` - exit 0
 
 ```
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses invalid or started avulsa notices without changes 730ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa notice 210ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > withdraws an avulsa notice and restores the active booking 235ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses avulsa withdrawals when the spot is taken, started, cancelled or not a student notice 717ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa withdrawal 235ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > serializes an avulsa withdrawal with the last spot 260ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses invalid or started avulsa notices without changes 1181ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa notice 200ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > withdraws an avulsa notice and restores the active booking 231ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses avulsa withdrawals when the spot is taken, started, cancelled or not a student notice 560ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa withdrawal 125ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > serializes an avulsa withdrawal with the last spot 162ms
 
  Test Files  3 passed (3)
       Tests  68 passed (68)
-   Start at  11:20:36
-   Duration  33.96s (tests 89%, import 11%)
+   Start at  11:25:17
+   Duration  35.71s (tests 87%, import 13%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -242,17 +242,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run policy` - exit 0
 
 ```
- ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves every supported absence combination from one function 6ms
- ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves every SINGLE channel as no credit 1ms
+ ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves every supported absence combination from one function 4ms
+ ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves every SINGLE channel as no credit 0ms
  ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves FIXED at 24 hours and 23 hours 59 minutes 0ms
  ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves MAKEUP at 24 hours and 23 hours 59 minutes 0ms
- ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves EXPERIMENTAL as cancelled with a generated credit 1ms
- ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > covers every booking type and access channel 2ms
+ ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > resolves EXPERIMENTAL as cancelled with a generated credit 0ms
+ ✓ src/modules/credits/domain/__tests__/absence-policy.test.ts > absence policy > covers every booking type and access channel 1ms
 
  Test Files  1 passed (1)
       Tests  6 passed (6)
-   Start at  11:21:13
-   Duration  1.68s (import 89%, transform 9%, tests 1%, worker 1%)
+   Start at  11:25:56
+   Duration  804ms (import 89%, transform 9%, worker 1%, tests 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json

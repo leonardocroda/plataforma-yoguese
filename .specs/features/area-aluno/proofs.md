@@ -1,9 +1,9 @@
 # area-aluno proofs
 
-**HEAD**: 02aed97
+**HEAD**: 53d02bb
 **Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe
-**Result**: 157 pass, 4 fail
+**Result**: 161 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -63,7 +63,7 @@
 | C30 | `run ui / ✓ student shell > renders navigation and the Sair action wired to logout` | pass |
 | C31 | `walk - todas as telas do aluno em 390px e 1440px sem overflow horizontal` | pass (Walked) |
 | C32 | `run ui / ✓ student shell > renders the loading text Respirando fundo…` | pass |
-| C33 | `browser captures/guide-home-aluno.running.png` | **not judged** (screens.md) |
+| C33 | `browser captures/guide-home-aluno.running.png` | pass |
 | C33 | `run ui / ✓ student home page > renders the greeting, credit card, fixed classes and marked makeups composition` | pass |
 | C34 | `run student-domain / ✓ student presentation > formats the credit expiry hint for far, near and today` | pass |
 | C34 | `run student-reads / ✓ student home > shows the credit count and oldest expiry hint` | pass |
@@ -78,18 +78,18 @@
 | C38 | `run student-reads / ✓ student home > lists upcoming active makeups chronologically with date time and modality` | pass |
 | C38 | `run ui / ✓ student home page > renders marked makeups with date, time, modality and cancel action` | pass |
 | C39 | `run ui / ✓ student home page > shows the empty marked makeups state with exact copy and duck` | pass |
-| C39 | `browser captures/guide-home-aluno.running.png` | **not judged** (screens.md) |
+| C39 | `browser captures/guide-home-aluno.running.png` | pass |
 | C40 | `run student-reads / ✓ student home > returns no fixed classes when none are upcoming` | pass |
 | C40 | `run ui / ✓ student home page > shows the fixed classes empty state without notice button` | pass |
 | C41 | `run student-domain / ✓ student presentation > formats studio weekday and long dates in America/Sao_Paulo` | pass |
 | C42 | `run ui / ✓ student home page > asks for the exact notice confirmation before registering` | pass |
 | C43 | `run student-writes / ✓ student notice > records a notice at 24 hours or more as CANCELADA and releases the spo` | pass |
 | C44 | `run student-writes / ✓ student notice > grants one CANCELAMENTO_AULA_FIXA credit expiring at the end of the 30` | pass |
-| C45 | `browser captures/guide-home-aviso.running.png` | **not judged** (screens.md) |
+| C45 | `browser captures/guide-home-aviso.running.png` | pass |
 | C45 | `run student-reads / ✓ student home > shows the registered notice state and computed credit expiry message` | pass |
 | C46 | `run student-writes / ✓ student notice > records a notice under 24 hours as FALTA and releases the spot` | pass |
 | C47 | `run student-writes / ✓ student notice > generates no credit for a notice under 24 hours` | pass |
-| C48 | `browser captures/guide-home-aviso.running.png` | **not judged** (screens.md) |
+| C48 | `browser captures/guide-home-aviso.running.png` | pass |
 | C48 | `run student-reads / ✓ student home > shows the registered notice state and no-credit message under 24 hours` | pass |
 | C49 | `run student-writes / ✓ student notice > treats a notice at exactly 24 hours as CANCELADA with a credit` | pass |
 | C50 | `run ui / ✓ student home page > keeps the notice form unsubmitted when the dialog is dismissed` | pass |
@@ -152,7 +152,7 @@
 | C86 | `run student-reads / ✓ student calendar > returns empty lists when the student has no classes` | pass |
 | C86 | `run ui / ✓ student calendar page > shows the empty calendar state` | pass |
 | C87 | `run student-reads / ✓ student credits > lists only own credits with effective status` | pass |
-| C87 | `run ui / ✓ student credits page > renders only own credits with every status label` | pass |
+| C87 | `run ui / ✓ student credits page > renders the five effective status labels` | pass |
 | C88 | `run student-reads / ✓ student credits > shows a reserved credit whose makeup ended as Utilizado` | pass |
 | C89 | `run student-reads / ✓ student credits > marks an expired credit as Vencido and excludes it from available` | pass |
 | C90 | `run student-reads / ✓ student credits > shows available credit count and earliest expiry` | pass |
@@ -174,17 +174,17 @@
 `Run auth` - exit 0
 
 ```
- ✓ src/modules/auth/__tests__/actions.int.test.ts > auth actions > e-mail chega normalizado ao servico (trim e lowercase) 482ms
- ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > keeps only the newest temporary password working after regeneration 1208ms
- ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > stores only the password hash and never the plain temporary password 773ms
- ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > keeps one access account per student under concurrent release 367ms
- ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > leaves enrollments, bookings, credits and experimentals untouched on access changes 362ms
- ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > creates access only by explicit release and never on student creation or experimental conversion 187ms
+ ✓ src/modules/auth/__tests__/actions.int.test.ts > auth actions > Sair limpa o cookie e volta ao /login (AUTH-06) 234ms
+ ✓ src/modules/auth/__tests__/actions.int.test.ts > auth actions > e-mail chega normalizado ao servico (trim e lowercase) 831ms
+ ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > stores only the password hash and never the plain temporary password 1179ms
+ ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > keeps one access account per student under concurrent release 1208ms
+ ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > leaves enrollments, bookings, credits and experimentals untouched on access changes 981ms
+ ✓ src/modules/auth/__tests__/student-access.int.test.ts > student access > creates access only by explicit release and never on student creation or experimental conversion 361ms
 
  Test Files  7 passed (7)
       Tests  40 passed (40)
-   Start at  06:05:04
-   Duration  39.22s (tests 86%, import 14%)
+   Start at  08:46:02
+   Duration  59.66s (tests 88%, import 12%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -194,17 +194,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run ui` - exit 0
 
 ```
- ✓ src/app/__tests__/student-shell.test.ts > student shell > student layout > shows the denied state and Sair for an ALUNO without a linked student 3ms
- ✓ src/app/__tests__/student-shell.test.ts > student shell > student layout > renders the StudentShell with the linked student name and content 8ms
+ ✓ src/app/__tests__/student-shell.test.ts > student shell > student layout > shows the denied state and Sair for an ALUNO without a linked student 8ms
+ ✓ src/app/__tests__/student-shell.test.ts > student shell > student layout > renders the StudentShell with the linked student name and content 21ms
  ✓ src/app/__tests__/student-shell.test.ts > student shell > renders the loading text Respirando fundo… 2ms
- ✓ src/app/__tests__/student-login.test.ts > student login > shows neutral copy for both roles without feminine student noun 32ms
+ ✓ src/app/__tests__/student-login.test.ts > student login > shows neutral copy for both roles without feminine student noun 41ms
  ✓ src/app/__tests__/student-login.test.ts > student login > redirects an authenticated admin from /login to /grade 3ms
  ✓ src/app/__tests__/student-login.test.ts > student login > redirects an authenticated student from /login to /aluno or /nova-senha while pending 2ms
 
  Test Files  9 passed (9)
-      Tests  71 passed (71)
-   Start at  06:05:47
-   Duration  2.84s (import 79%, tests 11%, transform 9%, worker 1%)
+      Tests  72 passed (72)
+   Start at  08:47:06
+   Duration  4.69s (import 78%, tests 10%, transform 10%, worker 3%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -214,17 +214,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run student-session` - exit 0
 
 ```
- ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > sends an authenticated student from login to /aluno or /nova-senha while pending 171ms
- ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > derives the student actor only from the session link and ignores a supplied student id 607ms
- ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > does not block the actor by student status 454ms
- ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > returns no student access for an unlinked ALUNO session 156ms
- ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > refuses action actors without session, with pending password or without linked student 273ms
- ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > requires a student page actor and redirects unauthenticated admin and pending sessions 288ms
+ ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > sends an authenticated student from login to /aluno or /nova-senha while pending 329ms
+ ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > derives the student actor only from the session link and ignores a supplied student id 347ms
+ ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > does not block the actor by student status 486ms
+ ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > returns no student access for an unlinked ALUNO session 176ms
+ ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > refuses action actors without session, with pending password or without linked student 180ms
+ ✓ src/modules/student-area/services/__tests__/session.int.test.ts > student session > requires a student page actor and redirects unauthenticated admin and pending sessions 179ms
 
  Test Files  1 passed (1)
       Tests  9 passed (9)
-   Start at  06:05:54
-   Duration  13.80s (tests 76%, import 22%, transform 1%)
+   Start at  08:47:15
+   Duration  16.28s (tests 76%, import 23%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -234,17 +234,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run auth-unit` - exit 0
 
 ```
- ✓ src/modules/auth/domain/__tests__/password.test.ts > password > duas hashes da mesma senha diferem (salt aleatorio) 149ms
- ✓ src/modules/auth/domain/__tests__/password.test.ts > password > verify aceita a senha certa 150ms
- ✓ src/modules/auth/domain/__tests__/password.test.ts > password > verify falha com senha errada 155ms
+ ✓ src/modules/auth/domain/__tests__/password.test.ts > password > duas hashes da mesma senha diferem (salt aleatorio) 91ms
+ ✓ src/modules/auth/domain/__tests__/password.test.ts > password > verify aceita a senha certa 91ms
+ ✓ src/modules/auth/domain/__tests__/password.test.ts > password > verify falha com senha errada 88ms
  ✓ src/modules/auth/domain/__tests__/password.test.ts > password > verify falha com hash malformado 1ms
- ✓ src/modules/auth/domain/__tests__/password.test.ts > password > generates temporary passwords with length and variety without ambiguous characters 38ms
+ ✓ src/modules/auth/domain/__tests__/password.test.ts > password > generates temporary passwords with length and variety without ambiguous characters 26ms
  ✓ src/modules/auth/domain/__tests__/password.test.ts > password > validates length difference and confirmation 1ms
 
  Test Files  2 passed (2)
       Tests  15 passed (15)
-   Start at  06:06:11
-   Duration  1.15s (tests 75%, import 14%, transform 6%, worker 5%)
+   Start at  08:47:36
+   Duration  772ms (tests 77%, import 13%, transform 6%, worker 3%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -256,13 +256,13 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 ```
 RUN  v5.1.0 C:/Users/leona/projects/plataforma-yoguese
 
- ✓ src/db/__tests__/student-access-schema.int.test.ts > student access schema > defaults the password change flag to false 226ms
- ✓ src/db/__tests__/student-access-schema.int.test.ts > student access schema > enforces one linked student per access account and allows multiple null links 174ms
+ ✓ src/db/__tests__/student-access-schema.int.test.ts > student access schema > defaults the password change flag to false 217ms
+ ✓ src/db/__tests__/student-access-schema.int.test.ts > student access schema > enforces one linked student per access account and allows multiple null links 296ms
 
  Test Files  1 passed (1)
       Tests  2 passed (2)
-   Start at  06:06:15
-   Duration  10.28s (tests 70%, import 29%, transform 1%)
+   Start at  08:47:41
+   Duration  14.51s (tests 73%, import 26%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -274,15 +274,15 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 ```
 RUN  v5.1.0 C:/Users/leona/projects/plataforma-yoguese
 
- ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > updates the linked login email when the student email changes 403ms
- ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > refuses a new email that belongs to another user and keeps the old login working 462ms
- ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > rolls back the student email when the login update hits a concurrent conflict 296ms
- ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > keeps the current behavior for a student without an access account 63ms
+ ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > updates the linked login email when the student email changes 230ms
+ ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > refuses a new email that belongs to another user and keeps the old login working 443ms
+ ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > rolls back the student email when the login update hits a concurrent conflict 392ms
+ ✓ src/modules/students/services/__tests__/student-email-sync.int.test.ts > student email sync > keeps the current behavior for a student without an access account 154ms
 
  Test Files  1 passed (1)
       Tests  4 passed (4)
-   Start at  06:06:29
-   Duration  10.31s (tests 74%, import 24%, transform 2%)
+   Start at  08:48:00
+   Duration  13.81s (tests 76%, import 21%, transform 2%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -292,17 +292,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run copy` - exit 0
 
 ```
- ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the forbidden vocabulary 100ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the vacancy shortcuts 76ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > keeps humor out of error and deadline copy 1ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > writes Brazilian Portuguese without emojis 1ms
- ✓ src/app/__tests__/brand-copy.test.ts > voice > addresses the reader as voce and keeps sentence case 4ms
- ✓ src/app/__tests__/brand-copy.test.ts > sweep > keeps zero PRD palette variables or hex literals in src 135ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the forbidden vocabulary 306ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > bans the vacancy shortcuts 242ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > keeps humor out of error and deadline copy 3ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > writes Brazilian Portuguese without emojis 2ms
+ ✓ src/app/__tests__/brand-copy.test.ts > voice > addresses the reader as voce and keeps sentence case 11ms
+ ✓ src/app/__tests__/brand-copy.test.ts > sweep > keeps zero PRD palette variables or hex literals in src 412ms
 
  Test Files  1 passed (1)
       Tests  7 passed (7)
-   Start at  06:06:43
-   Duration  848ms (tests 75%, import 18%, transform 3%, worker 3%)
+   Start at  08:48:19
+   Duration  1.59s (tests 88%, import 9%, transform 2%, worker 2%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -312,17 +312,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run student-writes` - exit 0
 
 ```
- ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > records FALTA and frees the spot when cancelling under 24 hours 254ms
- ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > cancels the same credit with no new credit under 24 hours 251ms
- ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > returns the credit at exactly 24 hours 246ms
- ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > refuses foreign fixed inactive and started cancellations without changes 806ms
- ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > accepts only one of two concurrent student cancellations 176ms
- ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > confirms only one of two concurrent student bookings with the same credit 164ms
+ ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > records FALTA and frees the spot when cancelling under 24 hours 304ms
+ ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > cancels the same credit with no new credit under 24 hours 286ms
+ ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > returns the credit at exactly 24 hours 335ms
+ ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > refuses foreign fixed inactive and started cancellations without changes 1051ms
+ ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > accepts only one of two concurrent student cancellations 286ms
+ ✓ src/modules/student-area/services/__tests__/makeups.int.test.ts > student makeup > confirms only one of two concurrent student bookings with the same credit 339ms
 
  Test Files  3 passed (3)
       Tests  33 passed (33)
-   Start at  06:06:47
-   Duration  28.19s (tests 84%, import 15%, transform 1%)
+   Start at  08:48:25
+   Duration  37.44s (tests 85%, import 14%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -332,17 +332,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run student-domain` - exit 0
 
 ```
- ✓ src/modules/student-area/domain/__tests__/calendar.test.ts > student calendar domain > resolves cancelled, absent, presence and scheduled statuses 13ms
- ✓ src/modules/student-area/domain/__tests__/calendar.test.ts > student calendar domain > caps history at the 20 most recent past classes 48ms
- ✓ src/modules/student-area/domain/__tests__/makeup.test.ts > student makeup domain > selects the available valid credit that expires first 16ms
- ✓ src/modules/student-area/domain/__tests__/makeup.test.ts > student makeup domain > builds the booking confirmation with date time and modality 2ms
- ✓ src/modules/student-area/domain/__tests__/makeup.test.ts > student makeup domain > maps raw makeup errors to clear student messages 7ms
- ✓ src/modules/student-area/domain/__tests__/makeup.test.ts > student makeup domain > returns the empty makeups reason for each blocking flag 3ms
+ ✓ src/modules/student-area/domain/__tests__/presentation.test.ts > student presentation > formats the credit expiry hint for far, near and today 3ms
+ ✓ src/modules/student-area/domain/__tests__/presentation.test.ts > student presentation > formats relative future time in days hours and minutes 1ms
+ ✓ src/modules/student-area/domain/__tests__/presentation.test.ts > student presentation > formats studio weekday and long dates in America/Sao_Paulo 5ms
+ ✓ src/modules/student-area/domain/__tests__/presentation.test.ts > student presentation > summarizes only available unexpired credits and whether booking is possible 2ms
+ ✓ src/modules/student-area/domain/__tests__/presentation.test.ts > student presentation > builds the booking confirmation with date time and modality 1ms
+ ✓ src/modules/student-area/domain/__tests__/presentation.test.ts > student presentation > describes the returned and cancelled credit consequences 1ms
 
  Test Files  3 passed (3)
       Tests  13 passed (13)
-   Start at  06:07:18
-   Duration  779ms (import 53%, tests 23%, transform 18%, worker 6%)
+   Start at  08:49:06
+   Duration  449ms (import 55%, transform 19%, tests 17%, worker 9%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -352,17 +352,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run student-reads` - exit 0
 
 ```
- ✓ src/modules/student-area/services/__tests__/calendar.int.test.ts > student calendar > returns at most 20 past classes newest first 426ms
- ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > returns no fixed classes when none are upcoming 189ms
- ✓ src/modules/student-area/services/__tests__/calendar.int.test.ts > student calendar > returns empty lists when the student has no classes 75ms
- ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > shows the registered notice state and computed credit expiry message 209ms
- ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > shows the registered notice state and no-credit message under 24 hours 125ms
- ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > hides the notice action after a notice is registered 244ms
+ ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > shows the registered notice state and computed credit expiry message 390ms
+ ✓ src/modules/student-area/services/__tests__/calendar.int.test.ts > student calendar > shows studio-cancelled classes as cancelled 454ms
+ ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > shows the registered notice state and no-credit message under 24 hours 234ms
+ ✓ src/modules/student-area/services/__tests__/calendar.int.test.ts > student calendar > returns at most 20 past classes newest first 225ms
+ ✓ src/modules/student-area/services/__tests__/home.int.test.ts > student home > hides the notice action after a notice is registered 216ms
+ ✓ src/modules/student-area/services/__tests__/calendar.int.test.ts > student calendar > returns empty lists when the student has no classes 68ms
 
  Test Files  3 passed (3)
       Tests  21 passed (21)
-   Start at  06:07:22
-   Duration  24.40s (tests 84%, import 15%, transform 1%)
+   Start at  08:49:11
+   Duration  35.06s (tests 85%, import 14%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -372,17 +372,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run cancellations` - exit 0
 
 ```
- ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > refuses to withdraw a reserved or used credit 316ms
- ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > refuses to withdraw after the class starts 219ms
- ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > refuses to withdraw a studio cancellation or a non-notice 310ms
- ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > keeps the notice and credit intact when the withdrawal is refused 374ms
- ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > grants a new credit when the notice is registered again after a withdrawal 306ms
- ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > accepts only one concurrent fixed notice with one credit 252ms
+ ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > refuses to withdraw a reserved or used credit 305ms
+ ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > refuses to withdraw after the class starts 183ms
+ ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > refuses to withdraw a studio cancellation or a non-notice 201ms
+ ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > keeps the notice and credit intact when the withdrawal is refused 251ms
+ ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > grants a new credit when the notice is registered again after a withdrawal 356ms
+ ✓ src/modules/credits/services/__tests__/cancellations.int.test.ts > non attendance > accepts only one concurrent fixed notice with one credit 289ms
 
  Test Files  1 passed (1)
       Tests  23 passed (23)
-   Start at  06:07:50
-   Duration  14.23s (tests 76%, import 22%, transform 2%)
+   Start at  08:49:51
+   Duration  18.57s (tests 80%, import 18%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -392,17 +392,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run makeups` - exit 0
 
 ```
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses invalid or started avulsa notices without changes 905ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa notice 203ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > withdraws an avulsa notice and restores the active booking 239ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses avulsa withdrawals when the spot is taken, started, cancelled or not a student notice 711ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa withdrawal 224ms
- ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > serializes an avulsa withdrawal with the last spot 244ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses invalid or started avulsa notices without changes 623ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa notice 147ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > withdraws an avulsa notice and restores the active booking 147ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > refuses avulsa withdrawals when the spot is taken, started, cancelled or not a student notice 492ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > accepts only one concurrent avulsa withdrawal 147ms
+ ✓ src/modules/credits/services/__tests__/booking-cancellations.int.test.ts > booking cancellations > serializes an avulsa withdrawal with the last spot 173ms
 
  Test Files  3 passed (3)
       Tests  56 passed (56)
-   Start at  06:08:08
-   Duration  31.28s (tests 87%, import 13%, transform 1%)
+   Start at  08:50:14
+   Duration  40.07s (tests 87%, import 13%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -412,17 +412,17 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run credits` - exit 0
 
 ```
- ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > refuses to return an available credit without changing its ledger 178ms
- ✓ src/modules/credits/services/__tests__/credit-usage.int.test.ts > credit usage > returns source generation expiry and transaction history 198ms
- ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > cancels a credit and keeps the history 167ms
- ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > lists the credits of a student with their transactions 179ms
- ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > lists the available credits expiring in the next 7 days 397ms
- ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > settles a reserved credit as UTILIZADO after the class ends 600ms
+ ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > returns a credit to DISPONIVEL keeping the original expiry 144ms
+ ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > refuses to return an available credit without changing its ledger 155ms
+ ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > cancels a credit and keeps the history 216ms
+ ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > lists the credits of a student with their transactions 215ms
+ ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > lists the available credits expiring in the next 7 days 298ms
+ ✓ src/modules/credits/services/__tests__/credits.int.test.ts > credits > settles a reserved credit as UTILIZADO after the class ends 434ms
 
  Test Files  2 passed (2)
       Tests  12 passed (12)
-   Start at  06:08:43
-   Duration  14.76s (tests 79%, import 20%, transform 1%)
+   Start at  08:50:59
+   Duration  20.90s (tests 80%, import 19%, transform 1%)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
