@@ -116,10 +116,10 @@ export function StudentHomeView({ home }: { home: StudentHome }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[760px] min-w-0 flex-col gap-9 pb-4">
-      <header className="relative overflow-hidden pb-1 pt-2">
+      <header className="relative z-0 pb-1 pt-2">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-16 h-60 w-60"
+          className="pointer-events-none absolute -right-3 -top-4 h-40 w-40"
         >
           <span className="bolha inset-0" />
         </div>
