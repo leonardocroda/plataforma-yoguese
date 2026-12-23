@@ -985,9 +985,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Walk cobre: admin libera acesso e recarrega sem senha; aluno entra com senha temporária, cria nova, vê Home, avisa aula >=24h e <24h, agenda reposição, cancela com confirmação e vê consequências; ADMIN não abre `/aluno`; aluno não abre `/grade`; sessão órfã é recusada.
-- [ ] Percorre `/aluno`, `/aluno/calendario`, `/aluno/creditos`, `/aluno/perfil` e `/aluno/repor` em 390px e 1440px sem overflow horizontal; salva `captures/guide-home-aluno.running.png` e `captures/guide-home-aviso.running.png` com os estados reais.
-- [ ] Walk roda sem `pageerror` e sem resposta 4xx/5xx inesperada; resultado registrado no Handoff.
+- [x] Walk cobre: admin libera acesso e recarrega sem senha; aluno entra com senha temporária, cria nova, vê Home, avisa aula >=24h e <24h, agenda reposição, cancela com confirmação e vê consequências; ADMIN não abre `/aluno`; aluno não abre `/grade`; sessão órfã é recusada.
+- [x] Percorre `/aluno`, `/aluno/calendario`, `/aluno/creditos`, `/aluno/perfil` e `/aluno/repor` em 390px e 1440px sem overflow horizontal; salva `captures/guide-home-aluno.running.png` e `captures/guide-home-aviso.running.png` com os estados reais.
+- [x] Walk roda sem `pageerror` e sem resposta 4xx/5xx inesperada; resultado registrado no Handoff.
 
 **Tests**: e2e
 **Gate**: build
@@ -1357,8 +1357,8 @@ Proof: run ui | ✓ student profile page > shows nao informado or the matching e
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - returned complete (T13 9144ada ... T21 c6cccfc). Batch 3 (Phases 4-5, T22-T34) at HEAD c6cccfc - returned complete (T22 574875a ... T34 153f3ce). Batch 4 (Phase 6, T35-T43) at HEAD 153f3ce - dispatched, pending return
-**Walked:** pending Execute
+**Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - returned complete (T13 9144ada ... T21 c6cccfc). Batch 3 (Phases 4-5, T22-T34) at HEAD c6cccfc - returned complete (T22 574875a ... T34 153f3ce). Batch 4 (Phase 6, T35-T43) at HEAD 153f3ce - executed inline complete (T35 9442ea2 ... T41 92b235d, T42 cf9c30e, T43 walk below)
+**Walked:** 2026-12-23 - `node .specs/features/area-aluno/walk.mjs` -> 29/29 checks PASS; capturas `captures/guide-home-aluno.running.png` e `captures/guide-home-aviso.running.png`; sem pageerror e sem resposta 4xx/5xx inesperada
 
 ---
 
