@@ -65,7 +65,7 @@ describe("student credits page", () => {
     vi.clearAllMocks();
   });
 
-  it("renders only own credits with every status label", () => {
+  it("renders the five effective status labels", () => {
     const view: StudentCreditsViewModel = {
       count: 1,
       expiryHint: null,
@@ -86,7 +86,7 @@ describe("student credits page", () => {
     expect(html).toContain("Utilizado");
     expect(html).toContain("Vencido");
     expect(html).toContain("Cancelado");
-    expect(html).not.toContain("student-2");
+    expect(html.match(/data-testid="credit-card"/g) ?? []).toHaveLength(5);
   });
 
   it("shows available count and earliest expiry", () => {

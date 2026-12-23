@@ -1315,7 +1315,7 @@ Proof: run ui | ✓ student calendar page > shows the empty calendar state
 
 **C87** - Meus créditos lista só créditos do aluno com status efetivo e rótulo português Disponível, Reservado, Utilizado, Vencido ou Cancelado (ALU-87, AC 1)
 Proof: run student-reads | ✓ student credits > lists only own credits with effective status
-Proof: run ui | ✓ student credits page > renders only own credits with every status label
+Proof: run ui | ✓ student credits page > renders the five effective status labels
 
 **C88** - Crédito `RESERVADO` de reposição cuja aula já terminou aparece como Utilizado (ALU-88, AC 2)
 Proof: run student-reads | ✓ student credits > shows a reserved credit whose makeup ended as Utilizado

@@ -369,6 +369,9 @@ try {
   const remainingFixedForms = await studentPage
     .locator('li input[name="classSlotId"]')
     .count();
+  const ownVacancyLabels = await studentPage
+    .locator('[role="img"][aria-label="7 vagas livres de 8"]')
+    .count();
   check(
     "Home em repouso mostra saudação, 2 créditos, 2 aulas fixas e reposições vazias",
     homeAtRest.includes("Oi,") &&
@@ -377,6 +380,7 @@ try {
       creditsCardAtRest.includes("créditos de reposição") &&
       creditsCardAtRest.includes("Repor") &&
       remainingFixedForms === 2 &&
+      ownVacancyLabels === 2 &&
       homeAtRest.includes("Nenhuma reposição marcada"),
   );
 

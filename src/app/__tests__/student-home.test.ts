@@ -427,12 +427,41 @@ describe("student home page", () => {
       expect(html).toContain("Terça, 19h");
       expect(html).toContain("Superioga clássico, daqui a 4 dias");
       expect(html).toContain('role="img"');
-      expect(html).toContain('aria-label="3 vagas livres de 8"');
+      expect(html).toContain('aria-label="4 vagas livres de 8"');
+      expect(html.match(/class="pato fixo"/g) ?? []).toHaveLength(2);
+      expect(html.match(/class="pato rep"/g) ?? []).toHaveLength(1);
+      expect(html.match(/class="pato eu"/g) ?? []).toHaveLength(1);
+      expect(html.match(/class="pato livre"/g) ?? []).toHaveLength(4);
       expect(html.match(/class="pato /g)).toHaveLength(8);
       expect(html).toContain("Avisar que não vou");
       expect(html).toContain("Você deseja avisar que não poderá comparecer a esta aula?");
       expect(html).toContain('name="classSlotId" value="slot-1"');
       expect(html).toContain('name="date" value="2026-12-22"');
+    });
+
+    it("styles the student's own fixed seat without occupying an extra vacancy", () => {
+      const html = renderView(
+        homeFixture({
+          fixedClasses: [
+            {
+              ...fixedClass,
+              composition: {
+                fixedCount: 1,
+                makeupCount: 0,
+                experimentalCount: 0,
+                singleCount: 0,
+                availableSpots: 7,
+                own: true,
+              },
+            },
+          ],
+        }),
+      );
+
+      expect(html).toContain('aria-label="7 vagas livres de 8"');
+      expect(html.match(/class="pato fixo"/g) ?? []).toHaveLength(0);
+      expect(html.match(/class="pato eu"/g) ?? []).toHaveLength(1);
+      expect(html.match(/class="pato livre"/g) ?? []).toHaveLength(7);
     });
 
     it("renders marked makeups with date, time, modality and cancel action", () => {
@@ -476,7 +505,7 @@ describe("student home page", () => {
                 ...fixedClass.composition,
                 fixedCount: 4,
                 makeupCount: 0,
-                availableSpots: 3,
+                availableSpots: 4,
                 own: false,
               },
               notice: {

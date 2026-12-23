@@ -37,6 +37,13 @@ function registeredMessageClass(status: "CANCELADA" | "FALTA"): string {
 }
 
 function FixedClassItem({ item }: { item: UpcomingFixedClass }) {
+  // `fixedCount` ja inclui a propria reserva fixa quando `own` e true; o
+  // patinho pessego substitui um dos patinhos fixos, sem somar uma vaga extra.
+  const ownDuck = item.composition.own && item.composition.fixedCount > 0;
+  const fixedDucks = ownDuck
+    ? item.composition.fixedCount - 1
+    : item.composition.fixedCount;
+
   return (
     <li className="py-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -49,11 +56,11 @@ function FixedClassItem({ item }: { item: UpcomingFixedClass }) {
           </p>
         </div>
         <VacancyDucks
-          fixed={item.composition.fixedCount}
+          fixed={fixedDucks}
           makeup={item.composition.makeupCount}
           experimental={item.composition.experimentalCount}
           single={item.composition.singleCount}
-          own={item.composition.own}
+          own={ownDuck}
           capacity={item.capacity}
         />
       </div>
