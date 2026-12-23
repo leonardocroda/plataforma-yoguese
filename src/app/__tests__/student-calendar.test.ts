@@ -24,9 +24,8 @@ vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../modules/student-area/services/session", () => sessionMock);
 vi.mock("../../modules/student-area/services/calendar", () => calendarServiceMock);
 
-import StudentCalendarPage, {
-  StudentCalendarView,
-} from "../(aluno)/aluno/calendario/page";
+import StudentCalendarPage from "../(aluno)/aluno/calendario/page";
+import { StudentCalendarView } from "../(aluno)/aluno/calendario/student-calendar-view";
 
 // ALU-81 e ALU-86: a pagina mostra proximas e historico com data, hora,
 // modalidade, tipo e status na ordem do servico, e o estado vazio claro.

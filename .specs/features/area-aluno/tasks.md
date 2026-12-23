@@ -965,9 +965,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Mostra somente nome, telefone, e-mail, data de nascimento, plano, data de matrícula e aulas fixas ativas do aluno da sessão.
-- [ ] Sem `input`, `select`, `textarea`, formulário ou botão de edição no conteúdo; ausentes mostram "não informado" ou "Nenhuma aula fixa ativa" sem erro.
-- [ ] `student-profile.test.ts` cobre dados completos, dados ausentes, ausência de controles e de dados de outro aluno; gate build (`npm run build; npm run lint`) verde.
+- [x] Mostra somente nome, telefone, e-mail, data de nascimento, plano, data de matrícula e aulas fixas ativas do aluno da sessão.
+- [x] Sem `input`, `select`, `textarea`, formulário ou botão de edição no conteúdo; ausentes mostram "não informado" ou "Nenhuma aula fixa ativa" sem erro.
+- [x] `student-profile.test.ts` cobre dados completos, dados ausentes, ausência de controles e de dados de outro aluno; gate build (`npm run build; npm run lint`) verde.
 
 **Tests**: unit
 **Gate**: build

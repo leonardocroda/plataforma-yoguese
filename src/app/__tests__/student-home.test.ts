@@ -44,9 +44,8 @@ import {
   NoticeActionView,
   NoticeAction,
 } from "../(aluno)/aluno/notice-action";
-import StudentHomePage, {
-  StudentHomeView,
-} from "../(aluno)/aluno/page";
+import StudentHomePage from "../(aluno)/aluno/page";
+import { StudentHomeView } from "../(aluno)/aluno/student-home-view";
 import type {
   StudentHome,
   UpcomingFixedClass,

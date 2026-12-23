@@ -24,9 +24,8 @@ vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../modules/student-area/services/session", () => sessionMock);
 vi.mock("../../modules/student-area/services/credits", () => creditsServiceMock);
 
-import StudentCreditsPage, {
-  StudentCreditsView,
-} from "../(aluno)/aluno/creditos/page";
+import StudentCreditsPage from "../(aluno)/aluno/creditos/page";
+import { StudentCreditsView } from "../(aluno)/aluno/creditos/student-credits-view";
 import type { StudentCreditsView as StudentCreditsViewModel } from "../../modules/student-area/services/credits";
 
 // ALU-87 a ALU-94: a tela mostra o resumo dos disponiveis e cada credito com
