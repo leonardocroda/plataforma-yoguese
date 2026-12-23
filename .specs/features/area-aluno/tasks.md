@@ -1359,6 +1359,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 **Settled mid-build:** none
 **Dispatched:** Batch 1 (Phases 1-2, T1-T12) at HEAD c77e745 - returned complete (T1 5f24bf0 ... T12 c45e588). Batch 2 (Phase 3, T13-T21) at HEAD c45e588 - returned complete (T13 9144ada ... T21 c6cccfc). Batch 3 (Phases 4-5, T22-T34) at HEAD c6cccfc - returned complete (T22 574875a ... T34 153f3ce). Batch 4 (Phase 6, T35-T43) at HEAD 153f3ce - executed inline complete (T35 9442ea2 ... T41 92b235d, T42 cf9c30e, T43 walk below)
 **Walked:** 2026-12-23 - `node .specs/features/area-aluno/walk.mjs` -> 29/29 checks PASS; capturas `captures/guide-home-aluno.running.png` e `captures/guide-home-aviso.running.png`; sem pageerror e sem resposta 4xx/5xx inesperada
+**Closed:** 2026-12-23 - Feature EXECUTADA e FECHADA: Verifier independente PASS com 97/97 checks `Holds: yes` e 5 findings fechados em `e72e804`; screens independente Round 2 com ambas as capturas `matches` (blob decorativo corrigido em `9a83131`); `check_proofs.py area-aluno` 161 pass / 0 fail no HEAD `53d02bb`; `validate_verification.py area-aluno` 0 erros / 0 avisos. Commits de fechamento e artefatos versionados no `main` (`e72e804`, `9a83131`, `a3e57d6`, `53d02bb`, `7334abe`); snapshot em `.specs/STATE.md`.
 
 ---
 

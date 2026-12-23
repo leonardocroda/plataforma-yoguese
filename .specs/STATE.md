@@ -553,6 +553,17 @@ para `AVULSO`, e o enum de status ganha um quinto valor.
 
 Snapshot - updated when work pauses.
 
+### Handoff snapshot (2026-12-23) - `area-aluno` FECHADA
+
+- Feature `area-aluno` EXECUTADA e FECHADA: 43 tasks (T1-T43) em 6 fases, commits atômicos por task (`5f24bf0`..`cf9c30e`), walk e2e em `02aed97`, correção do caminho da prova `4d7bda9`, fechamento dos findings do Verifier em `e72e804`, blob decorativo no guia em `9a83131`, registro de verificação/telas em `a3e57d6`, lições em `53d02bb` e atualização dos artefatos de prova em `7334abe`.
+- Verifier independente (author != verifier) devolveu **Verdict: PASS**: 97/97 checks (C1-C97) `Holds: yes`; os 5 findings (contagem dupla de patinhos, fixtures contraditórias, prova stale/sem screens, teste C60 sem Home/calendário e asserção vazia de posse em C87) foram fechados em `e72e804` e registrados em `verification.md`.
+- Juiz de telas independente: Round 1 divergiu apenas no blob laranja pontilhado nas duas capturas; após `9a83131`, Round 2 devolveu `screens.md` com ambas as telas `matches` (0 linhas diferindo).
+- `check_proofs.py area-aluno`: 161 pass, 0 fail em árvore limpa no HEAD `53d02bb`; `validate_verification.py area-aluno`: 0 erros / 0 avisos. Walk `node .specs/features/area-aluno/walk.mjs`: 29/29 checks PASS, sem `pageerror` nem resposta 4xx/5xx inesperada; build limpo e lint sem erros (3 warnings preexistentes).
+- O que entrega: primeiro recorte da área do aluno — login único neutro com redirecionamento por papel, liberação de acesso e senha temporária pelo admin, troca obrigatória de senha, Home na composição do guia, Meu calendário, Meus créditos, Meu perfil somente leitura, aviso de não comparecimento na aula fixa (>=24h gera crédito `CANCELADA`; <24h registra `FALTA` sem crédito), agendamento e cancelamento de reposição com devolução de crédito, isolamento por sessão e navegação responsiva em 390px/1440px.
+- Decisões de produto aplicadas: AD-053 (uso de "aluno" como termo neutro) e AD-054 (login único, perfil somente leitura, ausência de retirada de aviso pelo aluno e escopo do primeiro recorte).
+- Lições registradas: L-047 a L-051 em `.specs/lessons.json` / `.specs/LESSONS.md` (candidatas); `proofs.md`, `verification.md` e `screens.md` ficam versionados no `main`, com o artefato de provas atualizado em `7334abe`.
+- Próxima etapa conforme AD-009/AD-054: site institucional e demais módulos da FASE 1 do PRD; itens fora deste recorte (alterar horário fixo, Pato Yoga Club, avisos do estúdio na Home e retirada de aviso pelo aluno) seguem para features próprias.
+
 ### Handoff snapshot (2026-12-05) - `aviso-falta-reservas` FECHADA
 
 - Feature `aviso-falta-reservas` EXECUTADA e FECHADA: 11 tasks (T1-T11), uma commit atômica por task (`6272ea7`..`19b9e0c`).
