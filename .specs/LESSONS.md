@@ -30,60 +30,6 @@ Corroborated across multiple features. Safe to apply as guidance.
 
 Seen once or not yet corroborated. Tracked, not trusted.
 
-### L-001 - A criterion that says the system persists a state is proven only by a test that reads the stored row, never by a validator-only unit test.
-- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
-- features: core-turmas-reservas
-- evidence: C1 (src/modules/classes/__tests__/actions.int.test.ts:46) (tests)
-- last seen: 2026-11-07T11:24:38Z
-
-### L-003 - Any path that returns an existing occurrence re-checks the slot and class type status first, because get-or-create short-circuits before the write path validates.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `bookings` · harmful: 0
-- features: core-turmas-reservas
-- evidence: RES-04 (src/modules/bookings/services/sessions.ts:50) (bookings)
-- last seen: 2026-11-07T11:24:39Z
-
-### L-004 - Editing the weekday or time of a recurring slot cancels the future occurrences of the old schedule, because materialized rows survive a slot update.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `classes` · harmful: 0
-- features: core-turmas-reservas
-- evidence: AD-013 (src/modules/classes/services/classes.ts:169) (classes)
-- last seen: 2026-11-07T11:24:39Z
-
-### L-005 - Derived numbers such as occupancy and available spots come from one shared service, because two derivations drift apart and one of them stays untested.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `bookings` · harmful: 0
-- features: core-turmas-reservas
-- evidence: RES-27 (src/modules/bookings/services/bookings.ts:127) (bookings)
-- last seen: 2026-11-07T11:24:40Z
-
-### L-006 - A status column the product exposes is read by every listing that publishes the entity, because writing it alone changes nothing.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `classes` · harmful: 0
-- features: core-turmas-reservas
-- evidence: RES-05 (src/modules/classes/services/classes.ts:210) (classes)
-- last seen: 2026-11-07T11:24:41Z
-
-### L-007 - Materializing an occurrence validates the requested date against the slot weekday, because the key alone accepts any date.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `bookings` · harmful: 0
-- features: core-turmas-reservas
-- evidence: src/modules/bookings/services/sessions.ts:79 (bookings)
-- last seen: 2026-11-07T11:24:41Z
-
-### L-008 - Composition counts distinct people, because summing enrollments and bookings counts the same student twice.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `bookings` · harmful: 0
-- features: core-turmas-reservas
-- evidence: src/modules/bookings/services/bookings.ts:84 (bookings)
-- last seen: 2026-11-07T11:24:42Z
-
-### L-010 - A rule gets its own requirement ID before the checks cite it, because two rules under one ID make the traceability ambiguous.
-- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
-- features: core-turmas-reservas
-- evidence: spec.md:176 (RES-17 collision) (spec)
-- last seen: 2026-11-07T11:24:42Z
-
-### L-011 - A public listing publishes only the occurrences the server accepts bookings for, because a published blocked occurrence shows availability that does not exist.
-- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `agenda` · harmful: 0
-- features: core-turmas-reservas
-- evidence: src/app/(site)/api/agenda/route.ts:56 (agenda)
-- last seen: 2026-11-07T11:24:43Z
-
 ### L-012 - A rule with a numeric threshold is proven at the exact boundary and one step below, because a test in the middle of the range passes whatever the threshold is.
 - signal: `weak_test` · recurrence: 1 feature(s) · scope: `credits` · harmful: 0
 - features: core-creditos-cancelamentos
@@ -287,6 +233,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: credito-aviso-falta
 - evidence: C14 - cancellations.int.test.ts:766 (credits)
 - last seen: 2026-12-01T01:57:34Z
+
+### L-047 - When a domain count already includes the current user, treat it as the sole occupancy source and style the user marker as a subset instead of adding another unit.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `student-area/ui` · harmful: 0
+- features: area-aluno
+- evidence: C33 (student-area/ui)
+- last seen: 2026-12-23T11:45:39Z
+
+### L-048 - Derive rendered labels from the same domain values the service returns and assert occupied plus free markers equals capacity.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `ui/tests` · harmful: 0
+- features: area-aluno
+- evidence: C37 (ui/tests)
+- last seen: 2026-12-23T11:45:40Z
+
+### L-049 - Regenerate proofs on the clean commit at HEAD and obtain screens.md before claiming the verification gate passes.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `verification` · harmful: 0
+- features: area-aluno
+- evidence: C33/C39/C45/C48 (verification)
+- last seen: 2026-12-23T11:45:41Z
+
+### L-050 - A next-render test must call the actual read services whose screens it names and assert the new record appears in each.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests/integration` · harmful: 0
+- features: area-aluno
+- evidence: C60 (tests/integration)
+- last seen: 2026-12-23T11:45:41Z
+
+### L-051 - Assert ownership filtering where the query scopes rows and do not assert absence of ids the view never renders.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests/ui` · harmful: 0
+- features: area-aluno
+- evidence: C87 (tests/ui)
+- last seen: 2026-12-23T11:45:42Z
 
 ## Quarantined (failed when applied - ignore)
 
