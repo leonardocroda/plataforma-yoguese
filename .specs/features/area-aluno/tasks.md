@@ -945,9 +945,9 @@ Os batches previstos são Phase 1-2 (T1-T12, 12 tasks), Phase 3 (T13-T21, 9 task
 
 **Done when**:
 
-- [ ] Mostra contagem e prazo mais antigo, cada crédito com status `Disponível/Reservado/Utilizado/Vencido/Cancelado`, fonte, geração, vencimento e histórico com datas.
-- [ ] Crédito usado mostra data, hora e modalidade da aula; lista vazia mostra estado claro; erro tem "Tentar de novo".
-- [ ] `student-credits.test.ts` cobre labels, resumo, uso, histórico, vazio e copy; gate quick verde e `Run copy` verde.
+- [x] Mostra contagem e prazo mais antigo, cada crédito com status `Disponível/Reservado/Utilizado/Vencido/Cancelado`, fonte, geração, vencimento e histórico com datas.
+- [x] Crédito usado mostra data, hora e modalidade da aula; lista vazia mostra estado claro; erro tem "Tentar de novo".
+- [x] `student-credits.test.ts` cobre labels, resumo, uso, histórico, vazio e copy; gate quick verde e `Run copy` verde.
 
 **Tests**: unit
 **Gate**: quick
