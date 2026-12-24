@@ -432,12 +432,12 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Home header title includes the student's name and description `Suas aulas, créditos e aulas extras.`; sections use light `--pena` panels, `--linha` separators and shared spacing instead of oversized greeting/full-width black rules
-- [ ] Credits panel preserves available count, expiry hint rules, zero-credit state and `Agendar` link only while `canBook`; fixed classes preserve chronology, fields, 8 ducks with own highlight, notice messages/disabled state and empty state
-- [ ] `Aulas extras agendadas` renders only when `makeups.length > 0`, lists all future non-fixed `bookingType` entries with date/time/modality/`Aula extra`, offers `Cancelar aula extra` only for `MAKEUP`, and omits the section/mascot/empty state entirely when none exist
-- [ ] Update `src/app/__tests__/student-home.test.ts` composition, copy, conditional-section, action and feedback assertions; remove legacy `Repor`/`Reposições marcadas` expectations
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-home.test.ts --reporter=verbose`
-- [ ] Test count: all updated Home states plus new conditional extras/type cases pass; no test removed or skipped
+- [x] Home header title includes the student's name and description `Suas aulas, créditos e aulas extras.`; sections use light `--pena` panels, `--linha` separators and shared spacing instead of oversized greeting/full-width black rules
+- [x] Credits panel preserves available count, expiry hint rules, zero-credit state and `Agendar` link only while `canBook`; fixed classes preserve chronology, fields, 8 ducks with own highlight, notice messages/disabled state and empty state
+- [x] `Aulas extras agendadas` renders only when `makeups.length > 0`, lists all future non-fixed `bookingType` entries with date/time/modality/`Aula extra`, offers `Cancelar aula extra` only for `MAKEUP`, and omits the section/mascot/empty state entirely when none exist
+- [x] Update `src/app/__tests__/student-home.test.ts` composition, copy, conditional-section, action and feedback assertions; remove legacy `Repor`/`Reposições marcadas` expectations
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-home.test.ts --reporter=verbose`
+- [x] Test count: all updated Home states plus new conditional extras/type cases pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick

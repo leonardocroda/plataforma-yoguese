@@ -1,7 +1,6 @@
-import Image from "next/image";
-import Link from "next/link";
-
-import { hourLabel } from "../../../modules/bookings/domain/presentation";
+import {
+  hourLabel,
+} from "../../../modules/bookings/domain/presentation";
 import {
   formatLongDate,
   formatWeekdayTime,
@@ -11,15 +10,16 @@ import type {
   UpcomingFixedClass,
   UpcomingMakeup,
 } from "../../../modules/student-area/services/home";
+import { Icon } from "../../../modules/ui/components/icon";
 import { VacancyDucks } from "../../../modules/ui/components/vacancy-ducks";
 import { CancelMakeupAction } from "./cancel-makeup-action";
 import { NoticeAction } from "./notice-action";
+import { StudentPage } from "./student-page";
 
-// Home do aluno (ALU-33 a ALU-41, ALU-45, ALU-48, ALU-55): composicao do
-// guia com saudacao, cartao de creditos disponiveis, aulas fixas com
-// patinhos/aviso e reposicoes marcadas com cancelamento. Toda data e hora
-// chegam prontas do servico, no fuso do estudio; falha de leitura vira
-// estado de erro com tentativa, nunca uma tela quebrada.
+// Home repaginada do aluno (ALUV-29 a ALUV-34, ALUV-44 a ALUV-46, ALUV-54,
+// ALUV-76): cabecalho padrao, painel leve de creditos, aulas fixas com
+// patinhos/aviso e a secao condicional de aulas extras. Nao existe estado
+// vazio ou mascote para extras; quando nao ha nenhuma, a secao e omitida.
 
 const DISABLED_NOTICE_BASE =
   "inline-flex min-h-[44px] items-center rounded-[var(--r-pill)] border-2 px-[18px] text-[14.5px] font-semibold opacity-70";
@@ -45,10 +45,10 @@ function FixedClassItem({ item }: { item: UpcomingFixedClass }) {
     : item.composition.fixedCount;
 
   return (
-    <li className="py-5">
+    <li className="py-4 sm:py-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[22px] font-extrabold tracking-[-0.02em]">
+          <h3 className="text-[18px] font-extrabold tracking-[-0.02em] text-[color:var(--preto)]">
             {formatWeekdayTime(item.date, item.startTime)}
           </h3>
           <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
@@ -88,21 +88,32 @@ function FixedClassItem({ item }: { item: UpcomingFixedClass }) {
   );
 }
 
-function MarkedMakeupItem({ makeup }: { makeup: UpcomingMakeup }) {
+function ExtraClassItem({ makeup }: { makeup: UpcomingMakeup }) {
+  const canCancel = makeup.bookingType === "MAKEUP";
+
   return (
-    <li className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--r-md)] border-2 border-[var(--preto)] bg-[var(--pena)] p-4 sm:p-5">
+    <li className="flex flex-wrap items-center justify-between gap-4 py-4 sm:py-5">
       <div className="min-w-0">
-        <p className="text-[19px] font-extrabold tracking-[-0.02em]">
+        <p className="text-[18px] font-extrabold tracking-[-0.02em] text-[color:var(--preto)]">
           {formatLongDate(makeup.date)}, {hourLabel(makeup.startTime)}
         </p>
         <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
-          {makeup.classTypeName}
+          {`${makeup.classTypeName} · Aula extra`}
         </p>
       </div>
-      <div className="min-w-0">
-        <CancelMakeupAction bookingId={makeup.bookingId} />
-      </div>
+      {canCancel ? <CancelMakeupAction bookingId={makeup.bookingId} /> : null}
     </li>
+  );
+}
+
+function sectionTitle(id: string, children: React.ReactNode) {
+  return (
+    <h2
+      id={id}
+      className="mb-3 text-[22px] font-extrabold tracking-[-0.02em] text-[color:var(--preto)]"
+    >
+      {children}
+    </h2>
   );
 }
 
@@ -115,100 +126,81 @@ export function StudentHomeView({ home }: { home: StudentHome }) {
       : "créditos de reposição";
 
   return (
-    <div className="mx-auto flex w-full max-w-[760px] min-w-0 flex-col gap-9 pb-4">
-      <header className="relative z-0 pb-1 pt-2">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-3 -top-4 h-40 w-40"
-        >
-          <span className="bolha inset-0" />
-        </div>
-        <h1 className="relative text-[52px] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[68px]">
-          <span className="block">Oi,</span>
-          <span className="block break-words">{home.studentName}</span>
+    <StudentPage>
+      <header>
+        <h1 className="text-[30px] font-extrabold tracking-[-0.04em] text-[color:var(--preto)] lg:text-[34px]">
+          {`Oi, ${home.studentName}`}
         </h1>
+        <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
+          Suas aulas, créditos e aulas extras.
+        </p>
       </header>
 
       <section
         aria-label="Créditos de reposição"
-        className="flex flex-wrap items-center gap-4 rounded-[var(--r-lg)] border-2 border-[var(--preto)] bg-[var(--pessego)] px-5 py-4 sm:flex-nowrap sm:gap-6 sm:px-7"
+        className="flex flex-wrap items-center gap-4 rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] p-5"
       >
-        <span className="flex-none text-[56px] font-extrabold leading-none tracking-[-0.04em]">
+        <span
+          aria-hidden="true"
+          className="flex h-14 w-14 flex-none items-center justify-center rounded-full border border-[var(--preto)] bg-[var(--pessego)] text-[28px] font-extrabold tracking-[-0.03em]"
+        >
           {availableCredits.count}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold leading-tight">{creditLabel}</p>
+          <p className="text-[17px] font-bold leading-tight text-[color:var(--preto)]">
+            {creditLabel}
+          </p>
           {availableCredits.expiryHint ? (
-            <p className="mt-1 text-[15px] text-[color:var(--grafite)]">
+            <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
               {availableCredits.expiryHint}
             </p>
           ) : null}
         </div>
         {availableCredits.canBook ? (
-          <Link href="/aluno/repor" className="btn btn-prim peq flex-none">
-            Repor
-          </Link>
+          <a href="/aluno/repor" className="btn btn-prim peq flex-none">
+            Agendar
+          </a>
         ) : null}
       </section>
 
       <section aria-labelledby="fixed-classes-heading">
-        <h2
-          id="fixed-classes-heading"
-          className="border-b-2 border-[var(--preto)] pb-3 text-[28px] font-extrabold tracking-[-0.03em]"
-        >
-          Suas aulas fixas
-        </h2>
+        {sectionTitle("fixed-classes-heading", "Suas aulas fixas")}
         {home.fixedClasses.length === 0 ? (
-          <div className="mt-4 rounded-[var(--r-md)] border-2 border-dashed border-[var(--grafite)] p-5">
-            <p className="text-[20px] font-extrabold tracking-[-0.02em]">
+          <section
+            data-state="empty"
+            className="flex flex-col items-start gap-2 rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] p-5 text-[color:var(--preto)]"
+          >
+            <Icon name="agenda" />
+            <h3 className="text-[20px] font-extrabold tracking-[-0.02em]">
               Nenhuma aula fixa marcada
-            </p>
-            <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
+            </h3>
+            <p className="text-[15px]">
               Quando você entrar numa aula fixa, ela aparece aqui.
             </p>
-          </div>
+          </section>
         ) : (
-          <ul className="divide-y-2 divide-[var(--preto)]">
-            {home.fixedClasses.map((item) => (
-              <FixedClassItem key={item.enrollmentId} item={item} />
-            ))}
-          </ul>
+          <div className="rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] px-5 py-2 sm:px-6">
+            <ul className="divide-y divide-[var(--linha)]">
+              {home.fixedClasses.map((item) => (
+                <FixedClassItem key={item.enrollmentId} item={item} />
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 
-      <section aria-labelledby="makeups-heading">
-        <h2
-          id="makeups-heading"
-          className="text-[28px] font-extrabold tracking-[-0.03em]"
-        >
-          Reposições marcadas
-        </h2>
-        {home.makeups.length === 0 ? (
-          <div className="mt-4 grid grid-cols-[1fr_auto] items-center gap-4 rounded-[var(--r-lg)] border-2 border-dashed border-[var(--grafite)] p-5 sm:p-6">
-            <div className="min-w-0">
-              <p className="text-[24px] font-extrabold leading-tight tracking-[-0.03em]">
-                Nenhuma reposição marcada
-              </p>
-              <p className="mt-2 text-[16px]">
-                Você tem créditos para usar quando quiser.
-              </p>
-            </div>
-            <Image
-              src="/assets/pato.png"
-              alt=""
-              width={96}
-              height={101}
-              className="h-auto w-[84px] sm:w-[96px]"
-            />
+      {home.makeups.length > 0 ? (
+        <section aria-labelledby="extras-heading">
+          {sectionTitle("extras-heading", "Aulas extras agendadas")}
+          <div className="rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] px-5 py-2 sm:px-6">
+            <ul className="divide-y divide-[var(--linha)]">
+              {home.makeups.map((makeup) => (
+                <ExtraClassItem key={makeup.bookingId} makeup={makeup} />
+              ))}
+            </ul>
           </div>
-        ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {home.makeups.map((makeup) => (
-              <MarkedMakeupItem key={makeup.bookingId} makeup={makeup} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+        </section>
+      ) : null}
+    </StudentPage>
   );
 }

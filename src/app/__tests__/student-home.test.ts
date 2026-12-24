@@ -283,13 +283,13 @@ describe("student home page", () => {
         state: {
           ok: true,
           message:
-            "Reposição cancelada. Seu crédito voltou para Disponível e continua válido até o vencimento original.",
+            "Aula extra cancelada. Seu crédito de reposição voltou para Disponível e continua válido até o vencimento original.",
         },
       }),
     );
     expect(success).toContain('data-feedback="success"');
     expect(success).toContain(
-      "Seu crédito voltou para Disponível e continua válido até o vencimento original.",
+      "Seu crédito de reposição voltou para Disponível e continua válido até o vencimento original.",
     );
 
     const error = renderToStaticMarkup(
@@ -297,13 +297,13 @@ describe("student home page", () => {
         bookingId: "booking-1",
         state: {
           ok: false,
-          message: "Esta reposição já começou e não pode ser cancelada.",
+          message: "Esta aula extra já começou e não pode ser cancelada.",
         },
       }),
     );
     expect(error).toContain('data-feedback="error"');
     expect(error).toContain(
-      "Esta reposição já começou e não pode ser cancelada.",
+      "Esta aula extra já começou e não pode ser cancelada.",
     );
   });
 
@@ -371,10 +371,29 @@ describe("student home page", () => {
 
     const makeup: UpcomingMakeup = {
       bookingId: "booking-1",
+      bookingType: "MAKEUP",
       date: "2026-12-24",
       startTime: "19:00:00",
       endTime: "20:00:00",
       classTypeName: "Superioga clássico",
+    };
+
+    const experimental: UpcomingMakeup = {
+      bookingId: "booking-2",
+      bookingType: "EXPERIMENTAL",
+      date: "2026-12-26",
+      startTime: "10:00:00",
+      endTime: "11:00:00",
+      classTypeName: "Yoga restaurativa",
+    };
+
+    const single: UpcomingMakeup = {
+      bookingId: "booking-3",
+      bookingType: "SINGLE",
+      date: "2026-12-28",
+      startTime: "12:00:00",
+      endTime: "13:00:00",
+      classTypeName: "Pilates solo",
     };
 
     function homeFixture(overrides: Partial<StudentHome> = {}): StudentHome {
@@ -404,7 +423,7 @@ describe("student home page", () => {
       };
     }
 
-    it("renders the greeting, credit card, fixed classes and marked makeups composition", async () => {
+    it("renders the greeting, credit card, fixed classes and conditional extras composition", async () => {
       sessionMock.requireStudentPageActor.mockResolvedValueOnce(actorFixture());
       homeMock.getStudentHome.mockResolvedValueOnce(
         homeFixture({
@@ -419,12 +438,15 @@ describe("student home page", () => {
       expect(homeMock.getStudentHome).toHaveBeenCalledWith({}, "student-1");
       expect(html).toContain("Oi,");
       expect(html).toContain("Marina Silva");
+      expect(html).toContain("Suas aulas, créditos e aulas extras.");
       expect(html).toContain("Créditos de reposição");
       expect(html).toContain("Suas aulas fixas");
-      expect(html).toContain("Reposições marcadas");
+      expect(html).toContain("Aulas extras agendadas");
       expect(html).toContain("Terça, 19h");
       expect(html).toContain("Superioga clássico, daqui a 4 dias");
       expect(html).toContain("Quinta, 24 de dezembro");
+      expect(html).toContain("Aula extra");
+      expect(html).not.toContain("Reposições marcadas");
       expect(html).not.toContain("Próxima aula");
     });
 
@@ -444,7 +466,7 @@ describe("student home page", () => {
       expect(html).toContain("O mais antigo vence em 18 dez");
     });
 
-    it("shows Repor with available credits", () => {
+    it("shows Agendar with available credits", () => {
       const html = renderView(
         homeFixture({
           availableCredits: {
@@ -458,10 +480,10 @@ describe("student home page", () => {
       expect(html).toContain("crédito de reposição");
       expect(html).toContain("Vence em 3 dias");
       expect(html).toContain('href="/aluno/repor"');
-      expect(html).toContain(">Repor<");
+      expect(html).toContain(">Agendar</a>");
     });
 
-    it("omits expiry text and Repor with zero credits", () => {
+    it("omits expiry text and Agendar with zero credits", () => {
       const html = renderView(
         homeFixture({
           availableCredits: { count: 0, expiryHint: null, canBook: false },
@@ -473,7 +495,7 @@ describe("student home page", () => {
       expect(html).not.toContain("O mais antigo vence");
       expect(html).not.toContain("Vence ");
       expect(html).not.toContain('href="/aluno/repor"');
-      expect(html).not.toContain(">Repor<");
+      expect(html).not.toContain(">Agendar</a>");
     });
 
     it("renders fixed classes with day, time, modality, relative time, ducks and notice action", () => {
@@ -519,25 +541,32 @@ describe("student home page", () => {
       expect(html.match(/class="pato livre"/g) ?? []).toHaveLength(7);
     });
 
-    it("renders marked makeups with date, time, modality and cancel action", () => {
-      const html = renderView(homeFixture({ makeups: [makeup] }));
+    it("renders extras with date, time, modality and MAKEUP cancel action", () => {
+      const html = renderView(
+        homeFixture({ makeups: [makeup, experimental, single] }),
+      );
 
+      expect(html).toContain("Aulas extras agendadas");
       expect(html).toContain("Quinta, 24 de dezembro, 19h");
-      expect(html).toContain("Superioga clássico");
-      expect(html).toContain("Cancelar aula extra");
+      expect(html).toContain("Superioga clássico · Aula extra");
+      expect(html).toContain("Sábado, 26 de dezembro, 10h");
+      expect(html).toContain("Yoga restaurativa · Aula extra");
+      expect(html).toContain("Segunda, 28 de dezembro, 12h");
+      expect(html).toContain("Pilates solo · Aula extra");
       expect(html).toContain('name="bookingId" value="booking-1"');
+      expect(html).toContain("Cancelar aula extra");
       expect(html).not.toContain("Nenhuma reposição marcada");
-      expect(html).not.toContain("Você tem créditos para usar quando quiser.");
+      expect(html).not.toContain("Nenhuma aula extra marcada");
     });
 
-    it("shows the empty marked makeups state with exact copy and duck", () => {
+    it("omits the extras section entirely when there is none", () => {
       const html = renderView(homeFixture({ makeups: [] }));
 
-      expect(html).toContain("Nenhuma reposição marcada");
-      expect(html).toContain("Você tem créditos para usar quando quiser.");
-      expect(html).toContain("url=%2Fassets%2Fpato.png");
-      expect(html).toContain('alt=""');
-      expect(html).toContain("border-dashed");
+      expect(html).not.toContain("Aulas extras agendadas");
+      expect(html).not.toContain("Nenhuma reposição marcada");
+      expect(html).not.toContain("Nenhuma aula extra marcada");
+      expect(html).not.toContain("Você tem créditos para usar quando quiser.");
+      expect(html).not.toContain("url=%2Fassets%2Fpato.png");
       expect(html).not.toContain("Cancelar aula extra");
     });
 
@@ -608,23 +637,30 @@ describe("student home page", () => {
       expect(html).toContain("border-[var(--preto)] bg-[var(--pena)]");
     });
 
-    it("offers cancel only for makeup bookings", () => {
+    it("offers cancellation only for MAKEUP extras", () => {
       const onlyFixed = renderView(homeFixture({ makeups: [] }));
       expect(onlyFixed).not.toContain("Cancelar aula extra");
       expect(onlyFixed).not.toContain("Confirmar cancelamento");
 
       const html = renderView(
-        homeFixture({ fixedClasses: [fixedClass], makeups: [makeup] }),
+        homeFixture({
+          fixedClasses: [fixedClass],
+          makeups: [makeup, experimental, single],
+        }),
       );
       const fixedSection = html.slice(
         html.indexOf("Suas aulas fixas"),
-        html.indexOf("Reposições marcadas"),
+        html.indexOf("Aulas extras agendadas"),
       );
-      const makeupSection = html.slice(html.indexOf("Reposições marcadas"));
+      const extrasSection = html.slice(html.indexOf("Aulas extras agendadas"));
       expect(fixedSection).toContain("Avisar que não vou");
       expect(fixedSection).not.toContain("Cancelar aula extra");
-      expect(makeupSection).toContain("Cancelar aula extra");
-      expect(makeupSection).toContain("Confirmar cancelamento");
+
+      expect(extrasSection).toContain("Cancelar aula extra");
+      expect(extrasSection).toContain("Confirmar cancelamento");
+      expect(extrasSection).toContain('value="booking-1"');
+      expect(extrasSection).not.toContain('value="booking-2"');
+      expect(extrasSection).not.toContain('value="booking-3"');
     });
 
     it("shows the Home error state with retry when reading fails", async () => {
