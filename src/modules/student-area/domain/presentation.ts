@@ -11,6 +11,7 @@ import {
   effectiveCreditStatus,
   type CreditStatus,
 } from "../../credits/domain/credit-status";
+import { absenceCreditExpiresAt } from "../../credits/domain/credit-rules";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
@@ -190,25 +191,37 @@ export function summarizeAvailableCredits(
   };
 }
 
-/** Confirmacao de reposicao com data, hora e modalidade (ALU-60). */
+/** Confirmacao de aula extra com data, hora e modalidade (ALUV-60, ALUV-76). */
 export function makeupBookedMessage(option: {
   date: string;
   startTime: string;
   classTypeName: string;
 }): string {
-  return `Reposição agendada para ${formatLongDate(option.date)}, às ${hourLabel(option.startTime)} — ${option.classTypeName}.`;
+  return `Aula extra agendada para ${formatLongDate(option.date)}, às ${hourLabel(option.startTime)} - ${option.classTypeName}.`;
 }
 
 /**
- * Consequencia do cancelamento de reposicao no credito: devolvido para
- * DISPONIVEL com 24h ou mais, cancelado abaixo de 24h (ALU-76).
+ * Consequencia do cancelamento de aula extra no credito: devolvido para
+ * DISPONIVEL com 24h ou mais, cancelado abaixo de 24h (ALU-76, ALUV-64).
  */
 export function cancelMakeupFeedback(creditStatus: CreditStatus | null): string {
   if (creditStatus === "DISPONIVEL") {
-    return "Reposição cancelada. Seu crédito voltou para Disponível e continua válido até o vencimento original.";
+    return "Aula extra cancelada. Seu crédito voltou para Disponível e continua válido até o vencimento original.";
   }
   if (creditStatus === "CANCELADO") {
-    return "Reposição cancelada. Como a aula acontece em menos de 24 horas, seu crédito foi cancelado e não poderá ser usado.";
+    return "Aula extra cancelada. Como a aula acontece em menos de 24 horas, seu crédito foi cancelado e não poderá ser usado.";
   }
-  return "Reposição cancelada.";
+  return "Aula extra cancelada.";
+}
+
+/** Mensagem unica de aviso registrado nas duas faixas de antecedencia (ALUV-61). */
+export function noticeRegisteredMessage(
+  status: "CANCELADA" | "FALTA",
+  date: string,
+): string {
+  if (status === "CANCELADA") {
+    const expiryDay = todayInStudio(absenceCreditExpiresAt(date));
+    return `Aviso registrado. Você ganhou 1 crédito de reposição, válido até ${formatDayMonth(expiryDay)}.`;
+  }
+  return "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.";
 }

@@ -9,6 +9,7 @@ import {
   formatRelativeFuture,
   formatWeekdayTime,
   makeupBookedMessage,
+  noticeRegisteredMessage,
   summarizeAvailableCredits,
 } from "../presentation";
 
@@ -175,7 +176,7 @@ describe("student presentation", () => {
         classTypeName: "Superioga clássico",
       }),
     ).toBe(
-      "Reposição agendada para Terça, 10 de dezembro, às 19h — Superioga clássico.",
+      "Aula extra agendada para Terça, 10 de dezembro, às 19h - Superioga clássico.",
     );
     expect(
       makeupBookedMessage({
@@ -184,18 +185,41 @@ describe("student presentation", () => {
         classTypeName: "Yoga intenso",
       }),
     ).toContain("19h30");
+    expect(
+      makeupBookedMessage({
+        date: "2024-12-10",
+        startTime: "19:30:00",
+        classTypeName: "Yoga intenso",
+      }),
+    ).toMatch(/^Aula extra agendada para .+ - Yoga intenso\.$/);
   });
 
   it("describes the returned and cancelled credit consequences", () => {
     const returned = cancelMakeupFeedback("DISPONIVEL");
+    expect(returned).toContain("Aula extra cancelada");
     expect(returned).toContain("Disponível");
     expect(returned).toContain("vencimento original");
 
     const cancelled = cancelMakeupFeedback("CANCELADO");
+    expect(cancelled).toContain("Aula extra cancelada");
     expect(cancelled).toContain("menos de 24 horas");
     expect(cancelled).toContain("cancelado");
     expect(cancelled).not.toBe(returned);
 
-    expect(cancelMakeupFeedback(null)).toBe("Reposição cancelada.");
+    expect(cancelMakeupFeedback(null)).toBe("Aula extra cancelada.");
+    expect(returned).not.toContain("Reposição");
+    expect(cancelled).not.toContain("Reposição");
+  });
+
+  it("shares the registered notice message for both notice bands without raw enums", () => {
+    const credit = noticeRegisteredMessage("CANCELADA", "2026-12-16");
+    expect(credit).toBe(
+      "Aviso registrado. Você ganhou 1 crédito de reposição, válido até 15 jan.",
+    );
+    const noCredit = noticeRegisteredMessage("FALTA", "2026-12-16");
+    expect(noCredit).toBe(
+      "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.",
+    );
+    expect(`${credit} ${noCredit}`).not.toMatch(/CANCELADA|FALTA/);
   });
 });

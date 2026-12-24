@@ -12,9 +12,7 @@ import {
 import {
   addDays,
   studioDateTimeToInstant,
-  todayInStudio,
 } from "../../classes/domain/occurrences";
-import { absenceCreditExpiresAt } from "../../credits/domain/credit-rules";
 import { formatDayMonth, formatLongDate } from "./presentation";
 
 export type CalendarBookingType =
@@ -452,14 +450,5 @@ export function occupancyDuckProps(
   return { ...counts, own, capacity: occupancy.capacity, label };
 }
 
-/** Mensagem de aviso registrado nas duas faixas de antecedencia. */
-export function noticeRegisteredMessage(
-  status: "CANCELADA" | "FALTA",
-  date: string,
-): string {
-  if (status === "CANCELADA") {
-    const expiryDay = todayInStudio(absenceCreditExpiresAt(date));
-    return `Aviso registrado. Você ganhou 1 crédito de reposição, válido até ${formatDayMonth(expiryDay)}.`;
-  }
-  return "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.";
-}
+/** Reexporta a mensagem unica de aviso usada por Home e calendario. */
+export { noticeRegisteredMessage } from "./presentation";
