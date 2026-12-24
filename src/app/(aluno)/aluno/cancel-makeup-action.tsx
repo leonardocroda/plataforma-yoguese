@@ -9,6 +9,7 @@ import {
   type ActionFeedbackState,
 } from "../../../modules/ui/components/action-feedback";
 import { ConfirmDialog } from "../../../modules/ui/components/confirm-dialog";
+import { useStudentActionFeedback } from "./student-action-feedback";
 
 // Cancelamento de reposicao marcada (ALU-70, ALU-76, ALU-77, ALU-80): so
 // aparece nas reservas de reposicao do aluno; pede confirmacao antes de
@@ -17,13 +18,14 @@ import { ConfirmDialog } from "../../../modules/ui/components/confirm-dialog";
 
 const INITIAL_STATE: ActionFeedbackState = { ok: false };
 const CONSEQUENCE =
-  "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.";
+  "Com 24 horas ou mais de antecedência, a aula extra é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.";
 
 export type CancelMakeupActionViewProps = {
   bookingId: string;
   state?: ActionFeedbackState;
   pending?: boolean;
   formAction?: (formData: FormData) => void;
+  showFeedback?: boolean;
 };
 
 /** Parte visual pura do cancelamento, sem hooks, para testes de markup. */
@@ -32,6 +34,7 @@ export function CancelMakeupActionView({
   state = INITIAL_STATE,
   pending = false,
   formAction,
+  showFeedback = true,
 }: CancelMakeupActionViewProps) {
   const action = formAction ?? (() => undefined);
   const formId = `cancel-makeup-${bookingId}`;
@@ -44,15 +47,15 @@ export function CancelMakeupActionView({
 
       <ConfirmDialog
         formId={formId}
-        trigger="Cancelar reposição"
-        title="Cancelar reposição"
+        trigger="Cancelar aula extra"
+        title="Cancelar aula extra"
         consequence={CONSEQUENCE}
         confirmLabel="Confirmar cancelamento"
-        cancelLabel="Manter reposição"
+        cancelLabel="Manter aula extra"
         confirmDisabled={pending}
       />
 
-      <ActionFeedback state={state} />
+      {showFeedback ? <ActionFeedback state={state} /> : null}
     </div>
   );
 }
@@ -60,6 +63,7 @@ export function CancelMakeupActionView({
 /** Botao cliente do cancelamento: chama a action e atualiza a Home. */
 export function CancelMakeupAction({ bookingId }: { bookingId: string }) {
   const router = useRouter();
+  const report = useStudentActionFeedback();
   const [state, formAction, pending] = useActionState<
     ActionFeedbackState,
     FormData
@@ -67,10 +71,11 @@ export function CancelMakeupAction({ bookingId }: { bookingId: string }) {
     const result = await cancelMakeupAction({
       bookingId: String(formData.get("bookingId") ?? bookingId),
     });
-    if (!result.ok) {
-      return { ok: false, message: result.error, field: result.field };
-    }
-    return { ok: true, message: result.value.feedback };
+    const next: ActionFeedbackState = !result.ok
+      ? { ok: false, message: result.error, field: result.field }
+      : { ok: true, message: result.value.feedback };
+    report?.(next);
+    return next;
   }, INITIAL_STATE);
 
   useEffect(() => {
@@ -83,6 +88,7 @@ export function CancelMakeupAction({ bookingId }: { bookingId: string }) {
       state={state}
       pending={pending}
       formAction={formAction}
+      showFeedback={report === null}
     />
   );
 }

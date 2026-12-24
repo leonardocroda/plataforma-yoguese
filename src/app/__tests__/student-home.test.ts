@@ -230,16 +230,17 @@ describe("student home page", () => {
       "utf8",
     );
 
-    expect(html).toContain("Cancelar reposição");
+    expect(html).toContain("Cancelar aula extra");
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain("<dialog");
+    expect(html).toContain("a aula extra é cancelada");
     expect(html).toContain("24 horas ou mais");
     expect(html).toContain("volta para Disponível");
     expect(html).toContain("Abaixo de 24 horas");
     expect(html).toContain("o crédito é cancelado");
     expect(html).toContain('name="bookingId" value="booking-1"');
 
-    const trigger = buttonMarkup(html, "Cancelar reposição");
+    const trigger = buttonMarkup(html, "Cancelar aula extra");
     expect(trigger).toContain('type="button"');
     expect(trigger).not.toContain('type="submit"');
 
@@ -252,6 +253,9 @@ describe("student home page", () => {
     expect(source).toContain("cancelMakeupAction");
     expect(source).toContain("ConfirmDialog");
     expect(source).toContain("ActionFeedback");
+    expect(source).toContain("useStudentActionFeedback");
+    expect(source).toContain("report?.(next)");
+    expect(source).toContain("showFeedback={report === null}");
     expect(source).toContain("router.refresh");
   });
 
@@ -260,7 +264,7 @@ describe("student home page", () => {
       createElement(CancelMakeupActionView, { bookingId: "booking-1" }),
     );
 
-    const cancel = buttonMarkup(html, "Manter reposição");
+    const cancel = buttonMarkup(html, "Manter aula extra");
     expect(cancel).toContain('type="button"');
     expect(cancel).not.toContain("form=");
     expect(cancel).not.toContain('type="submit"');
@@ -310,14 +314,34 @@ describe("student home page", () => {
         date: "2026-12-22",
       }),
     );
-    expect(fixed).not.toContain("Cancelar reposição");
+    expect(fixed).not.toContain("Cancelar aula extra");
     expect(fixed).not.toContain("Confirmar cancelamento");
 
     const makeup = renderToStaticMarkup(
       createElement(CancelMakeupAction, { bookingId: "booking-1" }),
     );
-    expect(makeup).toContain("Cancelar reposição");
+    expect(makeup).toContain("Cancelar aula extra");
     expect(makeup).not.toContain("Avisar que não vou");
+  });
+
+  it("keeps local cancel feedback outside a provider and delegates it inside one", () => {
+    const local = renderToStaticMarkup(
+      createElement(CancelMakeupActionView, {
+        bookingId: "booking-1",
+        state: { ok: true, message: "Aula extra cancelada." },
+      }),
+    );
+    expect(local).toContain('data-feedback="success"');
+
+    const delegated = renderToStaticMarkup(
+      createElement(CancelMakeupActionView, {
+        bookingId: "booking-1",
+        state: { ok: true, message: "Aula extra cancelada." },
+        showFeedback: false,
+      }),
+    );
+    expect(delegated).toContain("Cancelar aula extra");
+    expect(delegated).not.toContain('data-feedback="success"');
   });
 
   describe("home page composition", () => {
@@ -500,7 +524,7 @@ describe("student home page", () => {
 
       expect(html).toContain("Quinta, 24 de dezembro, 19h");
       expect(html).toContain("Superioga clássico");
-      expect(html).toContain("Cancelar reposição");
+      expect(html).toContain("Cancelar aula extra");
       expect(html).toContain('name="bookingId" value="booking-1"');
       expect(html).not.toContain("Nenhuma reposição marcada");
       expect(html).not.toContain("Você tem créditos para usar quando quiser.");
@@ -514,7 +538,7 @@ describe("student home page", () => {
       expect(html).toContain("url=%2Fassets%2Fpato.png");
       expect(html).toContain('alt=""');
       expect(html).toContain("border-dashed");
-      expect(html).not.toContain("Cancelar reposição");
+      expect(html).not.toContain("Cancelar aula extra");
     });
 
     it("shows the fixed classes empty state without notice button", () => {
@@ -586,7 +610,7 @@ describe("student home page", () => {
 
     it("offers cancel only for makeup bookings", () => {
       const onlyFixed = renderView(homeFixture({ makeups: [] }));
-      expect(onlyFixed).not.toContain("Cancelar reposição");
+      expect(onlyFixed).not.toContain("Cancelar aula extra");
       expect(onlyFixed).not.toContain("Confirmar cancelamento");
 
       const html = renderView(
@@ -598,8 +622,8 @@ describe("student home page", () => {
       );
       const makeupSection = html.slice(html.indexOf("Reposições marcadas"));
       expect(fixedSection).toContain("Avisar que não vou");
-      expect(fixedSection).not.toContain("Cancelar reposição");
-      expect(makeupSection).toContain("Cancelar reposição");
+      expect(fixedSection).not.toContain("Cancelar aula extra");
+      expect(makeupSection).toContain("Cancelar aula extra");
       expect(makeupSection).toContain("Confirmar cancelamento");
     });
 
