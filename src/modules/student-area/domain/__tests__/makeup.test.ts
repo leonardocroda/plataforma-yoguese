@@ -129,7 +129,7 @@ describe("student makeup domain", () => {
       classTypeName: "Yoga intenso",
     });
     expect(message).toBe(
-      "Reposição agendada para Quarta, 16 de dezembro, às 19h — Yoga intenso.",
+      "Aula extra agendada para Quarta, 16 de dezembro, às 19h - Yoga intenso.",
     );
   });
 
@@ -215,7 +215,8 @@ describe("student makeup domain", () => {
       STUDENT_MAKEUP_ERROR_MESSAGES.fallback,
     );
 
-    // As mensagens do aluno sao frases claras, sem termos internos
+    // As mensagens do aluno sao frases claras, sem termos internos nem a
+    // terminologia antiga; so o nome do credito de reposicao permanece.
     const all = [
       ...Object.values(STUDENT_MAKEUP_ERROR_MESSAGES),
       ...Object.values(MAKEUP_EMPTY_MESSAGES),
@@ -223,7 +224,36 @@ describe("student makeup domain", () => {
     for (const text of all) {
       expect(text).toMatch(/[áàâãéêíóôõúç]/i);
       expect(text).not.toMatch(/aluna|slot|booking|sess(ã|a)o/i);
+      const withoutCreditName = text.replace(
+        /crédito de reposição/gi,
+        "",
+      );
+      expect(withoutCreditName, text).not.toMatch(/reposi|repor/i);
+      expect(text, text).not.toMatch(/experimental|avulsa/i);
     }
+    expect(all.filter((text) => /aula extra|aulas extras/i.test(text)).length)
+      .toBeGreaterThanOrEqual(9);
+  });
+
+  it("keeps mapping raw internal error phrases to the neutral student copy", () => {
+    expect(mapStudentMakeupError("aluno ja e horario fixo nesta ocorrencia")).toBe(
+      STUDENT_MAKEUP_ERROR_MESSAGES.fixedClassConflict,
+    );
+    expect(mapStudentMakeupError("reserva nao e reposicao, experimental ou avulsa")).toBe(
+      STUDENT_MAKEUP_ERROR_MESSAGES.notMakeup,
+    );
+    expect(mapStudentMakeupError("turma inativa")).toBe(
+      STUDENT_MAKEUP_ERROR_MESSAGES.unavailableOccurrence,
+    );
+    expect(mapStudentMakeupError("credito ja utilizado")).toBe(
+      STUDENT_MAKEUP_ERROR_MESSAGES.noCredit,
+    );
+    expect(mapStudentMakeupError("reserva pertence a outro aluno")).toBe(
+      STUDENT_MAKEUP_ERROR_MESSAGES.bookingNotFound,
+    );
+    expect(mapStudentMakeupError("erro cru desconhecido")).toBe(
+      STUDENT_MAKEUP_ERROR_MESSAGES.fallback,
+    );
   });
 
   it("returns the empty makeups reason for each blocking flag", () => {

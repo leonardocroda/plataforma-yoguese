@@ -73,16 +73,17 @@ export type MakeupEmptyFlags = {
 };
 
 export const MAKEUP_EMPTY_MESSAGES = {
-  noCredit: "Você não tem crédito disponível para reposição.",
+  noCredit:
+    "Você não tem crédito de reposição disponível para agendar uma aula extra.",
   weeklyLimit:
-    "Você já tem 2 reposições marcadas nesta semana. Escolha uma aula em outra semana.",
+    "Você já tem 2 aulas extras agendadas nesta semana. Escolha uma aula em outra semana.",
   activeClassOnDate:
-    "Você já tem aula neste dia. Escolha outra data para repor.",
+    "Você já tem aula neste dia. Escolha outra data para agendar uma aula extra.",
   occurrenceStarted:
-    "As aulas disponíveis já começaram. Escolha uma próxima aula.",
+    "As aulas disponíveis já começaram. Escolha uma próxima aula para agendar.",
   occurrenceUnavailable:
-    "As aulas para reposição estão canceladas ou indisponíveis.",
-  fullOccurrence: "As aulas disponíveis para reposição estão lotadas.",
+    "As aulas extras disponíveis estão canceladas ou indisponíveis.",
+  fullOccurrence: "As aulas extras disponíveis estão lotadas.",
 } as const;
 
 /**
@@ -106,23 +107,24 @@ export function emptyMakeupReason(
 }
 
 export const STUDENT_MAKEUP_ERROR_MESSAGES = {
-  noCredit: "Você não tem crédito disponível e válido para esta reposição.",
-  creditNotFound: "Crédito não encontrado para o seu cadastro.",
+  noCredit:
+    "Você não tem crédito de reposição disponível e válido para agendar uma aula extra.",
+  creditNotFound: "Crédito de reposição não encontrado para o seu cadastro.",
   weeklyLimit: MAKEUP_EMPTY_MESSAGES.weeklyLimit,
   activeClassOnDate: MAKEUP_EMPTY_MESSAGES.activeClassOnDate,
-  fullOccurrence: "Esta aula está lotada. Escolha outra aula para repor.",
+  fullOccurrence: "Esta aula está lotada. Escolha outra aula extra.",
   unavailableOccurrence:
-    "Esta aula não está disponível para reposição. Escolha outra aula.",
+    "Esta aula não está disponível para agendar uma aula extra. Escolha outra aula.",
   occurrenceCancelled:
     "Esta aula foi cancelada ou está bloqueada. Escolha outra aula.",
   occurrenceStarted:
     "Esta aula já começou e não pode mais ser alterada.",
   duplicateBooking: "Você já tem uma reserva nesta aula.",
   fixedClassConflict: "Você já tem aula fixa nesta aula.",
-  bookingNotFound: "Reposição não encontrada.",
+  bookingNotFound: "Aula extra não encontrada.",
   bookingNotActive:
-    "Esta reposição já foi cancelada ou não está mais ativa.",
-  notMakeup: "Apenas reposições podem ser canceladas por aqui.",
+    "Esta aula extra já foi cancelada ou não está mais ativa.",
+  notMakeup: "Não é possível cancelar este tipo de aula por aqui; apenas aulas extras.",
   fallback: "Não foi possível concluir a ação. Tente novamente.",
 } as const;
 
