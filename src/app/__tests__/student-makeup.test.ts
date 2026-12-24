@@ -286,13 +286,18 @@ describe("student makeup ui", () => {
 
     const html = renderToStaticMarkup(await StudentMakeupPage());
 
-    expect(html).toContain("Agendar reposição");
-    expect(html).toContain("1 crédito");
+    expect(html).toContain(">Agendar aula</h1>");
+    expect(html).toContain(
+      "Escolha uma aula com vaga livre para usar um crédito.",
+    );
+    expect(html).toContain('data-student-page="true"');
+    expect(html).toContain('aria-labelledby="makeup-date-2026-12-22"');
     expect(html).toContain("Terça, 22 de dezembro");
     expect(html).toContain("Quarta, 23 de dezembro");
     expect(html).toContain("Superioga clássico");
     expect(html).toContain("3 vagas livres de 8");
     expect(html).toContain("5 vagas livres de 8");
+    expect(html).toContain(">Agendar</button>");
     expect(html).toContain("Voltar para a Home");
     expect(makeupServiceMock.getStudentMakeupOptions).toHaveBeenCalledWith(
       {},
@@ -312,11 +317,14 @@ describe("student makeup ui", () => {
 
     const html = renderToStaticMarkup(await StudentMakeupPage());
 
+    expect(html).toContain(">Agendar aula</h1>");
+    expect(html).toContain("Nenhuma aula disponível para agendar");
     expect(html).toContain("Você não tem créditos disponíveis para agendar uma reposição.");
+    expect(html).toContain('data-state="empty"');
     expect(html).not.toContain("aria-haspopup");
     expect(html).not.toContain("<dialog");
     expect(html).not.toContain("<form");
-    expect(html).not.toContain("Confirmar reposição");
+    expect(html).not.toContain("Confirmar agendamento");
     expect(html).toContain("Voltar para a Home");
   });
 
@@ -331,7 +339,9 @@ describe("student makeup ui", () => {
 
     const html = renderToStaticMarkup(await StudentMakeupPage());
 
-    expect(html).toContain("Não foi possível carregar as reposições");
+    expect(html).toContain(">Agendar aula</h1>");
+    expect(html).toContain("Não foi possível carregar as aulas");
+    expect(html).toContain('data-state="error"');
     expect(html).toContain("Tentar de novo");
     expect(html).toContain('href="/aluno/repor"');
     expect(html).not.toContain("database secret");

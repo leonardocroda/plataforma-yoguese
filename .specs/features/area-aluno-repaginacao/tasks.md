@@ -411,11 +411,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Header has one `h1` `Agendar aula`, description `Escolha uma aula com vaga livre para usar um crédito.`, shared page spacing/panels and `Voltar para a Home` link
-- [ ] Empty options show the empty state without confirmation; read failure shows an error state with retry to `/aluno/repor` and no internal message
-- [ ] Update `src/app/__tests__/student-makeup.test.ts` page assertions for title, description, layout, empty state and error retry; add walk assertions for `/aluno/repor` options, confirmation, feedback and empty/error states
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: all updated page markup tests pass and the walk scenarios are recorded for T34; no test removed or skipped
+- [x] Header has one `h1` `Agendar aula`, description `Escolha uma aula com vaga livre para usar um crédito.`, shared page spacing/panels and `Voltar para a Home` link
+- [x] Empty options show the empty state without confirmation; read failure shows an error state with retry to `/aluno/repor` and no internal message
+- [x] Update `src/app/__tests__/student-makeup.test.ts` page assertions for title, description, layout, empty state and error retry; add walk assertions for `/aluno/repor` options, confirmation, feedback and empty/error states
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: all updated page markup tests pass and the walk scenarios are recorded for T34; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

@@ -360,7 +360,9 @@ export function formatStudentCalendarPeriod(
 }
 
 /** Rotulo visivel do tipo de aula propria: fixa ou qualquer aula extra. */
-export function studentOwnTypeLabel(bookingType: CalendarBookingType): string {
+export function studentOwnTypeLabel(
+  bookingType: CalendarBookingType,
+): "Fixa" | "Aula extra" {
   return bookingType === "FIXED" ? "Fixa" : "Aula extra";
 }
 
