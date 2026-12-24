@@ -1,9 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  classSessions,
-  classTypes,
-} from "../../../../db/schema";
+import { classTypes, students } from "../../../../db/schema";
 import {
   clearTables,
   createStudents,
@@ -14,24 +11,40 @@ import {
   startPostgres,
 } from "../../../../test/postgres";
 import { createBooking } from "../../../bookings/services/bookings";
-import { createEnrollment, endEnrollment } from "../../../students/services/enrollments";
+import { cancelFutureSessions } from "../../../bookings/services/sessions";
 import {
   addDays,
+  occurrenceDates,
   studioDateTimeToInstant,
+  todayInStudio,
   weekdayOf,
 } from "../../../classes/domain/occurrences";
+import { blockClassSlotDate } from "../../../classes/services/blocks";
 import { grantCredit } from "../../../credits/services/credits";
-import { getStudentCalendar } from "../calendar";
-import { bookMakeupAsStudent, cancelMakeupAsStudent } from "../makeups";
+import {
+  createEnrollment,
+  endEnrollment,
+} from "../../../students/services/enrollments";
+import {
+  getStudentCalendarAgenda,
+  type DbClient,
+} from "../calendar";
+import {
+  bookMakeupAsStudent,
+  cancelMakeupAsStudent,
+} from "../makeups";
 import { notifyFixedAbsence } from "../notice";
+import {
+  noticeRegisteredMessage,
+  occupancyDuckProps,
+} from "../../domain/calendar";
 
-// ALU-81 a ALU-86: leitura do calendario do aluno.
+// ALUV-17 a ALUV-28 e ALUV-59 a ALUV-75: leitura completa da agenda do aluno.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
 const ANCHOR = "2026-12-16";
 
-describe("student calendar", () => {
+describe("student calendar agenda", () => {
   let pg: PostgresTestInstance;
 
   beforeAll(async () => {
@@ -59,10 +72,11 @@ describe("student calendar", () => {
     weekday: number,
     startTime = "19:00:00",
     endTime = "20:00:00",
+    capacity = 8,
   ) {
     const created = await createTestClass(pg.db, {
       weekday,
-      capacity: 8,
+      capacity,
       startTime,
       endTime,
     });
@@ -92,32 +106,42 @@ describe("student calendar", () => {
     return granted.value.credit;
   }
 
-  it("lists only the student's classes with labels and chronological order", async () => {
-    const now = at(ANCHOR, "12:00:00");
+  function windowOf(view: "dia" | "semana" | "mes", date: string, from: string, to: string) {
+    return { view, date, from, to };
+  }
+
+  it("merges studio occurrences and every own booking and fixed enrollment by slot and date without duplicates", async () => {
+    const weekFrom = "2026-12-14";
+    const weekTo = "2026-12-20";
+    const now = at(weekFrom, "06:00:00");
     const [studentId, otherStudentId] = await createStudents(pg.db, 2);
+    const [ownRow] = await pg.db
+      .select({ name: students.name })
+      .from(students)
+      .where(eq(students.id, studentId));
+    const [otherRow] = await pg.db
+      .select({ name: students.name })
+      .from(students)
+      .where(eq(students.id, otherStudentId));
 
-    // Fixa virtual: vinculo ativo sem reserva/aviso
-    const fixedDate = addDays(ANCHOR, 2);
-    const fixedSlot = await createClass(weekdayOf(fixedDate), "18:00:00", "19:00:00");
-    const enrollment = await createEnrollment(
-      pg.db,
-      { studentId, classSlotId: fixedSlot.slotId, startDate: fixedDate },
-      now,
-    );
-    expect(enrollment.ok).toBe(true);
-    if (!enrollment.ok) return;
-    const ended = await endEnrollment(
-      pg.db,
-      enrollment.value.id,
-      { date: addDays(fixedDate, 1) },
-      now,
-    );
-    expect(ended.ok).toBe(true);
+    // Fixa virtual por vinculo ativo.
+    const fixedDate = "2026-12-16";
+    const fixedSlot = await createClass(weekdayOf(fixedDate), "08:00:00", "09:00:00");
+    expect(
+      (
+        await createEnrollment(
+          pg.db,
+          { studentId, classSlotId: fixedSlot.slotId, startDate: fixedDate },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
 
-    // Reposicao
-    const makeupDate = addDays(ANCHOR, 4);
-    const makeupSlot = await createClass(weekdayOf(makeupDate));
-    const credit = await grantCreditUntil(studentId, endOfDay(addDays(makeupDate, 2)));
+    // Mesa com vinculo fixo E reserva ativa no mesmo slot/data: um unico card
+    // proprio, com precedencia da reserva ativa nao fixa.
+    const makeupDate = "2026-12-17";
+    const makeupSlot = await createClass(weekdayOf(makeupDate), "10:00:00", "11:00:00");
+    const credit = await grantCreditUntil(studentId, endOfDay("2026-12-21"));
     const makeup = await bookMakeupAsStudent(
       pg.db,
       {
@@ -129,366 +153,959 @@ describe("student calendar", () => {
       now,
     );
     expect(makeup.ok).toBe(true);
-
-    // Avulsa
-    const singleDate = addDays(ANCHOR, 3);
-    const singleSlot = await createClass(weekdayOf(singleDate));
-    const single = await createBooking(
-      pg.db,
-      {
-        studentId,
-        classSlotId: singleSlot.slotId,
-        date: singleDate,
-        type: "SINGLE",
-        accessChannel: "STUDIO",
-      },
-      now,
-    );
-    expect(single.ok).toBe(true);
-
-    // Experimental
-    const experimentalDate = addDays(ANCHOR, 5);
-    const experimentalSlot = await createClass(weekdayOf(experimentalDate));
-    const experimental = await createBooking(
-      pg.db,
-      {
-        studentId,
-        classSlotId: experimentalSlot.slotId,
-        date: experimentalDate,
-        type: "EXPERIMENTAL",
-      },
-      now,
-    );
-    expect(experimental.ok).toBe(true);
-
-    // Aula de outro aluno no mesmo periodo nao aparece
-    const foreignDate = addDays(ANCHOR, 1);
-    const foreignSlot = await createClass(weekdayOf(foreignDate));
-    const foreign = await createBooking(
-      pg.db,
-      {
-        studentId: otherStudentId,
-        classSlotId: foreignSlot.slotId,
-        date: foreignDate,
-        type: "SINGLE",
-        accessChannel: "STUDIO",
-      },
-      now,
-    );
-    expect(foreign.ok).toBe(true);
-
-    const calendar = await getStudentCalendar(pg.db, studentId, now);
-
-    expect(calendar.history).toEqual([]);
-    expect(calendar.upcoming.map((entry) => entry.date)).toEqual([
-      fixedDate,
-      singleDate,
-      makeupDate,
-      experimentalDate,
-    ]);
-    expect(calendar.upcoming.map((entry) => entry.typeLabel)).toEqual([
-      "Fixa",
-      "Avulsa",
-      "Reposição",
-      "Experimental",
-    ]);
-    expect(calendar.upcoming.map((entry) => entry.statusLabel)).toEqual([
-      "Agendada",
-      "Agendada",
-      "Agendada",
-      "Agendada",
-    ]);
-
-    const [fixedEntry, singleEntry, makeupEntry, experimentalEntry] =
-      calendar.upcoming;
-    expect(fixedEntry).toMatchObject({
-      bookingId: null,
-      bookingType: "FIXED",
-      date: fixedDate,
-      startTime: "18:00:00",
-      endTime: "19:00:00",
-      classTypeName: fixedSlot.classTypeName,
-      status: "AGENDADA",
-    });
-    expect(singleEntry).toMatchObject({
-      bookingId: single.ok ? single.value.id : "",
-      bookingType: "SINGLE",
-      date: singleDate,
-      startTime: "19:00:00",
-      endTime: "20:00:00",
-      classTypeName: singleSlot.classTypeName,
-    });
-    expect(makeupEntry).toMatchObject({
-      bookingId: makeup.ok ? makeup.value.bookingId : "",
-      bookingType: "MAKEUP",
-      date: makeupDate,
-      classTypeName: makeupSlot.classTypeName,
-    });
-    expect(experimentalEntry.bookingId).toBe(
-      experimental.ok ? experimental.value.id : "",
-    );
-    expect(experimentalEntry.bookingType).toBe("EXPERIMENTAL");
-
-    const foreignId = foreign.ok ? foreign.value.id : "";
     expect(
-      calendar.upcoming.some((entry) => entry.bookingId === foreignId),
-    ).toBe(false);
-    expect(calendar.upcoming.every((entry) => entry.date !== foreignDate)).toBe(
-      true,
+      (
+        await createEnrollment(
+          pg.db,
+          { studentId, classSlotId: makeupSlot.slotId, startDate: makeupDate },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const singleDate = "2026-12-18";
+    const singleSlot = await createClass(weekdayOf(singleDate), "11:00:00", "12:00:00");
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId,
+            classSlotId: singleSlot.slotId,
+            date: singleDate,
+            type: "SINGLE",
+            accessChannel: "STUDIO",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const experimentalDate = "2026-12-19";
+    const experimentalSlot = await createClass(
+      weekdayOf(experimentalDate),
+      "12:00:00",
+      "13:00:00",
+    );
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId,
+            classSlotId: experimentalSlot.slotId,
+            date: experimentalDate,
+            type: "EXPERIMENTAL",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const fixedBookingDate = "2026-12-20";
+    const fixedBookingSlot = await createClass(
+      weekdayOf(fixedBookingDate),
+      "16:00:00",
+      "17:00:00",
+    );
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId,
+            classSlotId: fixedBookingSlot.slotId,
+            date: fixedBookingDate,
+            type: "FIXED",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const foreignSlot = await createClass(
+      weekdayOf(fixedBookingDate),
+      "16:30:00",
+      "17:30:00",
+    );
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId: otherStudentId,
+            classSlotId: foreignSlot.slotId,
+            date: fixedBookingDate,
+            type: "SINGLE",
+            accessChannel: "STUDIO",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const emptyStudioSlot = await createClass(
+      weekdayOf(fixedDate),
+      "18:00:00",
+      "19:00:00",
+    );
+
+    const agenda = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      windowOf("semana", ANCHOR, weekFrom, weekTo),
+      now,
+    );
+    expect(agenda.window).toEqual(windowOf("semana", ANCHOR, weekFrom, weekTo));
+    expect(agenda.days.map((day) => day.date)).toEqual([
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20",
+    ]);
+
+    const flat = agenda.days.flatMap((day) => day.occurrences);
+    expect(flat).toHaveLength(7);
+    expect(new Set(flat.map((occurrence) => occurrence.key)).size).toBe(7);
+    expect(
+      new Set(flat.map((occurrence) => `${occurrence.classSlotId}|${occurrence.date}`))
+        .size,
+    ).toBe(7);
+
+    const sortedKeys = [...flat]
+      .sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          a.startTime.localeCompare(b.startTime) ||
+          a.key.localeCompare(b.key),
+      )
+      .map((occurrence) => occurrence.key);
+    expect(flat.map((occurrence) => occurrence.key)).toEqual(sortedKeys);
+
+    const bySlot = new Map(flat.map((occurrence) => [occurrence.classSlotId, occurrence]));
+    expect(bySlot.get(fixedSlot.slotId)).toMatchObject({
+      own: true,
+      ownTypeLabel: "Fixa",
+      status: "AGENDADA",
+      statusLabel: "Agendada",
+    });
+    const mergedMakeup = flat.filter(
+      (occurrence) =>
+        occurrence.classSlotId === makeupSlot.slotId &&
+        occurrence.date === makeupDate,
+    );
+    expect(mergedMakeup).toHaveLength(1);
+    expect(mergedMakeup[0]).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+      status: "AGENDADA",
+      statusLabel: "Agendada",
+    });
+    expect(bySlot.get(singleSlot.slotId)).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+    });
+    expect(bySlot.get(experimentalSlot.slotId)).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+    });
+    expect(bySlot.get(fixedBookingSlot.slotId)).toMatchObject({
+      own: true,
+      ownTypeLabel: "Fixa",
+    });
+
+    const foreign = bySlot.get(foreignSlot.slotId);
+    expect(foreign).toMatchObject({
+      own: false,
+      ownTypeLabel: null,
+      status: "AGENDADA",
+      statusLabel: "Agendada",
+      occupancy: {
+        fixedCount: 0,
+        makeupCount: 0,
+        experimentalCount: 0,
+        singleCount: 1,
+        availableSpots: 7,
+        capacity: 8,
+        ownType: null,
+      },
+    });
+    expect(bySlot.get(emptyStudioSlot.slotId)).toMatchObject({
+      own: false,
+      status: "AGENDADA",
+      statusLabel: "Agendada",
+    });
+
+    // A propria ocupacao nao e contada duas vezes: o agregado tem 1 fixo e o
+    // aluno e retirado do balde para virar o patinho destacado.
+    const mergedProps = occupancyDuckProps(mergedMakeup[0].occupancy);
+    expect(mergedProps.own).toBe(true);
+    expect(mergedProps.fixed).toBe(0);
+    expect(mergedProps.label).toBe("7 vagas livres de 8");
+
+    const serialized = JSON.stringify(agenda);
+    expect(serialized).not.toContain(ownRow.name);
+    expect(serialized).not.toContain(otherRow.name);
+    expect(serialized).not.toMatch(
+      /"(participants|fixedStudents|activeBookings|notices|studentId|studentName)"/,
     );
   });
 
-  it("reflects notice booking and cancellation statuses on next render", async () => {
-    const fixedDate = addDays(ANCHOR, 4);
-    const readNow = at(addDays(fixedDate, -2), "20:00:00");
-    const [studentId] = await createStudents(pg.db, 1);
+  it("reaches far windows without a twenty-class cutoff and ends enrollments cleanly", async () => {
+    const studentId = (await createStudents(pg.db, 1))[0];
+    const createNow = at("2026-01-01", "06:00:00");
 
-    const fixedSlot = await createClass(weekdayOf(fixedDate));
-    const enrollment = await createEnrollment(
+    const activeStart = "2026-01-05";
+    const activeSlot = await createClass(
+      weekdayOf(activeStart),
+      "19:00:00",
+      "20:00:00",
+    );
+    const activeEnrollment = await createEnrollment(
       pg.db,
-      { studentId, classSlotId: fixedSlot.slotId, startDate: fixedDate },
+      { studentId, classSlotId: activeSlot.slotId, startDate: activeStart },
+      createNow,
+    );
+    expect(activeEnrollment.ok).toBe(true);
+
+    const endedStart = "2026-01-06";
+    const endedSlot = await createClass(
+      weekdayOf(endedStart),
+      "18:00:00",
+      "19:00:00",
+    );
+    const endedEnrollment = await createEnrollment(
+      pg.db,
+      { studentId, classSlotId: endedSlot.slotId, startDate: endedStart },
+      createNow,
+    );
+    expect(endedEnrollment.ok).toBe(true);
+    if (!endedEnrollment.ok) return;
+    expect(
+      (
+        await endEnrollment(
+          pg.db,
+          endedEnrollment.value.id,
+          { date: "2026-01-20" },
+          at("2026-01-10", "10:00:00"),
+        )
+      ).ok,
+    ).toBe(true);
+
+    const readNow = at(ANCHOR, "06:00:00");
+    const wideWindow = windowOf(
+      "mes",
+      "2026-07-01",
+      "2026-01-01",
+      "2026-07-31",
+    );
+    const wide = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      wideWindow,
       readNow,
     );
-    expect(enrollment.ok).toBe(true);
+    const wideOccurrences = wide.days.flatMap((day) => day.occurrences);
+    const activeDates = wideOccurrences
+      .filter((occurrence) => occurrence.classSlotId === activeSlot.slotId)
+      .map((occurrence) => occurrence.date);
+    const expectedActiveDates = occurrenceDates(
+      { weekday: weekdayOf(activeStart) },
+      "2026-01-01",
+      "2026-07-31",
+    );
+    expect(expectedActiveDates.length).toBeGreaterThan(20);
+    expect(activeDates).toEqual(expectedActiveDates);
+    expect(
+      wideOccurrences
+        .filter((occurrence) => occurrence.classSlotId === activeSlot.slotId)
+        .every(
+          (occurrence) =>
+            occurrence.own &&
+            occurrence.ownTypeLabel === "Fixa" &&
+            occurrence.status === "PRESENCA" &&
+            occurrence.statusLabel === "Presença",
+        ),
+    ).toBe(true);
 
+    const endedDates = wideOccurrences
+      .filter((occurrence) => occurrence.classSlotId === endedSlot.slotId)
+      .map((occurrence) => occurrence.date);
+    expect(endedDates).toEqual(["2026-01-06", "2026-01-13"]);
+
+    const futureWindow = windowOf(
+      "mes",
+      "2027-01-15",
+      "2027-01-01",
+      "2027-01-31",
+    );
+    const future = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      futureWindow,
+      readNow,
+    );
+    const futureOccurrences = future.days.flatMap((day) => day.occurrences);
+    expect(
+      futureOccurrences.some(
+        (occurrence) => occurrence.classSlotId === endedSlot.slotId && occurrence.own,
+      ),
+    ).toBe(false);
+    expect(
+      futureOccurrences.filter(
+        (occurrence) => occurrence.classSlotId === activeSlot.slotId,
+      ),
+    ).toHaveLength(
+      occurrenceDates(
+        { weekday: weekdayOf(activeStart) },
+        "2027-01-01",
+        "2027-01-31",
+      ).length,
+    );
+  });
+
+  it("aggregates occupancy without double counting the student's own duck", async () => {
+    const targetDate = "2026-12-18";
+    const now = at(ANCHOR, "06:00:00");
+    const [studentId, otherA, otherB, otherC] = await createStudents(
+      pg.db,
+      4,
+    );
+    const slot = await createClass(
+      weekdayOf(targetDate),
+      "19:00:00",
+      "20:00:00",
+      5,
+    );
+
+    for (const fixedStudent of [studentId, otherA, otherB]) {
+      expect(
+        (
+          await createEnrollment(
+            pg.db,
+            { studentId: fixedStudent, classSlotId: slot.slotId, startDate: targetDate },
+            now,
+          )
+        ).ok,
+      ).toBe(true);
+    }
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId: otherC,
+            classSlotId: slot.slotId,
+            date: targetDate,
+            type: "SINGLE",
+            accessChannel: "STUDIO",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const agenda = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      windowOf("dia", targetDate, targetDate, targetDate),
+      now,
+    );
+    const occurrence = agenda.days[0].occurrences[0];
+    expect(occurrence.own).toBe(true);
+    expect(occurrence.occupancy).toEqual({
+      fixedCount: 3,
+      makeupCount: 0,
+      experimentalCount: 0,
+      singleCount: 1,
+      availableSpots: 1,
+      capacity: 5,
+      ownType: "FIXED",
+    });
+
+    const duckProps = occupancyDuckProps(occurrence.occupancy);
+    expect(duckProps).toMatchObject({
+      fixed: 2,
+      makeup: 0,
+      experimental: 0,
+      single: 1,
+      own: true,
+      capacity: 5,
+      label: "1 vaga livre de 5",
+    });
+    expect(
+      duckProps.fixed +
+        duckProps.makeup +
+        duckProps.experimental +
+        duckProps.single +
+        (duckProps.own ? 1 : 0),
+    ).toBe(4);
+  });
+
+  it("represents historical fixed presence when the inactive enrollment is no longer in active counts", async () => {
+    const historyDate = "2026-01-05";
+    const studentId = (await createStudents(pg.db, 1))[0];
+    const slot = await createClass(
+      weekdayOf(historyDate),
+      "19:00:00",
+      "20:00:00",
+      8,
+    );
+    const enrollment = await createEnrollment(
+      pg.db,
+      { studentId, classSlotId: slot.slotId, startDate: historyDate },
+      at("2026-01-01", "06:00:00"),
+    );
+    expect(enrollment.ok).toBe(true);
+    if (!enrollment.ok) return;
+    expect(
+      (await endEnrollment(pg.db, enrollment.value.id, {}, at("2026-01-08", "10:00:00")))
+        .ok,
+    ).toBe(true);
+
+    const agenda = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      windowOf("dia", historyDate, historyDate, historyDate),
+      at(ANCHOR, "06:00:00"),
+    );
+    const occurrence = agenda.days[0].occurrences.find(
+      (candidate) => candidate.classSlotId === slot.slotId,
+    );
+    expect(occurrence).toMatchObject({
+      own: true,
+      ownTypeLabel: "Fixa",
+      status: "PRESENCA",
+      statusLabel: "Presença",
+      occupancy: {
+        fixedCount: 1,
+        makeupCount: 0,
+        experimentalCount: 0,
+        singleCount: 0,
+        availableSpots: 7,
+        capacity: 8,
+        ownType: "FIXED",
+      },
+    });
+    if (!occurrence) return;
+    const duckProps = occupancyDuckProps(occurrence.occupancy);
+    expect(duckProps).toMatchObject({
+      fixed: 0,
+      own: true,
+      label: "7 vagas livres de 8",
+    });
+  });
+
+  it("computes notice states, cancellation ownership and booking options from existing rules", async () => {
+    const windowFrom = "2026-12-14";
+    const windowTo = "2026-12-27";
+    const now = at(ANCHOR, "06:00:00");
+    const [studentId, otherStudentId] = await createStudents(pg.db, 2);
+
+    // Fixa futura elegivel para aviso. Outra turma no mesmo dia nao vira
+    // opcao de agendamento porque o aluno ja tem aula ativa na data.
+    const eligibleFixedDate = "2026-12-17";
+    const eligibleFixedSlot = await createClass(
+      weekdayOf(eligibleFixedDate),
+      "19:00:00",
+      "20:00:00",
+    );
+    expect(
+      (
+        await createEnrollment(
+          pg.db,
+          {
+            studentId,
+            classSlotId: eligibleFixedSlot.slotId,
+            startDate: eligibleFixedDate,
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+    const sameDayOpenSlot = await createClass(
+      weekdayOf(eligibleFixedDate),
+      "20:00:00",
+      "21:00:00",
+      4,
+    );
+
+    // Fixa com aviso ja registrado.
+    const noticedDate = "2026-12-19";
+    const noticedSlot = await createClass(
+      weekdayOf(noticedDate),
+      "19:00:00",
+      "20:00:00",
+      6,
+    );
+    expect(
+      (
+        await createEnrollment(
+          pg.db,
+          { studentId, classSlotId: noticedSlot.slotId, startDate: noticedDate },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
     const notice = await notifyFixedAbsence(
       pg.db,
-      { studentId, classSlotId: fixedSlot.slotId, date: fixedDate },
-      new Date(at(fixedDate, "19:00:00").getTime() - 48 * HOUR_MS),
+      { studentId, classSlotId: noticedSlot.slotId, date: noticedDate },
+      now,
     );
     expect(notice.ok).toBe(true);
     if (!notice.ok) return;
     expect(notice.value.status).toBe("CANCELADA");
 
-    const afterNotice = await getStudentCalendar(pg.db, studentId, readNow);
-    const fixedEntries = afterNotice.upcoming.filter(
-      (entry) => entry.date === fixedDate,
+    // Aula extra MAKEUP ativa: pode cancelar.
+    const makeupDate = "2026-12-18";
+    const makeupSlot = await createClass(
+      weekdayOf(makeupDate),
+      "19:00:00",
+      "20:00:00",
+      6,
     );
-    expect(fixedEntries).toHaveLength(1);
-    expect(fixedEntries[0]).toMatchObject({
-      bookingId: notice.value.bookingId,
-      bookingType: "FIXED",
-      typeLabel: "Fixa",
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
-    });
-
-    // Reposicao nova aparece agendada
-    const makeupDate = addDays(ANCHOR, 5);
-    const makeupSlot = await createClass(weekdayOf(makeupDate));
-    const credit = await grantCreditUntil(studentId, endOfDay(addDays(makeupDate, 2)));
+    const firstCredit = await grantCreditUntil(
+      studentId,
+      endOfDay("2026-12-25"),
+    );
+    await grantCreditUntil(studentId, endOfDay("2026-12-25"));
     const booked = await bookMakeupAsStudent(
       pg.db,
       {
         studentId,
         classSlotId: makeupSlot.slotId,
         date: makeupDate,
-        creditId: credit.id,
+        creditId: firstCredit.id,
       },
-      readNow,
+      now,
     );
     expect(booked.ok).toBe(true);
     if (!booked.ok) return;
 
-    const afterBook = await getStudentCalendar(pg.db, studentId, readNow);
-    const bookedEntry = afterBook.upcoming.find(
-      (entry) => entry.bookingId === booked.value.bookingId,
+    // Aulas extras que nao sao MAKEUP nao oferecem cancelamento.
+    const experimentalDate = "2026-12-22";
+    const experimentalSlot = await createClass(
+      weekdayOf(experimentalDate),
+      "10:00:00",
+      "11:00:00",
+      6,
     );
-    expect(bookedEntry).toMatchObject({
-      bookingType: "MAKEUP",
-      typeLabel: "Reposição",
-      status: "AGENDADA",
-      statusLabel: "Agendada",
-    });
-
-    // Cancelamento com >=24h atualiza o status na leitura seguinte
-    const cancelNow = new Date(
-      at(makeupDate, "19:00:00").getTime() - 48 * HOUR_MS,
-    );
-    const cancelled = await cancelMakeupAsStudent(
-      pg.db,
-      { studentId, bookingId: booked.value.bookingId },
-      cancelNow,
-    );
-    expect(cancelled.ok).toBe(true);
-    if (!cancelled.ok) return;
-
-    const afterCancel = await getStudentCalendar(pg.db, studentId, cancelNow);
-    const cancelledEntry = afterCancel.upcoming.find(
-      (entry) => entry.bookingId === booked.value.bookingId,
-    );
-    expect(cancelledEntry).toMatchObject({
-      bookingType: "MAKEUP",
-      typeLabel: "Reposição",
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
-    });
-    // O aviso registrado continua visivel na mesma leitura
     expect(
-      afterCancel.upcoming.find(
-        (entry) => entry.bookingId === notice.value.bookingId,
-      )?.status,
-    ).toBe("CANCELADA");
-  });
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId,
+            classSlotId: experimentalSlot.slotId,
+            date: experimentalDate,
+            type: "EXPERIMENTAL",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
 
-  it("shows past classes without absence or cancellation as presence", async () => {
-    const now = at(ANCHOR, "12:00:00");
-    const [studentId] = await createStudents(pg.db, 1);
-    const slot = await createClass(weekdayOf(ANCHOR));
+    const singleDate = "2026-12-23";
+    const singleSlot = await createClass(
+      weekdayOf(singleDate),
+      "11:00:00",
+      "12:00:00",
+      6,
+    );
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId,
+            classSlotId: singleSlot.slotId,
+            date: singleDate,
+            type: "SINGLE",
+            accessChannel: "STUDIO",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
 
-    const enrollment = await createEnrollment(
+    // Turma aberta em dia sem aula do aluno vira opcao de agendamento.
+    const openDate = "2026-12-20";
+    const openSlot = await createClass(
+      weekdayOf(openDate),
+      "10:00:00",
+      "11:00:00",
+      4,
+    );
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId: otherStudentId,
+            classSlotId: openSlot.slotId,
+            date: openDate,
+            type: "SINGLE",
+            accessChannel: "STUDIO",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    const agenda = await getStudentCalendarAgenda(
       pg.db,
-      {
-        studentId,
-        classSlotId: slot.slotId,
-        startDate: addDays(ANCHOR, -28),
-      },
+      studentId,
+      windowOf("mes", ANCHOR, windowFrom, windowTo),
       now,
     );
-    expect(enrollment.ok).toBe(true);
+    const days = new Map(agenda.days.map((day) => [day.date, day]));
+    const find = (date: string, classSlotId: string) =>
+      days
+        .get(date)
+        ?.occurrences.find((occurrence) => occurrence.classSlotId === classSlotId) ??
+      null;
 
-    const calendar = await getStudentCalendar(pg.db, studentId, now);
+    const eligibleFixed = find(eligibleFixedDate, eligibleFixedSlot.slotId);
+    expect(eligibleFixed).toMatchObject({
+      own: true,
+      ownTypeLabel: "Fixa",
+      status: "AGENDADA",
+      noticeState: "can-notice",
+      notice: null,
+      cancelMakeupBookingId: null,
+      makeupOption: null,
+    });
+    expect(days.get(eligibleFixedDate)?.eligibleOptionCount).toBe(0);
+    expect(find(eligibleFixedDate, sameDayOpenSlot.slotId)?.makeupOption).toBeNull();
 
-    expect(calendar.upcoming.map((entry) => entry.date)).toContain(ANCHOR);
-    expect(calendar.history.map((entry) => entry.date)).toEqual([
-      addDays(ANCHOR, -7),
-      addDays(ANCHOR, -14),
-      addDays(ANCHOR, -21),
-      addDays(ANCHOR, -28),
-    ]);
-    for (const entry of calendar.history) {
-      expect(entry).toMatchObject({
-        bookingId: null,
-        bookingType: "FIXED",
-        typeLabel: "Fixa",
-        status: "PRESENCA",
-        statusLabel: "Presença",
-        startTime: "19:00:00",
-        endTime: "20:00:00",
-        classTypeName: slot.classTypeName,
+    const noticed = find(noticedDate, noticedSlot.slotId);
+    expect(noticed).toMatchObject({
+      own: true,
+      ownTypeLabel: "Fixa",
+      status: "CANCELADA",
+      statusLabel: "Cancelada",
+      noticeState: "registered",
+      cancelMakeupBookingId: null,
+      occupancy: {
+        fixedCount: 0,
+        availableSpots: 6,
+        ownType: null,
+      },
+    });
+    expect(noticed?.notice).toEqual({
+      status: "CANCELADA",
+      message: noticeRegisteredMessage("CANCELADA", noticedDate),
+    });
+    // O slot cancelado pelo proprio aviso volta a ter vaga pelo coletor
+    // existente, entao a opcao elegivel fica anexada ao card.
+    expect(noticed?.makeupOption).toMatchObject({
+      availableSpots: 6,
+      capacity: 6,
+    });
+    expect(typeof noticed?.makeupOption?.creditId).toBe("string");
+
+    const makeup = find(makeupDate, makeupSlot.slotId);
+    expect(makeup).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+      status: "AGENDADA",
+      noticeState: "none",
+      cancelMakeupBookingId: booked.value.bookingId,
+      makeupOption: null,
+      occupancy: {
+        makeupCount: 1,
+        ownType: "MAKEUP",
+      },
+    });
+    if (makeup) {
+      expect(occupancyDuckProps(makeup.occupancy)).toMatchObject({
+        makeup: 0,
+        own: true,
       });
     }
-  });
 
-  it("shows studio-cancelled classes as cancelled", async () => {
-    const now = at(ANCHOR, "12:00:00");
-    const [studentId] = await createStudents(pg.db, 1);
-
-    // Ocorrencia de vinculo fixo cancelada pelo estudio (sem reserva)
-    const fixedDate = addDays(ANCHOR, 3);
-    const fixedSlot = await createClass(weekdayOf(fixedDate));
-    const enrollment = await createEnrollment(
-      pg.db,
-      { studentId, classSlotId: fixedSlot.slotId, startDate: fixedDate },
-      now,
-    );
-    expect(enrollment.ok).toBe(true);
-    await pg.db
-      .update(classSessions)
-      .set({ status: "CANCELADA", updatedAt: now })
-      .where(
-        and(
-          eq(classSessions.classSlotId, fixedSlot.slotId),
-          eq(classSessions.sessionDate, fixedDate),
-        ),
-      );
-
-    // Reserva ativa numa ocorrencia que o estudio cancelou depois
-    const bookedDate = addDays(ANCHOR, 4);
-    const bookedSlot = await createClass(weekdayOf(bookedDate));
-    const booking = await createBooking(
-      pg.db,
-      {
-        studentId,
-        classSlotId: bookedSlot.slotId,
-        date: bookedDate,
-        type: "SINGLE",
-        accessChannel: "STUDIO",
+    const experimental = find(experimentalDate, experimentalSlot.slotId);
+    expect(experimental).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+      cancelMakeupBookingId: null,
+      occupancy: {
+        experimentalCount: 1,
+        ownType: "EXPERIMENTAL",
       },
-      now,
-    );
-    expect(booking.ok).toBe(true);
-    await pg.db
-      .update(classSessions)
-      .set({ status: "CANCELADA", updatedAt: now })
-      .where(
-        and(
-          eq(classSessions.classSlotId, bookedSlot.slotId),
-          eq(classSessions.sessionDate, bookedDate),
-        ),
-      );
-
-    const calendar = await getStudentCalendar(pg.db, studentId, now);
-    const fixedEntry = calendar.upcoming.find(
-      (entry) => entry.date === fixedDate,
-    );
-    const bookedEntry = calendar.upcoming.find(
-      (entry) => entry.bookingId === (booking.ok ? booking.value.id : ""),
-    );
-
-    expect(fixedEntry).toMatchObject({
-      bookingId: null,
-      bookingType: "FIXED",
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
     });
-    expect(bookedEntry).toMatchObject({
-      bookingType: "SINGLE",
-      typeLabel: "Avulsa",
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
+    const single = find(singleDate, singleSlot.slotId);
+    expect(single).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+      cancelMakeupBookingId: null,
+      occupancy: {
+        singleCount: 1,
+        ownType: "SINGLE",
+      },
     });
+
+    const open = find(openDate, openSlot.slotId);
+    expect(open).toMatchObject({
+      own: false,
+      ownTypeLabel: null,
+      cancelMakeupBookingId: null,
+      occupancy: {
+        singleCount: 1,
+        availableSpots: 3,
+        capacity: 4,
+        ownType: null,
+      },
+    });
+    expect(open?.makeupOption).toMatchObject({
+      availableSpots: 3,
+      capacity: 4,
+    });
+    expect(typeof open?.makeupOption?.creditId).toBe("string");
+    expect(days.get(openDate)?.eligibleOptionCount).toBe(1);
   });
 
-  it("returns at most 20 past classes newest first", async () => {
-    const now = at(ANCHOR, "12:00:00");
-    const [studentId] = await createStudents(pg.db, 1);
-    const slot = await createClass(weekdayOf(ANCHOR));
-
-    // 25 semanas de vinculo geram 25 ocorrencias passadas; so as 20 ultimas
-    const enrollment = await createEnrollment(
+  it("reflects canceled extra booking status and clears its action on the next read", async () => {
+    const targetDate = "2026-12-18";
+    const now = at(ANCHOR, "06:00:00");
+    const studentId = (await createStudents(pg.db, 1))[0];
+    const slot = await createClass(
+      weekdayOf(targetDate),
+      "19:00:00",
+      "20:00:00",
+      6,
+    );
+    const credit = await grantCreditUntil(studentId, endOfDay("2026-12-25"));
+    const booked = await bookMakeupAsStudent(
       pg.db,
       {
         studentId,
         classSlotId: slot.slotId,
-        startDate: addDays(ANCHOR, -25 * 7),
+        date: targetDate,
+        creditId: credit.id,
       },
       now,
     );
-    expect(enrollment.ok).toBe(true);
+    expect(booked.ok).toBe(true);
+    if (!booked.ok) return;
 
-    const calendar = await getStudentCalendar(pg.db, studentId, now);
+    const canceled = await cancelMakeupAsStudent(
+      pg.db,
+      { studentId, bookingId: booked.value.bookingId },
+      now,
+    );
+    expect(canceled.ok).toBe(true);
 
-    const expectedHistory = Array.from({ length: 20 }, (_, index) =>
-      addDays(ANCHOR, -7 * (index + 1)),
+    const agenda = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      windowOf("dia", targetDate, targetDate, targetDate),
+      now,
     );
-    expect(calendar.history).toHaveLength(20);
-    expect(calendar.history.map((entry) => entry.date)).toEqual(
-      expectedHistory,
-    );
-    expect(calendar.history.map((entry) => entry.status)).toEqual(
-      Array(20).fill("PRESENCA"),
-    );
-    expect(
-      calendar.history.some((entry) => entry.date === addDays(ANCHOR, -21 * 7)),
-    ).toBe(false);
-
-    // Janela futura: so os proximos 60 dias sao materializados
-    expect(calendar.upcoming.map((entry) => entry.date)).toEqual(
-      Array.from({ length: 9 }, (_, index) => addDays(ANCHOR, 7 * index)),
-    );
-    const storedSessions = await pg.db.select().from(classSessions);
-    expect(storedSessions).toHaveLength(9);
-    expect(
-      storedSessions.every((session) => session.sessionDate <= addDays(ANCHOR, 60)),
-    ).toBe(true);
+    expect(agenda.days[0].ownCount).toBe(1);
+    expect(agenda.days[0].occurrences[0]).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+      status: "CANCELADA",
+      statusLabel: "Cancelada",
+      cancelMakeupBookingId: null,
+      occupancy: {
+        makeupCount: 0,
+        ownType: null,
+      },
+    });
   });
 
-  it("returns empty lists when the student has no classes", async () => {
-    const now = at(ANCHOR, "12:00:00");
-    const [studentId] = await createStudents(pg.db, 1);
+  it("reports blocked and studio-cancelled occurrences with own and non-own statuses", async () => {
+    const realToday = todayInStudio();
+    const targetDate = addDays(realToday, 21);
+    const cancelDate = addDays(realToday, 22);
+    const now = at(realToday, "06:00:00");
+    const [studentId, otherStudentId] = await createStudents(pg.db, 2);
 
-    const calendar = await getStudentCalendar(pg.db, studentId, now);
-    expect(calendar).toEqual({ upcoming: [], history: [] });
+    const ownBlockedSlot = await createClass(
+      weekdayOf(targetDate),
+      "10:00:00",
+      "11:00:00",
+    );
+    expect(
+      (
+        await createEnrollment(
+          pg.db,
+          { studentId, classSlotId: ownBlockedSlot.slotId, startDate: targetDate },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+    const otherBlockedSlot = await createClass(
+      weekdayOf(targetDate),
+      "11:00:00",
+      "12:00:00",
+    );
+
+    const ownCancelSlot = await createClass(
+      weekdayOf(cancelDate),
+      "12:00:00",
+      "13:00:00",
+    );
+    const ownCredit = await grantCreditUntil(
+      studentId,
+      endOfDay(addDays(cancelDate, 2)),
+    );
+    const ownBooked = await bookMakeupAsStudent(
+      pg.db,
+      {
+        studentId,
+        classSlotId: ownCancelSlot.slotId,
+        date: cancelDate,
+        creditId: ownCredit.id,
+      },
+      now,
+    );
+    expect(ownBooked.ok).toBe(true);
+
+    const otherCancelSlot = await createClass(
+      weekdayOf(cancelDate),
+      "13:00:00",
+      "14:00:00",
+    );
+    expect(
+      (
+        await createBooking(
+          pg.db,
+          {
+            studentId: otherStudentId,
+            classSlotId: otherCancelSlot.slotId,
+            date: cancelDate,
+            type: "SINGLE",
+            accessChannel: "STUDIO",
+          },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+
+    expect(
+      (
+        await blockClassSlotDate(
+          pg.db,
+          { classSlotId: ownBlockedSlot.slotId, date: targetDate },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await blockClassSlotDate(
+          pg.db,
+          { classSlotId: otherBlockedSlot.slotId, date: targetDate },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+    await cancelFutureSessions(
+      pg.db,
+      { classSlotId: ownCancelSlot.slotId, fromDate: cancelDate },
+      now,
+    );
+    await cancelFutureSessions(
+      pg.db,
+      { classSlotId: otherCancelSlot.slotId, fromDate: cancelDate },
+      now,
+    );
+
+    const agenda = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      windowOf("semana", targetDate, targetDate, cancelDate),
+      now,
+    );
+    const bySlot = new Map(
+      agenda.days
+        .flatMap((day) => day.occurrences)
+        .map((occurrence) => [occurrence.classSlotId, occurrence]),
+    );
+
+    expect(bySlot.get(ownBlockedSlot.slotId)).toMatchObject({
+      own: true,
+      ownTypeLabel: "Fixa",
+      status: "CANCELADA",
+      statusLabel: "Cancelada",
+      noticeState: "none",
+    });
+    expect(bySlot.get(otherBlockedSlot.slotId)).toMatchObject({
+      own: false,
+      status: "BLOQUEADA",
+      statusLabel: "Bloqueada",
+    });
+    expect(bySlot.get(ownCancelSlot.slotId)).toMatchObject({
+      own: true,
+      ownTypeLabel: "Aula extra",
+      status: "CANCELADA",
+      statusLabel: "Cancelada",
+      cancelMakeupBookingId: null,
+    });
+    expect(bySlot.get(otherCancelSlot.slotId)).toMatchObject({
+      own: false,
+      status: "CANCELADA",
+      statusLabel: "Cancelada",
+    });
+  });
+
+  it("propagates an occurrence read failure", async () => {
+    const studentId = (await createStudents(pg.db, 1))[0];
+    await expect(
+      getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        windowOf("semana", ANCHOR, "2026-12-20", "2026-12-14"),
+        at(ANCHOR, "06:00:00"),
+      ),
+    ).rejects.toThrow();
+  });
+
+  async function expectFailureAfterDrop(
+    table: string,
+    column: string,
+    studentId: string,
+  ) {
+    const sentinel = new Error("rollback");
+    let caught: unknown = null;
+    try {
+      await pg.db.transaction(async (tx) => {
+        await tx.execute(sql.raw(`ALTER TABLE ${table} DROP COLUMN ${column}`));
+        try {
+          await getStudentCalendarAgenda(
+            tx as unknown as DbClient,
+            studentId,
+            windowOf("dia", ANCHOR, ANCHOR, ANCHOR),
+            at(ANCHOR, "06:00:00"),
+          );
+        } catch (error) {
+          caught = error;
+        }
+        throw sentinel;
+      });
+    } catch (error) {
+      if (error !== sentinel) throw error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+  }
+
+  it("propagates an own-data read failure", async () => {
+    const studentId = (await createStudents(pg.db, 1))[0];
+    await expectFailureAfterDrop(
+      "fixed_enrollments",
+      "updated_at",
+      studentId,
+    );
+  });
+
+  it("propagates a makeup-options read failure", async () => {
+    const studentId = (await createStudents(pg.db, 1))[0];
+    await expectFailureAfterDrop("credits", "generated_at", studentId);
   });
 });

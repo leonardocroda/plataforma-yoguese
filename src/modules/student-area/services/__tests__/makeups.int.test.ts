@@ -35,7 +35,7 @@ import {
   STUDENT_MAKEUP_ERROR_MESSAGES,
 } from "../../domain/makeup";
 import { cancelMakeupFeedback } from "../../domain/presentation";
-import { getStudentCalendar } from "../calendar";
+import { getStudentCalendarAgenda } from "../calendar";
 import { getStudentHome } from "../home";
 import {
   bookMakeupAsStudent,
@@ -625,20 +625,30 @@ describe("student makeup", () => {
       classTypeName: slot.classTypeName,
     });
 
-    const calendarAfter = await getStudentCalendar(pg.db, studentId, now);
-    expect(calendarAfter.history).toEqual([]);
-    expect(calendarAfter.upcoming).toHaveLength(1);
-    expect(calendarAfter.upcoming[0]).toMatchObject({
-      bookingId: result.value.bookingId,
+    const calendarAfter = await getStudentCalendarAgenda(
+      pg.db,
+      studentId,
+      { view: "dia", date, from: date, to: date },
+      now,
+    );
+    expect(calendarAfter.days).toHaveLength(1);
+    const bookedOccurrences = calendarAfter.days[0].occurrences.filter(
+      (occurrence) => occurrence.own,
+    );
+    expect(bookedOccurrences).toHaveLength(1);
+    expect(bookedOccurrences[0]).toMatchObject({
       date,
       startTime: "19:00:00",
       endTime: "20:00:00",
       classTypeName: slot.classTypeName,
-      bookingType: "MAKEUP",
-      typeLabel: "Reposição",
+      own: true,
+      ownTypeLabel: "Aula extra",
       status: "AGENDADA",
       statusLabel: "Agendada",
     });
+    expect(bookedOccurrences[0].cancelMakeupBookingId).toBe(
+      result.value.bookingId,
+    );
 
     const creditsAfter = await listStudentCredits(pg.db, studentId, now);
     expect(creditsAfter).toHaveLength(1);
