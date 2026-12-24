@@ -10,6 +10,7 @@ import {
   PostgresTestInstance,
   startPostgres,
 } from "../../../../test/postgres";
+import { createHoliday } from "../../../classes/services/blocks";
 import { createBooking } from "../../../bookings/services/bookings";
 import {
   addDays,
@@ -320,6 +321,7 @@ describe("student home", () => {
     expect(home.makeups).toEqual([
       {
         bookingId: early.ok ? early.value.id : "",
+        bookingType: "MAKEUP",
         date: earlyDate,
         startTime: "19:00:00",
         endTime: "20:00:00",
@@ -327,6 +329,7 @@ describe("student home", () => {
       },
       {
         bookingId: late.ok ? late.value.id : "",
+        bookingType: "MAKEUP",
         date: lateDate,
         startTime: "19:00:00",
         endTime: "20:00:00",
@@ -336,6 +339,210 @@ describe("student home", () => {
     expect(
       home.makeups.some((item) => item.bookingId === cancelled.value.id),
     ).toBe(false);
+  });
+
+  it("lists every upcoming extra type and excludes past blocked cancelled and missed bookings", async () => {
+    const realToday = todayInStudio();
+    const now = at(realToday, "06:00:00");
+    const [studentId] = await createStudents(pg.db, 1);
+
+    const singleDate = addDays(realToday, 1);
+    const experimentalDate = addDays(realToday, 2);
+    const makeupDate = addDays(realToday, 3);
+    const blockedDate = addDays(realToday, 4);
+    const canceledDate = addDays(realToday, 5);
+    const missedDate = addDays(realToday, 6);
+    const pastDate = addDays(realToday, -1);
+
+    const singleSlot = await createClass(
+      weekdayOf(singleDate),
+      "09:00:00",
+      "10:00:00",
+    );
+    const experimentalSlot = await createClass(
+      weekdayOf(experimentalDate),
+      "10:00:00",
+      "11:00:00",
+    );
+    const makeupSlot = await createClass(
+      weekdayOf(makeupDate),
+      "19:00:00",
+      "20:00:00",
+    );
+    const blockedSlot = await createClass(
+      weekdayOf(blockedDate),
+      "19:00:00",
+      "20:00:00",
+    );
+    const canceledSlot = await createClass(
+      weekdayOf(canceledDate),
+      "19:00:00",
+      "20:00:00",
+    );
+    const missedSlot = await createClass(
+      weekdayOf(missedDate),
+      "19:00:00",
+      "20:00:00",
+    );
+    const pastSlot = await createClass(
+      weekdayOf(pastDate),
+      "19:00:00",
+      "20:00:00",
+    );
+
+    const single = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: singleSlot.slotId,
+        date: singleDate,
+        type: "SINGLE",
+        accessChannel: "STUDIO",
+      },
+      now,
+    );
+    expect(single.ok).toBe(true);
+
+    const experimental = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: experimentalSlot.slotId,
+        date: experimentalDate,
+        type: "EXPERIMENTAL",
+      },
+      now,
+    );
+    expect(experimental.ok).toBe(true);
+
+    const makeupCredit = await grantCreditUntil(
+      studentId,
+      endOfDay(addDays(makeupDate, 2)),
+    );
+    const makeup = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: makeupSlot.slotId,
+        date: makeupDate,
+        type: "MAKEUP",
+        creditId: makeupCredit.id,
+        adminLabel: "testes",
+      },
+      now,
+    );
+    expect(makeup.ok).toBe(true);
+
+    const blocked = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: blockedSlot.slotId,
+        date: blockedDate,
+        type: "SINGLE",
+        accessChannel: "STUDIO",
+      },
+      now,
+    );
+    expect(blocked.ok).toBe(true);
+    const holiday = await createHoliday(pg.db, {
+      date: blockedDate,
+      name: "Feriado bloqueio extra",
+    });
+    expect(holiday.ok).toBe(true);
+
+    const canceledCredit = await grantCreditUntil(
+      studentId,
+      endOfDay(addDays(canceledDate, 2)),
+    );
+    const canceled = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: canceledSlot.slotId,
+        date: canceledDate,
+        type: "MAKEUP",
+        creditId: canceledCredit.id,
+        adminLabel: "testes",
+      },
+      now,
+    );
+    expect(canceled.ok).toBe(true);
+    if (!canceled.ok) return;
+    const canceledResult = await cancelMakeupAsStudent(
+      pg.db,
+      { studentId, bookingId: canceled.value.id },
+      new Date(at(canceledDate, "19:00:00").getTime() - 48 * HOUR_MS),
+    );
+    expect(canceledResult.ok).toBe(true);
+
+    const missedCredit = await grantCreditUntil(
+      studentId,
+      endOfDay(addDays(missedDate, 2)),
+    );
+    const missed = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: missedSlot.slotId,
+        date: missedDate,
+        type: "MAKEUP",
+        creditId: missedCredit.id,
+        adminLabel: "testes",
+      },
+      now,
+    );
+    expect(missed.ok).toBe(true);
+    if (!missed.ok) return;
+    const missedResult = await cancelMakeupAsStudent(
+      pg.db,
+      { studentId, bookingId: missed.value.id },
+      new Date(at(missedDate, "19:00:00").getTime() - 2 * HOUR_MS),
+    );
+    expect(missedResult.ok).toBe(true);
+
+    const pastSetupNow = at(addDays(pastDate, -2), "06:00:00");
+    const past = await createBooking(
+      pg.db,
+      {
+        studentId,
+        classSlotId: pastSlot.slotId,
+        date: pastDate,
+        type: "SINGLE",
+        accessChannel: "STUDIO",
+      },
+      pastSetupNow,
+    );
+    expect(past.ok).toBe(true);
+
+    const home = await getStudentHome(pg.db, studentId, now);
+
+    expect(home.makeups).toEqual([
+      {
+        bookingId: single.ok ? single.value.id : "",
+        bookingType: "SINGLE",
+        date: singleDate,
+        startTime: "09:00:00",
+        endTime: "10:00:00",
+        classTypeName: singleSlot.classTypeName,
+      },
+      {
+        bookingId: experimental.ok ? experimental.value.id : "",
+        bookingType: "EXPERIMENTAL",
+        date: experimentalDate,
+        startTime: "10:00:00",
+        endTime: "11:00:00",
+        classTypeName: experimentalSlot.classTypeName,
+      },
+      {
+        bookingId: makeup.ok ? makeup.value.id : "",
+        bookingType: "MAKEUP",
+        date: makeupDate,
+        startTime: "19:00:00",
+        endTime: "20:00:00",
+        classTypeName: makeupSlot.classTypeName,
+      },
+    ]);
   });
 
   it("returns no fixed classes when none are upcoming", async () => {

@@ -3,7 +3,7 @@
 // fixo (janela de 8 semanas) com composicao e estado de aviso, e reposicoes
 // ativas futuras em ordem cronologica.
 
-import { and, asc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import {
   bookings,
   classSessions,
@@ -19,12 +19,11 @@ import {
   studioDateTimeToInstant,
   todayInStudio,
 } from "../../classes/domain/occurrences";
-import { absenceCreditExpiresAt } from "../../credits/domain/credit-rules";
 import { getComposition } from "../../bookings/services/composition";
 import { listStudentCredits } from "../../credits/services/credits";
 import {
-  formatDayMonth,
   formatRelativeFuture,
+  noticeRegisteredMessage,
   summarizeAvailableCredits,
 } from "../domain/presentation";
 import type { DbClient } from "./calendar";
@@ -62,6 +61,7 @@ export type UpcomingFixedClass = {
 
 export type UpcomingMakeup = {
   bookingId: string;
+  bookingType: "MAKEUP" | "EXPERIMENTAL" | "SINGLE";
   date: string;
   startTime: string;
   endTime: string;
@@ -78,14 +78,6 @@ export type StudentHome = {
   fixedClasses: UpcomingFixedClass[];
   makeups: UpcomingMakeup[];
 };
-
-function noticeMessage(status: "CANCELADA" | "FALTA", date: string): string {
-  if (status === "CANCELADA") {
-    const expiryDay = todayInStudio(absenceCreditExpiresAt(date));
-    return `Aviso registrado. Você ganhou 1 crédito de reposição, válido até ${formatDayMonth(expiryDay)}.`;
-  }
-  return "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.";
-}
 
 /**
  * Home do aluno com dados sempre no fuso do estudio: resumo de creditos
@@ -224,7 +216,10 @@ export async function getStudentHome(
           own: noticeStatus === null,
         },
         notice: noticeStatus
-          ? { status: noticeStatus, message: noticeMessage(noticeStatus, date) }
+          ? {
+              status: noticeStatus,
+              message: noticeRegisteredMessage(noticeStatus, date),
+            }
           : null,
         canNotice: noticeStatus === null,
       });
@@ -241,6 +236,7 @@ export async function getStudentHome(
   const makeupRows = await db
     .select({
       bookingId: bookings.id,
+      bookingType: bookings.bookingType,
       date: classSessions.sessionDate,
       startTime: classSlots.startTime,
       endTime: classSlots.endTime,
@@ -254,11 +250,15 @@ export async function getStudentHome(
     .where(
       and(
         eq(bookings.studentId, studentId),
-        eq(bookings.bookingType, "MAKEUP"),
+        inArray(bookings.bookingType, ["MAKEUP", "EXPERIMENTAL", "SINGLE"]),
         eq(bookings.status, "ATIVA"),
       ),
     )
-    .orderBy(asc(classSessions.sessionDate), asc(classSlots.startTime));
+    .orderBy(
+      asc(classSessions.sessionDate),
+      asc(classSlots.startTime),
+      asc(bookings.id),
+    );
 
   const makeups: UpcomingMakeup[] = makeupRows
     .filter(
@@ -268,6 +268,7 @@ export async function getStudentHome(
     )
     .map((row) => ({
       bookingId: row.bookingId,
+      bookingType: row.bookingType as UpcomingMakeup["bookingType"],
       date: row.date,
       startTime: row.startTime,
       endTime: row.endTime,
