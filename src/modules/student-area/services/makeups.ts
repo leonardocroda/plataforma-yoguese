@@ -97,18 +97,26 @@ function compareOptions(a: MakeupOption, b: MakeupOption): number {
   return a.classSlotId < b.classSlotId ? -1 : 1;
 }
 
-/**
- * Opcoes de reposicao do aluno: apenas ocorrencias futuras AGENDADAS com
- * vaga, alcancadas por pelo menos um credito disponivel pelo inicio da aula,
- * semana abaixo de 2 reposicoes e sem aula ativa no dia (ALU-56, ALU-57,
- * ALU-61, ALU-63). Ordena por data e hora e devolve o motivo claro quando
- * nao ha opcoes (ALU-69).
- */
-export async function getStudentMakeupOptions(
+export type MakeupOptionsWindow = {
+  from: string;
+  to: string;
+};
+
+async function collectStudentMakeupOptions(
   db: DbClient,
   studentId: string,
-  now: Date = new Date(),
+  requestedWindow: MakeupOptionsWindow | null,
+  now: Date,
 ): Promise<MakeupFlow> {
+  if (
+    requestedWindow &&
+    (!isValidDate(requestedWindow.from) ||
+      !isValidDate(requestedWindow.to) ||
+      requestedWindow.from > requestedWindow.to)
+  ) {
+    return { options: [], emptyReason: null };
+  }
+
   const studentCredits = await listStudentCredits(db, studentId, now);
   const availableCredits = studentCredits.filter(
     (credit) => credit.status === "DISPONIVEL",
@@ -130,8 +138,15 @@ export async function getStudentMakeupOptions(
     credit.expiresAt.getTime() > latest.getTime() ? credit.expiresAt : latest,
     availableCredits[0].expiresAt,
   );
-  const fromDate = todayInStudio(now);
-  const toDate = todayInStudio(latestExpiry);
+  let fromDate = todayInStudio(now);
+  let toDate = todayInStudio(latestExpiry);
+
+  if (requestedWindow) {
+    if (requestedWindow.from > fromDate) fromDate = requestedWindow.from;
+    if (requestedWindow.to < toDate) toDate = requestedWindow.to;
+    if (fromDate > toDate) return { options: [], emptyReason: null };
+  }
+
   const slots = await listActiveSlots(db);
   const options: MakeupOption[] = [];
   const flags: MakeupEmptyFlags = {
@@ -208,6 +223,35 @@ export async function getStudentMakeupOptions(
 
   flags.occurrenceStarted = sawAnyOccurrence && !sawFutureOccurrence;
   return { options: [], emptyReason: emptyMakeupReason(flags) };
+}
+
+/**
+ * Opcoes de reposicao do aluno: apenas ocorrencias futuras AGENDADAS com
+ * vaga, alcancadas por pelo menos um credito disponivel pelo inicio da aula,
+ * semana abaixo de 2 reposicoes e sem aula ativa no dia (ALU-56, ALU-57,
+ * ALU-61, ALU-63). Ordena por data e hora e devolve o motivo claro quando
+ * nao ha opcoes (ALU-69).
+ */
+export async function getStudentMakeupOptions(
+  db: DbClient,
+  studentId: string,
+  now: Date = new Date(),
+): Promise<MakeupFlow> {
+  return collectStudentMakeupOptions(db, studentId, null, now);
+}
+
+/**
+ * Mesmas opcoes elegiveis, restritas a interseccao da janela pedida com
+ * `[hoje no estudio, vencimento do credito mais distante]` (ALUV-21/ALUV-73).
+ */
+export async function getStudentMakeupOptionsInWindow(
+  db: DbClient,
+  studentId: string,
+  window: MakeupOptionsWindow,
+  now: Date = new Date(),
+): Promise<MakeupOption[]> {
+  const flow = await collectStudentMakeupOptions(db, studentId, window, now);
+  return flow.options;
 }
 
 /**

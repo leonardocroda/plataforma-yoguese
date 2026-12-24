@@ -41,6 +41,7 @@ import {
   bookMakeupAsStudent,
   cancelMakeupAsStudent,
   getStudentMakeupOptions,
+  getStudentMakeupOptionsInWindow,
 } from "../makeups";
 
 // ALU-56 a ALU-79: servicos da reposicao do aluno.
@@ -261,6 +262,200 @@ describe("student makeup", () => {
     });
     expect(flow.options[2].date).toBe(addDays(date, 1));
     expect(flow.options[2].creditId).toBe(credit.id);
+  });
+
+  it("returns windowed makeup options only inside the requested future credit range", async () => {
+    const now = atStudio(date, "09:00:00");
+    const [studentId] = await createStudents(pg.db, 1);
+
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        studentId,
+        { from: date, to: addDays(date, 6) },
+        now,
+      ),
+    ).toEqual([]);
+
+    const credit = await grantCreditUntil(studentId, endOfDay(addDays(date, 2)));
+    const tuesday = await createClass(3, "10:00:00", 8);
+    const wednesday = await createClass(4, "10:00:00", 8);
+    await createClass(5, "10:00:00", 8);
+
+    const tuesdayOnly = await getStudentMakeupOptionsInWindow(
+      pg.db,
+      studentId,
+      { from: addDays(date, -4), to: date },
+      now,
+    );
+    expect(tuesdayOnly).toEqual([
+      {
+        classSlotId: tuesday.slotId,
+        date,
+        startTime: "10:00:00",
+        endTime: "11:00:00",
+        classTypeName: tuesday.classTypeName,
+        capacity: 8,
+        availableSpots: 8,
+        creditId: credit.id,
+        creditExpiresAt: credit.expiresAt,
+      },
+    ]);
+
+    const wednesdayOnly = await getStudentMakeupOptionsInWindow(
+      pg.db,
+      studentId,
+      { from: addDays(date, 1), to: addDays(date, 1) },
+      now,
+    );
+    expect(wednesdayOnly.map((option) => option.classSlotId)).toEqual([
+      wednesday.slotId,
+    ]);
+
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        studentId,
+        { from: addDays(date, -3), to: addDays(date, -1) },
+        now,
+      ),
+    ).toEqual([]);
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        studentId,
+        { from: addDays(date, 4), to: addDays(date, 12) },
+        now,
+      ),
+    ).toEqual([]);
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        studentId,
+        { from: addDays(date, 2), to: date },
+        now,
+      ),
+    ).toEqual([]);
+  });
+
+  it("applies weekly limit, same-day class, full and unavailable filters in windowed options", async () => {
+    const now = atStudio(date, "09:00:00");
+    const tuesdaySlot = await createClass(3, "10:00:00", 8);
+    const wednesdaySlot = await createClass(4, "10:00:00", 8);
+    await createClass(5, "10:00:00", 8);
+    const [weeklyStudent] = await createStudents(pg.db, 1);
+    const weeklyCredits = await Promise.all([
+      grantCreditUntil(weeklyStudent, endOfDay(addDays(date, 10))),
+      grantCreditUntil(weeklyStudent, endOfDay(addDays(date, 11))),
+      grantCreditUntil(weeklyStudent, endOfDay(addDays(date, 12))),
+    ]);
+    for (const [index, slotId, bookedDate] of [
+      [0, tuesdaySlot.slotId, date],
+      [1, wednesdaySlot.slotId, addDays(date, 1)],
+    ] as const) {
+      const booked = await bookMakeupAsStudent(
+        pg.db,
+        {
+          studentId: weeklyStudent,
+          classSlotId: slotId,
+          date: bookedDate,
+          creditId: weeklyCredits[index].id,
+        },
+        now,
+      );
+      expect(booked.ok).toBe(true);
+    }
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        weeklyStudent,
+        { from: addDays(date, 2), to: addDays(date, 2) },
+        now,
+      ),
+    ).toEqual([]);
+
+    // Aula ativa no dia bloqueia a janela daquele dia
+    await clearTables(pg.db);
+    const fixedSlot = await createClass(3, "18:00:00", 8);
+    await createClass(3, "19:00:00", 8);
+    const [fixedStudent] = await createStudents(pg.db, 1);
+    const fixedCredit = await grantCreditUntil(
+      fixedStudent,
+      endOfDay(addDays(date, 1)),
+    );
+    const enrollment = await createEnrollment(
+      pg.db,
+      { studentId: fixedStudent, classSlotId: fixedSlot.slotId, startDate: date },
+      now,
+    );
+    expect(enrollment.ok).toBe(true);
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        fixedStudent,
+        { from: date, to: date },
+        now,
+      ),
+    ).toEqual([]);
+    expect(fixedCredit.id).toBeTruthy();
+
+    // Ocorrencia lotada
+    await clearTables(pg.db);
+    const fullSlot = await createClass(3, "19:00:00", 1);
+    const [buyer, occupant] = await createStudents(pg.db, 2);
+    await grantCreditUntil(buyer, endOfDay(addDays(date, 1)));
+    const occupantEnrollment = await createEnrollment(
+      pg.db,
+      { studentId: occupant, classSlotId: fullSlot.slotId, startDate: date },
+      now,
+    );
+    expect(occupantEnrollment.ok).toBe(true);
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        buyer,
+        { from: date, to: date },
+        now,
+      ),
+    ).toEqual([]);
+
+    // Ocorrencias canceladas e bloqueadas nao aparecem
+    await clearTables(pg.db);
+    const cancelledSlot = await createClass(3, "19:00:00", 8);
+    const blockedSlot = await createClass(4, "19:00:00", 8);
+    const [unavailableStudent] = await createStudents(pg.db, 1);
+    await grantCreditUntil(
+      unavailableStudent,
+      endOfDay(addDays(date, 2)),
+    );
+    const cancelledSession = await materializeSession(
+      pg.db,
+      { classSlotId: cancelledSlot.slotId, date },
+      now,
+    );
+    expect(cancelledSession.ok).toBe(true);
+    await pg.db
+      .update(classSessions)
+      .set({ status: "CANCELADA", updatedAt: now })
+      .where(
+        eq(
+          classSessions.id,
+          cancelledSession.ok ? cancelledSession.value.id : "",
+        ),
+      );
+    await pg.db.insert(classDateBlocks).values({
+      classSlotId: blockedSlot.slotId,
+      sessionDate: addDays(date, 1),
+      reason: "Feriado de teste",
+    });
+    expect(
+      await getStudentMakeupOptionsInWindow(
+        pg.db,
+        unavailableStudent,
+        { from: date, to: addDays(date, 1) },
+        now,
+      ),
+    ).toEqual([]);
   });
 
   it("offers only classes starting before at least one available credit expires", async () => {
