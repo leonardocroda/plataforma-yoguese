@@ -51,4 +51,16 @@ describe("icon", () => {
     expect(source).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
     expect(source).toContain("stroke=\"currentColor\"");
   });
+
+  it("adds home and perfil as valid 20px currentColor icons", () => {
+    expect(ICON_NAMES).toContain("home");
+    expect(ICON_NAMES).toContain("perfil");
+    for (const name of ["home", "perfil"] as const) {
+      const html = render(name);
+      expect(html, name).toContain('width="20"');
+      expect(html, name).toContain('height="20"');
+      expect(html, name).toContain('stroke="currentColor"');
+      expect(html, name).toContain('aria-hidden="true"');
+    }
+  });
 });

@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 // decorativo.
 export const ICON_NAMES = [
   "agenda",
+  "home",
+  "perfil",
   "alunas",
   "experimentais",
   "mais",
@@ -30,6 +32,19 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
       <path d="M8 3v4M16 3v4M3 11h18" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M3.5 10.5L12 3l8.5 7.5" />
+      <path d="M5.5 9.5V21h13V9.5" />
+      <path d="M10 21v-6h4v6" />
+    </>
+  ),
+  perfil: (
+    <>
+      <circle cx="12" cy="8" r="3.4" />
+      <path d="M4.5 20.5c.6-4 3.4-6.5 7.5-6.5s6.9 2.5 7.5 6.5" />
     </>
   ),
   alunas: (
