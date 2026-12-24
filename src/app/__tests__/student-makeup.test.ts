@@ -36,6 +36,9 @@ vi.mock("../../modules/student-area/services/session", () => sessionMock);
 vi.mock("../../modules/student-area/services/makeups", () => makeupServiceMock);
 
 import {
+  MakeupBookingActionView,
+} from "../(aluno)/aluno/repor/makeup-booking-action";
+import {
   MakeupBookingFlow,
   MakeupBookingView,
   spotsLabel,
@@ -43,10 +46,10 @@ import {
 import StudentMakeupPage from "../(aluno)/aluno/repor/page";
 import type { MakeupOption } from "../../modules/student-area/services/makeups";
 
-// ALU-56, ALU-58, ALU-60, ALU-66, ALU-69: o fluxo lista as aulas elegiveis
-// agrupadas por data com data, hora, modalidade e vagas por extenso; cada
-// opcao confirma o uso de 1 credito; sucesso mostra data, hora e modalidade;
-// sem opcoes mostra o motivo sem controle de confirmacao.
+// ALUV-41, ALUV-42, ALUV-43, ALUV-45, ALUV-46, ALUV-68 e ALUV-70: a lista
+// agrupa as aulas elegiveis por data com hora, modalidade e vagas por extenso;
+// cada opcao usa a confirmacao compartilhada de agendar aula; sem opcoes
+// mostra o motivo sem controle de confirmacao.
 
 const optionA: MakeupOption = {
   classSlotId: "slot-1",
@@ -113,15 +116,20 @@ describe("student makeup ui", () => {
     expect(html).toContain("3 vagas livres de 8");
     expect(html).toContain("1 vaga livre de 8");
     expect(html).toContain("5 vagas livres de 8");
-    expect(html).toContain("Agendar reposição");
-    expect(html).toContain("Confirmar reposição");
-    expect(html).toContain("1 crédito de reposição");
+    expect(html).toContain(">Agendar</button>");
+    expect(html).toContain(">Agendar aula</h2>");
+    expect(html).toContain(
+      "Você usará 1 crédito para agendar esta aula. Deseja confirmar?",
+    );
+    expect(html).toContain(">Confirmar agendamento</button>");
     expect(html).toContain('name="classSlotId" value="slot-1"');
     expect(html).toContain('name="date" value="2026-12-22"');
     expect(html).toContain('name="creditId" value="credit-1"');
     expect(html).toContain('name="creditId" value="credit-2"');
-    expect(html).toContain('form="makeup-slot-1-2026-12-22"');
-    expect(html).toContain('<form id="makeup-slot-1-2026-12-22"');
+    expect(html).toContain('form="makeup-slot-1-2026-12-22-credit-1"');
+    expect(html).toContain(
+      '<form id="makeup-slot-1-2026-12-22-credit-1"',
+    );
 
     // Agrupamento por data: 22/12 antes de 23/12, sem repetir o cabecalho.
     const firstDate = html.indexOf("Terça, 22 de dezembro");
@@ -149,7 +157,7 @@ describe("student makeup ui", () => {
     );
 
     expect(html).toContain('data-state="empty"');
-    expect(html).toContain("Nenhuma aula disponível para repor");
+    expect(html).toContain("Nenhuma aula disponível para agendar");
     expect(html).toContain(reason);
     expect(html).not.toContain("Agendar reposição");
     expect(html).not.toContain("Confirmar reposição");
@@ -159,44 +167,44 @@ describe("student makeup ui", () => {
     expect(html).not.toContain("Agendar");
   });
 
-  it("shows the booking confirmation with date time and modality", () => {
+  it("shows the shared booking feedback for success and failure", () => {
     const success = renderToStaticMarkup(
-      createElement(MakeupBookingView, {
-        options: [optionA],
-        emptyReason: null,
+      createElement(MakeupBookingActionView, {
+        classSlotId: optionA.classSlotId,
+        date: optionA.date,
+        creditId: optionA.creditId,
         state: {
           ok: true,
           message:
-            "Reposição agendada para Terça, 22 de dezembro, às 19h — Superioga clássico.",
+            "Aula extra agendada para Terça, 22 de dezembro, às 19h — Superioga clássico.",
         },
       }),
     );
 
     expect(success).toContain('data-feedback="success"');
     expect(success).toContain('role="status"');
+    expect(success).toContain("Aula extra agendada");
     expect(success).toContain("Terça, 22 de dezembro");
     expect(success).toContain("às 19h");
     expect(success).toContain("Superioga clássico");
     expect(success).not.toContain('data-feedback="error"');
-  });
 
-  it("shows the action error in feedback without hiding the options", () => {
     const error = renderToStaticMarkup(
-      createElement(MakeupBookingView, {
-        options: [optionA],
-        emptyReason: null,
+      createElement(MakeupBookingActionView, {
+        classSlotId: optionA.classSlotId,
+        date: optionA.date,
+        creditId: optionA.creditId,
         state: {
           ok: false,
-          message: "Esta turma está lotada. Escolha outra aula.",
+          message: "Esta turma está lotada. Escolha outra aula extra.",
         },
       }),
     );
-
     expect(error).toContain('data-feedback="error"');
     expect(error).toContain('role="alert"');
-    expect(error).toContain("Esta turma está lotada. Escolha outra aula.");
+    expect(error).toContain("Esta turma está lotada. Escolha outra aula extra.");
     expect(error).not.toContain('role="status"');
-    expect(error).toContain("Agendar reposição");
+    expect(error).toContain(">Agendar</button>");
   });
 
   it("keeps the booking dialog from submitting when dismissed", () => {
@@ -210,7 +218,7 @@ describe("student makeup ui", () => {
     expect(html).toContain('aria-haspopup="dialog"');
 
     const trigger = html.match(
-      /<button[^>]*aria-haspopup="dialog"[^>]*>Agendar reposição<\/button>/,
+      /<button[^>]*aria-haspopup="dialog"[^>]*>Agendar<\/button>/,
     );
     expect(trigger).not.toBeNull();
     expect(trigger![0]).toContain('type="button"');
@@ -224,30 +232,40 @@ describe("student makeup ui", () => {
       ...html.matchAll(/<button[^>]*type="submit"[^>]*>[^<]*<\/button>/g),
     ].map((match) => match[0]);
     expect(submits).toHaveLength(1);
-    expect(submits[0]).toContain("Confirmar reposição");
-    expect(submits[0]).toContain('form="makeup-slot-1-2026-12-22"');
+    expect(submits[0]).toContain("Confirmar agendamento");
+    expect(submits[0]).toContain(
+      'form="makeup-slot-1-2026-12-22-credit-1"',
+    );
   });
 
-  it("wires the flow to the guarded booking action and refresh", () => {
+  it("wires the list to the shared guarded booking action and refresh", () => {
     const html = renderToStaticMarkup(
       createElement(MakeupBookingFlow, {
         options: [optionA],
         emptyReason: null,
       }),
     );
-    const source = readFileSync(
+    const listSource = readFileSync(
       "src/app/(aluno)/aluno/repor/makeup-booking.tsx",
       "utf8",
     );
+    const actionSource = readFileSync(
+      "src/app/(aluno)/aluno/repor/makeup-booking-action.tsx",
+      "utf8",
+    );
 
-    expect(html).toContain("Agendar reposição");
-    expect(html).toContain("Confirmar reposição");
-    expect(source).toContain("useActionState");
-    expect(source).toContain("bookMakeupAction");
-    expect(source).toContain("makeupBookedMessage");
-    expect(source).toContain("ConfirmDialog");
-    expect(source).toContain("ActionFeedback");
-    expect(source).toContain("router.refresh");
+    expect(html).toContain(">Agendar</button>");
+    expect(html).toContain("Confirmar agendamento");
+    expect(listSource).toContain("<MakeupBookingAction");
+    expect(listSource).toContain("groupMakeupOptionsByDate");
+    expect(listSource).toContain("spotsLabel");
+    expect(listSource).not.toContain("useActionState");
+    expect(listSource).not.toContain("bookMakeupAction");
+    expect(listSource).not.toContain("ConfirmDialog");
+    expect(actionSource).toContain("bookMakeupAction");
+    expect(actionSource).toContain("makeupBookedMessage");
+    expect(actionSource).toContain("useStudentActionFeedback");
+    expect(actionSource).toContain("router.refresh");
   });
 
   it("formats spots as words without shortcuts", () => {
