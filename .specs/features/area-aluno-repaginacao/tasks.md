@@ -454,11 +454,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Read failure renders `StudentPage` + error `StatePanel` with title `Não foi possível carregar sua Home` and retry `href="/aluno"`; no internal error or empty composition leaks
-- [ ] Success continues passing the session actor fallback name and all Home data unchanged
-- [ ] Update `src/app/__tests__/student-home.test.ts` route error/header assertions; add walk assertions for Home loading, error/retry and refresh after notice/cancel
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: route markup tests pass; no test removed or skipped
+- [x] Read failure renders `StudentPage` + error `StatePanel` with title `Não foi possível carregar sua Home` and retry `href="/aluno"`; no internal error or empty composition leaks
+- [x] Success continues passing the session actor fallback name and all Home data unchanged
+- [x] Update `src/app/__tests__/student-home.test.ts` route error/header assertions; add walk assertions for Home loading, error/retry and refresh after notice/cancel
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: route markup tests pass; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

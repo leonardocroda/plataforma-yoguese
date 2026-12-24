@@ -669,12 +669,16 @@ describe("student home page", () => {
 
       const html = renderToStaticMarkup(await StudentHomePage());
 
+      expect(html).toContain(">Home</h1>");
+      expect(html).toContain("Suas aulas, créditos e aulas extras.");
+      expect(html).toContain('data-student-page="true"');
       expect(html).toContain("Não foi possível carregar sua Home");
       expect(html).toContain("Tentar de novo");
       expect(html).toContain('href="/aluno"');
       expect(html).toContain('data-state="error"');
       expect(html).not.toContain("Marina Silva");
       expect(html).not.toContain("database secret");
+      expect(html).not.toContain("Suas aulas fixas");
     });
 
     it("returns nothing when the guard finds no linked student", async () => {

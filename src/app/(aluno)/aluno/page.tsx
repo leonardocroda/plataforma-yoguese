@@ -3,13 +3,16 @@ import {
   type StudentHome,
 } from "../../../modules/student-area/services/home";
 import { requireStudentPageActor } from "../../../modules/student-area/services/session";
-import { StatePanel } from "../../../modules/ui/components/admin-primitives";
+import {
+  PageHeader,
+  StatePanel,
+} from "../../../modules/ui/components/admin-primitives";
 import { StudentHomeView } from "./student-home-view";
+import { StudentPage } from "./student-page";
 
-// Home do aluno (ALU-33 a ALU-41, ALU-45, ALU-48, ALU-55): le os dados do
-// aluno da sessao e delega a composicao visual. Toda data e hora chegam
-// prontas do servico, no fuso do estudio; falha de leitura vira estado de
-// erro com tentativa, nunca uma tela quebrada.
+// Home do aluno (ALUV-29, ALUV-34, ALUV-35, ALUV-44, ALUV-45, ALUV-52): le os
+// dados do aluno da sessao e delega a composicao visual. Falha de leitura vira
+// estado de erro com tentativa, nunca uma tela quebrada ou vazia.
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +26,17 @@ export default async function StudentHomePage() {
     home = await getStudentHome(db, actor.studentId);
   } catch {
     return (
-      <StatePanel
-        kind="error"
-        title="Não foi possível carregar sua Home"
-        retryHref="/aluno"
-      />
+      <StudentPage>
+        <PageHeader
+          title="Home"
+          description="Suas aulas, créditos e aulas extras."
+        />
+        <StatePanel
+          kind="error"
+          title="Não foi possível carregar sua Home"
+          retryHref="/aluno"
+        />
+      </StudentPage>
     );
   }
 
