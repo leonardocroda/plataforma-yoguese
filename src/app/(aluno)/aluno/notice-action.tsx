@@ -9,6 +9,7 @@ import {
   type ActionFeedbackState,
 } from "../../../modules/ui/components/action-feedback";
 import { ConfirmDialog } from "../../../modules/ui/components/confirm-dialog";
+import { useStudentActionFeedback } from "./student-action-feedback";
 
 // Aviso de nao comparecimento do aluno (ALU-42, ALU-45, ALU-48, ALU-50,
 // ALU-53, ALU-55): o botao "Avisar que nao vou" abre a confirmacao exata
@@ -26,6 +27,7 @@ export type NoticeActionViewProps = {
   state?: ActionFeedbackState;
   pending?: boolean;
   formAction?: (formData: FormData) => void;
+  showFeedback?: boolean;
 };
 
 /** Parte visual pura do aviso, sem hooks, para testes de markup. */
@@ -35,6 +37,7 @@ export function NoticeActionView({
   state = INITIAL_STATE,
   pending = false,
   formAction,
+  showFeedback = true,
 }: NoticeActionViewProps) {
   const action = formAction ?? (() => undefined);
   const formId = `notice-${classSlotId}-${date}`;
@@ -56,7 +59,7 @@ export function NoticeActionView({
         confirmDisabled={pending}
       />
 
-      <ActionFeedback state={state} />
+      {showFeedback ? <ActionFeedback state={state} /> : null}
     </div>
   );
 }
@@ -70,6 +73,7 @@ export function NoticeAction({
   date: string;
 }) {
   const router = useRouter();
+  const report = useStudentActionFeedback();
   const [state, formAction, pending] = useActionState<
     ActionFeedbackState,
     FormData
@@ -78,16 +82,17 @@ export function NoticeAction({
       classSlotId: String(formData.get("classSlotId") ?? classSlotId),
       date: String(formData.get("date") ?? date),
     });
-    if (!result.ok) {
-      return { ok: false, message: result.error, field: result.field };
-    }
-    return {
-      ok: true,
-      message:
-        result.value.status === "CANCELADA"
-          ? "Aviso registrado. Você ganhou 1 crédito de reposição."
-          : "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.",
-    };
+    const next: ActionFeedbackState = !result.ok
+      ? { ok: false, message: result.error, field: result.field }
+      : {
+          ok: true,
+          message:
+            result.value.status === "CANCELADA"
+              ? "Aviso registrado. Você ganhou 1 crédito de reposição."
+              : "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.",
+        };
+    report?.(next);
+    return next;
   }, INITIAL_STATE);
 
   useEffect(() => {
@@ -101,6 +106,7 @@ export function NoticeAction({
       state={state}
       pending={pending}
       formAction={formAction}
+      showFeedback={report === null}
     />
   );
 }

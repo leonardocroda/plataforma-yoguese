@@ -190,6 +190,37 @@ describe("student home page", () => {
     expect(html).toContain('name="date" value="2026-12-22"');
   });
 
+  it("reports notice feedback to the page provider and keeps local fallback outside it", () => {
+    const source = readFileSync(
+      "src/app/(aluno)/aluno/notice-action.tsx",
+      "utf8",
+    );
+    expect(source).toContain("useStudentActionFeedback");
+    expect(source).toContain("report?.(next)");
+    expect(source).toContain("showFeedback={report === null}");
+
+    const delegated = renderToStaticMarkup(
+      createElement(NoticeActionView, {
+        classSlotId: "slot-1",
+        date: "2026-12-22",
+        state: { ok: true, message: "Aviso registrado." },
+        showFeedback: false,
+      }),
+    );
+    expect(delegated).toContain("Avisar que não vou");
+    expect(delegated).not.toContain('data-feedback="success"');
+
+    const local = renderToStaticMarkup(
+      createElement(NoticeActionView, {
+        classSlotId: "slot-1",
+        date: "2026-12-22",
+        state: { ok: true, message: "Aviso registrado." },
+      }),
+    );
+    expect(local).toContain('data-feedback="success"');
+    expect(local).toContain("Aviso registrado.");
+  });
+
   it("asks for confirmation before cancelling a makeup", () => {
     const html = renderToStaticMarkup(
       createElement(CancelMakeupActionView, { bookingId: "booking-1" }),
