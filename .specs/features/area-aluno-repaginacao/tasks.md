@@ -689,11 +689,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Dia renders all studio occurrences ordered by start time/key with full card fields, eligible direct `Agendar` and no booking list outside cards; when empty shows a clear `Nenhuma aula neste dia` state without hiding any navigation controls
-- [ ] Day controls reuse existing actions/confirmations and keep `view=dia&data` via client refresh; no Week/Month action controls exist
-- [ ] Markup tests cover populated/empty day, ordering, eligible vs ineligible options, full-studio cards and action references; walk covers Day at mobile/desktop and mutation paths
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-views.test.ts --reporter=verbose`
-- [ ] Test count: all Dia markup/order/empty cases pass; no test removed or skipped
+- [x] Dia renders all studio occurrences ordered by start time/key with full card fields, eligible direct `Agendar` and no booking list outside cards; when empty shows a clear `Nenhuma aula neste dia` state without hiding any navigation controls
+- [x] Day controls reuse existing actions/confirmations and keep `view=dia&data` via client refresh; no Week/Month action controls exist
+- [x] Markup tests cover populated/empty day, ordering, eligible vs ineligible options, full-studio cards and action references; walk covers Day at mobile/desktop and mutation paths
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-views.test.ts --reporter=verbose`
+- [x] Test count: all Dia markup/order/empty cases pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
