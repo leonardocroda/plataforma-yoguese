@@ -14,12 +14,7 @@ import {
   students,
 } from "../../../db/schema";
 import { isUuid } from "../../shared/uuid";
-import {
-  addDays,
-  occurrenceDates,
-  studioDateTimeToInstant,
-  todayInStudio,
-} from "../../classes/domain/occurrences";
+import { addDays, occurrenceDates, todayInStudio } from "../../classes/domain/occurrences";
 import { hoursUntilOccurrence } from "../../credits/domain/credit-rules";
 import type { Composition } from "../../bookings/domain/composition";
 import { getOccurrenceComposition } from "../../bookings/services/composition";
@@ -31,7 +26,6 @@ import {
   studentOwnTypeLabel,
   studentStatusLabel,
   type CalendarBookingType,
-  type CalendarStatus,
   type StudentCalendarAgenda,
   type StudentCalendarBookOption,
   type StudentCalendarDay,
@@ -520,73 +514,4 @@ export async function getStudentCalendarAgenda(
   });
 
   return { window, days };
-}
-
-/**
- * Compatibilidade temporaria com a pagina antiga ate a troca de rota da
- * tarefa T31. Nao aplica o corte de 20: deriva as listas da nova agenda.
- */
-export async function getStudentCalendar(
-  db: DbClient,
-  studentId: string,
-  now: Date = new Date(),
-) {
-  const today = todayInStudio(now);
-  const agenda = await getStudentCalendarAgenda(
-    db,
-    studentId,
-    {
-      view: "dia",
-      date: today,
-      from: addDays(today, -30),
-      to: addDays(today, 60),
-    },
-    now,
-  );
-  const upcoming: Array<{
-    key: string;
-    bookingId: string | null;
-    date: string;
-    startTime: string;
-    endTime: string;
-    classTypeName: string;
-    bookingType: CalendarBookingType;
-    typeLabel: string;
-    status: CalendarStatus;
-    statusLabel: string;
-  }> = [];
-  const history: typeof upcoming = [];
-
-  for (const day of agenda.days) {
-    for (const occurrence of day.occurrences) {
-      if (!occurrence.own) continue;
-      const endInstant = studioDateTimeToInstant(
-        occurrence.date,
-        occurrence.endTime,
-      );
-      const entry = {
-        key: occurrence.key,
-        bookingId: null,
-        date: occurrence.date,
-        startTime: occurrence.startTime,
-        endTime: occurrence.endTime,
-        classTypeName: occurrence.classTypeName,
-        bookingType: (occurrence.ownTypeLabel === "Fixa"
-          ? "FIXED"
-          : "MAKEUP") as CalendarBookingType,
-        typeLabel: occurrence.ownTypeLabel ?? "",
-        status: (occurrence.status === "BLOQUEADA"
-          ? "CANCELADA"
-          : occurrence.status) as CalendarStatus,
-        statusLabel: occurrence.statusLabel,
-      };
-      if (endInstant.getTime() <= now.getTime()) {
-        history.push(entry);
-      } else {
-        upcoming.push(entry);
-      }
-    }
-  }
-  history.reverse();
-  return { upcoming, history };
 }

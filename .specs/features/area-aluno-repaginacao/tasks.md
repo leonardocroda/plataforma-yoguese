@@ -796,10 +796,10 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Legacy `CALENDAR_HISTORY_LIMIT`, old list builder/type-label exports and their imports are removed; no code references `getStudentCalendar` obsolete model or 20-class cutoff
-- [ ] `src/modules/student-area/domain/__tests__/calendar.test.ts` retains all new domain coverage and removes only superseded legacy assertions
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: full suite passes with rewritten/replaced calendar tests; no relevant behavior test is silently skipped
+- [x] Legacy `CALENDAR_HISTORY_LIMIT`, old list builder/type-label exports and their imports are removed; no code references `getStudentCalendar` obsolete model or 20-class cutoff
+- [x] `src/modules/student-area/domain/__tests__/calendar.test.ts` retains all new domain coverage and removes only superseded legacy assertions
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: full suite passes with rewritten/replaced calendar tests; no relevant behavior test is silently skipped
 
 **Tests**: unit
 **Gate**: build
