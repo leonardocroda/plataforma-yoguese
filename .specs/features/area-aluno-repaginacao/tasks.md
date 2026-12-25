@@ -838,12 +838,12 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Every student route and guard state is visited at 320/360/390/768/1024/1280/1440 where applicable; `scrollWidth <= clientWidth`, no uncaught page error and last interactive control above the bottom bar/safe area
-- [ ] Walk drives shell/sidebar/bottom bar, avatar menu focus/Escape/focus return, logout, Home notice/cancel/metadata, all three calendar views, arrows/date picker/Hoje, deep far past/future navigation, invalid-query fallback, each Day action in both success/failure branches, pending/two consecutive refreshes, empty/error states and reduced-motion behavior
-- [ ] Captures exist at approved sizes: `captures/home-mobile.running.png`, `captures/home-desktop.running.png`, `captures/menu-avatar-mobile.running.png`, `captures/creditos-mobile.running.png`, `captures/perfil-mobile.running.png`, `captures/agendar-aula-mobile.running.png`, `captures/calendario-dia-mobile.running.png`, `captures/calendario-dia-desktop.running.png`, `captures/calendario-semana-mobile.running.png`, `captures/calendario-semana-desktop.running.png`, `captures/calendario-mes-mobile.running.png`, `captures/calendario-mes-desktop.running.png`, `captures/calendario-erro-mobile.running.png`
-- [ ] Walk prints exactly `walk: every student route, view, action and 13 captures passed` and exits 0; captures are committed with this task
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: e2e walk artifact plus all captures; no assertion removed/skipped and no test count weakened
+- [x] Every student route and guard state is visited at 320/360/390/768/1024/1280/1440 where applicable; `scrollWidth <= clientWidth`, no uncaught page error and last interactive control above the bottom bar/safe area
+- [x] Walk drives shell/sidebar/bottom bar, avatar menu focus/Escape/focus return, logout, Home notice/cancel/metadata, all three calendar views, arrows/date picker/Hoje, deep far past/future navigation, invalid-query fallback, each Day action in both success/failure branches, pending/two consecutive refreshes, empty/error states and reduced-motion behavior
+- [x] Captures exist at approved sizes: `captures/home-mobile.running.png`, `captures/home-desktop.running.png`, `captures/menu-avatar-mobile.running.png`, `captures/creditos-mobile.running.png`, `captures/perfil-mobile.running.png`, `captures/agendar-aula-mobile.running.png`, `captures/calendario-dia-mobile.running.png`, `captures/calendario-dia-desktop.running.png`, `captures/calendario-semana-mobile.running.png`, `captures/calendario-semana-desktop.running.png`, `captures/calendario-mes-mobile.running.png`, `captures/calendario-mes-desktop.running.png`, `captures/calendario-erro-mobile.running.png`
+- [x] Walk prints exactly `walk: every student route, view, action and 13 captures passed` and exits 0; captures are committed with this task
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: e2e walk artifact plus all captures; no assertion removed/skipped and no test count weakened
 
 **Tests**: e2e
 **Gate**: build
@@ -1087,8 +1087,8 @@ Proof: run brand | ✓ src/app/__tests__/student-area-repagination.test.ts > stu
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** none (Design and Tasks prepared; awaiting explicit user approval of Tasks before Execute)
-**Walked:** none (not executed; Tasks approval pending)
+**Dispatched:** none (T1-T34 executed in-session; independent Verifier and screens review dispatched at the final T34 HEAD)
+**Walked:** 2026-12-25 - `node .specs/features/area-aluno-repaginacao/walk.mjs` against the local dev server on `http://localhost:3001` with seeded temporary fixtures: every check PASS and exact final line `walk: every student route, view, action and 13 captures passed`; the 13 required `captures/*.running.png` were regenerated at 390x844/1280x900 and inspected, with no console/page errors or HTTP >=400 and all temporary fixture rows, table renames and snapshots restored in `finally`.
 
 ---
 
