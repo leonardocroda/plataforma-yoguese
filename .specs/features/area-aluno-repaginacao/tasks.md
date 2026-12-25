@@ -775,11 +775,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Bare `/aluno/calendario` resolves to `Semana` for the studio week containing today; valid query values preserve date/view; invalid/malformed values fall back safely without reading another student's data
-- [ ] Service failures render the error retry state for the resolved `view`/`data`; success renders `StudentPage` + calendar frame; guard redirects stay in layout/actor guard
-- [ ] Update `src/app/__tests__/student-calendar.test.ts` route tests for query parsing, default, error/retry and no-actor/null behavior; add walk assertions for navigation URLs, date picker, Hoje, invalid params and all views
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: all route markup tests pass; no test removed or skipped
+- [x] Bare `/aluno/calendario` resolves to `Semana` for the studio week containing today; valid query values preserve date/view; invalid/malformed values fall back safely without reading another student's data
+- [x] Service failures render the error retry state for the resolved `view`/`data`; success renders `StudentPage` + calendar frame; guard redirects stay in layout/actor guard
+- [x] Update `src/app/__tests__/student-calendar.test.ts` route tests for query parsing, default, error/retry and no-actor/null behavior; add walk assertions for navigation URLs, date picker, Hoje, invalid params and all views
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: all route markup tests pass; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

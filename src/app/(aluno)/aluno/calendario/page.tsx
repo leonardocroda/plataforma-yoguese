@@ -1,31 +1,57 @@
-import { getStudentCalendar } from "../../../../modules/student-area/services/calendar";
+import { todayInStudio } from "../../../../modules/classes/domain/occurrences";
+import {
+  resolveStudentCalendarParams,
+  type StudentCalendarAgenda,
+} from "../../../../modules/student-area/domain/calendar";
+import { getStudentCalendarAgenda } from "../../../../modules/student-area/services/calendar";
 import { requireStudentPageActor } from "../../../../modules/student-area/services/session";
-import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
-import { StudentCalendarView } from "./student-calendar-view";
+import { StudentCalendarFrame } from "./student-calendar-view";
 
-// Calendario do aluno (ALU-81 a ALU-86): le proximas aulas e historico do
-// aluno da sessao e delega a composicao visual. Falha de leitura vira estado
-// de erro com tentativa.
+// Calendario do aluno (ALUV-11 a ALUV-16, ALUV-22, ALUV-28, ALUV-44,
+// ALUV-45, ALUV-52, ALUV-57): a URL escolhe a janela Dia/Semana/Mes com
+// fallback seguro para Semana de hoje; a leitura usa somente o aluno da sessao
+// e falhas viram erro com tentativa preservando view/data resolvidos.
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentCalendarPage() {
+type StudentCalendarSearchParams = {
+  view?: string | string[];
+  data?: string | string[];
+};
+
+function singleValue(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+export default async function StudentCalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<StudentCalendarSearchParams>;
+}) {
   const { db } = await import("../../../../db");
+  const params = await searchParams;
+  const today = todayInStudio();
+  const window = resolveStudentCalendarParams({
+    view: singleValue(params.view),
+    data: singleValue(params.data),
+    today,
+  });
+
   const actor = await requireStudentPageActor(db);
   if (!actor) return null;
 
-  let calendar;
+  let agenda: StudentCalendarAgenda | null = null;
   try {
-    calendar = await getStudentCalendar(db, actor.studentId);
+    agenda = await getStudentCalendarAgenda(db, actor.studentId, window);
   } catch {
-    return (
-      <StatePanel
-        kind="error"
-        title="Não foi possível carregar o calendário"
-        retryHref="/aluno/calendario"
-      />
-    );
+    agenda = null;
   }
 
-  return <StudentCalendarView calendar={calendar} />;
+  return (
+    <StudentCalendarFrame
+      window={agenda?.window ?? window}
+      today={today}
+      days={agenda?.days}
+    />
+  );
 }
