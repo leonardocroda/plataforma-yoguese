@@ -14,9 +14,11 @@ vi.mock("../../modules/student-area/actions", () => ({
 }));
 
 import { CalendarDayView } from "../(aluno)/aluno/calendario/student-calendar-day";
+import { CalendarWeekView } from "../(aluno)/aluno/calendario/student-calendar-week";
 import type {
   StudentCalendarDay,
   StudentCalendarOccurrence,
+  StudentCalendarWindow,
 } from "../../modules/student-area/domain/calendar";
 
 // ALUV-18 a ALUV-23, ALUV-27 a ALUV-35, ALUV-59 a ALUV-72, ALUV-74, ALUV-75:
@@ -237,5 +239,339 @@ describe("student calendar day source", () => {
     expect(source).not.toContain("MakeupBookingAction");
     expect(source).not.toContain("ConfirmDialog");
     expect(source).not.toContain("overflow-y");
+  });
+});
+
+const weekWindow: StudentCalendarWindow = {
+  view: "semana",
+  date: "2026-12-24",
+  from: "2026-12-21",
+  to: "2026-12-27",
+};
+
+const WEEK_DATES = [
+  "2026-12-21",
+  "2026-12-22",
+  "2026-12-23",
+  "2026-12-24",
+  "2026-12-25",
+  "2026-12-26",
+  "2026-12-27",
+] as const;
+
+function weekDay(
+  date: string,
+  occurrences: StudentCalendarOccurrence[] = [],
+  overrides: Partial<StudentCalendarDay> = {},
+): StudentCalendarDay {
+  return {
+    date,
+    occurrences,
+    ownCount: occurrences.filter((occ) => occ.own).length,
+    eligibleOptionCount: occurrences.filter((occ) => occ.makeupOption).length,
+    ...overrides,
+  };
+}
+
+function renderWeek(days: StudentCalendarDay[], window = weekWindow): string {
+  return renderToStaticMarkup(
+    createElement(CalendarWeekView, { window, days }),
+  );
+}
+
+function normalizar(html: string): string {
+  return html.replace(/&amp;/g, "&");
+}
+
+function sectionWithAttr(html: string, attr: string): string {
+  const match = html.match(
+    new RegExp(`<section[^>]*${attr}[^>]*>[\\s\\S]*?</section>`),
+  );
+  expect(match, `seção ausente: ${attr}`).not.toBeNull();
+  return match![0];
+}
+
+function pickerDays(html: string): Map<string, string> {
+  const chooser = sectionWithAttr(html, 'data-week-picker="true"');
+  const result = new Map<string, string>();
+  const pattern =
+    /<a[^>]*data-week-picker-day="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  for (const match of chooser.matchAll(pattern)) {
+    result.set(match[1], match[2]);
+  }
+  return result;
+}
+
+describe("student calendar week view", () => {
+  it("renders seven desktop columns from Monday to Sunday with Dia links and full studio cards", () => {
+    const ownMonday = occurrence({
+      key: "mon-own",
+      classSlotId: "mon-own",
+      date: "2026-12-21",
+      startTime: "08:00:00",
+      classTypeName: "Yoga Segunda",
+      own: true,
+      ownTypeLabel: "Fixa",
+      noticeState: "can-notice",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+    const bookableMonday = occurrence({
+      key: "mon-opt",
+      classSlotId: "mon-opt",
+      date: "2026-12-21",
+      startTime: "18:00:00",
+      classTypeName: "Yoga Vaga Segunda",
+      makeupOption: {
+        creditId: "credit-1",
+        availableSpots: 4,
+        capacity: 8,
+      },
+    });
+    const tuesdayA = occurrence({
+      key: "tue-b",
+      classSlotId: "tue-b",
+      date: "2026-12-22",
+      startTime: "09:00:00",
+      classTypeName: "Yoga Terça B",
+      makeupOption: {
+        creditId: "credit-2",
+        availableSpots: 3,
+        capacity: 8,
+      },
+    });
+    const tuesdayB = occurrence({
+      key: "tue-a",
+      classSlotId: "tue-a",
+      date: "2026-12-22",
+      startTime: "09:00:00",
+      classTypeName: "Yoga Terça A",
+      own: true,
+      ownTypeLabel: "Aula extra",
+      cancelMakeupBookingId: "booking-1",
+      occupancy: { ownType: "MAKEUP", makeupCount: 1 },
+      makeupOption: {
+        creditId: "credit-3",
+        availableSpots: 2,
+        capacity: 8,
+      },
+    });
+    const days = [
+      weekDay("2026-12-21", [ownMonday, bookableMonday]),
+      weekDay("2026-12-22", [tuesdayA, tuesdayB]),
+      weekDay("2026-12-23", []),
+      weekDay("2026-12-24", []),
+      weekDay("2026-12-25", []),
+      weekDay("2026-12-26", []),
+      weekDay("2026-12-27", []),
+    ];
+
+    const html = renderWeek(days);
+    const grid = sectionWithAttr(html, 'data-week-grid="true"');
+    const normalized = normalizar(html);
+
+    expect(html).toContain('data-calendar-view="semana"');
+    expect(grid).toContain("hidden min-w-0 grid-cols-7 gap-2 lg:grid");
+    expect(grid.match(/data-week-day="/g) ?? []).toHaveLength(7);
+    expect(normalized.match(/data-week-picker-day="/g) ?? []).toHaveLength(7);
+
+    const labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+    WEEK_DATES.forEach((date, index) => {
+      expect(normalized).toContain(
+        `/aluno/calendario?view=dia&data=${date}`,
+      );
+      const column = grid.match(
+        new RegExp(`data-week-day="${date}"[\\s\\S]*?(?=<div[^>]*data-week-day=|$)`),
+      )?.[0];
+      expect(column, `coluna ausente: ${date}`).toBeDefined();
+      expect(column!).toContain(labels[index]);
+      expect(column!).toContain(
+        `${date.slice(8, 10)}/${date.slice(5, 7)}`,
+      );
+    });
+
+    expect(
+      normalized.match(
+        /<a[^>]*href="\/aluno\/calendario\?view=dia&data=2026-12-21"/g,
+      ) ?? [],
+    ).toHaveLength(2);
+
+    expect(grid).toContain("1 turma com vaga");
+    expect(grid).toContain("2 turmas com vaga");
+    expect(grid.match(/data-calendar-card="week"/g) ?? []).toHaveLength(4);
+    expect(grid).toContain("08h");
+    expect(grid).toContain("Yoga Segunda");
+    expect(grid).toContain("Fixa");
+    expect(grid).toContain("Aula extra");
+    expect(grid).toContain("Agendada");
+    expect(grid).toContain("border-[var(--preto)] bg-[var(--pessego)]");
+    expect(grid).toContain("border-[var(--linha)] bg-[var(--pena)]");
+    expect(grid).toContain('aria-label="4 vagas livres de 8"');
+    expect(grid).toContain('aria-label="3 vagas livres de 8"');
+
+    expect(grid).toContain("Yoga Terça A");
+    expect(grid.indexOf("Yoga Terça A")).toBeLessThan(
+      grid.indexOf("Yoga Terça B"),
+    );
+  });
+
+  it("renders the mobile chooser with all seven days, total count, own indicator and availability", () => {
+    const ownMonday = occurrence({
+      key: "mon-own",
+      classSlotId: "mon-own",
+      date: "2026-12-21",
+      own: true,
+      ownTypeLabel: "Fixa",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+    const bookableMonday = occurrence({
+      key: "mon-opt",
+      classSlotId: "mon-opt",
+      date: "2026-12-21",
+      makeupOption: {
+        creditId: "credit-1",
+        availableSpots: 4,
+        capacity: 8,
+      },
+    });
+    const tuesday = occurrence({
+      key: "tue-1",
+      classSlotId: "tue-1",
+      date: "2026-12-22",
+      own: true,
+      ownTypeLabel: "Fixa",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+
+    const days = [
+      weekDay("2026-12-21", [ownMonday, bookableMonday]),
+      weekDay("2026-12-22", [tuesday]),
+      weekDay("2026-12-23", []),
+      weekDay("2026-12-24", []),
+      weekDay("2026-12-25", []),
+      weekDay("2026-12-26", []),
+      weekDay("2026-12-27", []),
+    ];
+
+    const html = renderWeek(days);
+    const chooser = sectionWithAttr(html, 'data-week-picker="true"');
+    const picker = pickerDays(html);
+
+    expect(chooser).toContain("lg:hidden");
+    expect(chooser).toContain('aria-label="Escolha um dia da semana"');
+    expect(picker.size).toBe(7);
+
+    const monday = picker.get("2026-12-21") ?? "";
+    expect(monday).toContain("Seg · 21/12");
+    expect(monday).toContain("2 aulas");
+    expect(monday).toContain("1 sua aula");
+    expect(monday).toContain("1 turma com vaga");
+    expect(monday).toContain("Abrir dia");
+
+    const tuesdayHtml = picker.get("2026-12-22") ?? "";
+    expect(tuesdayHtml).toContain("Ter · 22/12");
+    expect(tuesdayHtml).toContain("1 aula");
+    expect(tuesdayHtml).toContain("1 sua aula");
+    expect(tuesdayHtml).not.toContain("turma com vaga");
+
+    const wednesday = picker.get("2026-12-23") ?? "";
+    expect(wednesday).toContain("Qua · 23/12");
+    expect(wednesday).toContain("0 aulas");
+    expect(wednesday).not.toContain("sua aula");
+    expect(wednesday).not.toContain("turma com vaga");
+
+    expect(chooser).not.toContain("data-calendar-card");
+    expect(chooser).not.toContain("Yoga Segunda");
+    expect(chooser).toContain("Abrir dia");
+  });
+
+  it("keeps Week read-only even when Dia actions would be eligible", () => {
+    const days = WEEK_DATES.map((date, index) =>
+      weekDay(
+        date,
+        index === 0
+          ? [
+              occurrence({
+                key: "fixed",
+                classSlotId: "fixed",
+                date,
+                own: true,
+                ownTypeLabel: "Fixa",
+                noticeState: "can-notice",
+                occupancy: { ownType: "FIXED", fixedCount: 5 },
+              }),
+              occurrence({
+                key: "registered",
+                classSlotId: "registered",
+                date,
+                own: true,
+                ownTypeLabel: "Fixa",
+                noticeState: "registered",
+                notice: {
+                  status: "CANCELADA",
+                  message:
+                    "Aviso registrado. Você ganhou 1 crédito de reposição.",
+                },
+                occupancy: { ownType: "FIXED", fixedCount: 5 },
+              }),
+              occurrence({
+                key: "cancel",
+                classSlotId: "cancel",
+                date,
+                own: true,
+                ownTypeLabel: "Aula extra",
+                cancelMakeupBookingId: "booking-1",
+                occupancy: { ownType: "MAKEUP", makeupCount: 1 },
+              }),
+              occurrence({
+                key: "book",
+                classSlotId: "book",
+                date,
+                makeupOption: {
+                  creditId: "credit-1",
+                  availableSpots: 4,
+                  capacity: 8,
+                },
+              }),
+            ]
+          : [],
+      ),
+    );
+
+    const html = renderWeek(days);
+
+    expect(html).not.toContain("Avisar que não vou");
+    expect(html).not.toContain("Aviso registrado");
+    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain(">Agendar</button>");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<dialog");
+    expect(html).not.toContain("Confirmar agendamento");
+  });
+});
+
+describe("student calendar week source", () => {
+  it("uses only pure links and indicators with no nested scroll or mutation", () => {
+    const source = readFileSync(
+      "src/app/(aluno)/aluno/calendario/student-calendar-week.tsx",
+      "utf8",
+    );
+
+    expect(source).toContain("StudentCalendarCard");
+    expect(source).toContain('variant="week"');
+    expect(source).toContain("buildStudentCalendarHref");
+    expect(source).toContain("formatAvailabilityIndicator");
+    expect(source).toContain("formatOwnClassIndicator");
+    expect(source).toContain("formatStudioClassCount");
+    expect(source).toContain("MONTH_WEEKDAY_LABELS");
+    expect(source).toContain("lg:grid");
+    expect(source).toContain("lg:hidden");
+    expect(source).not.toContain("overflow-y");
+    expect(source).not.toContain("overflow-x-auto");
+    expect(source).not.toContain("transition");
+    expect(source).not.toContain("router.push");
+    expect(source).not.toContain("window.location");
+    expect(source).not.toContain("NoticeAction");
+    expect(source).not.toContain("CancelMakeupAction");
+    expect(source).not.toContain("MakeupBookingAction");
   });
 });

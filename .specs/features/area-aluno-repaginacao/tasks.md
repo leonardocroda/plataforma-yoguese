@@ -710,12 +710,12 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Desktop >=1024 shows seven Monday-Sunday columns with weekday/date headers linking to Dia, compact cards with time/modality/status/type/occupancy, and discreet `1 turma com vaga`/`N turmas com vaga` only when options exist
-- [ ] Below 1024 shows all seven days as chooser links with weekday/date, total studio class count, `1 sua aula`/`N suas aulas` when own occurrences exist, availability indicator when options exist, opening Dia on activation
-- [ ] No notice/cancel/booking action controls render in Semana; each day link preserves its date in `view=dia&data`; no horizontal overflow/nested scroll
-- [ ] Markup tests cover desktop grid/mobile chooser, empty days, own and availability indicators, day links/no actions; walk verifies at 390 and 1280
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-views.test.ts --reporter=verbose`
-- [ ] Test count: all Semana grid/chooser/indicator tests pass; no test removed or skipped
+- [x] Desktop >=1024 shows seven Monday-Sunday columns with weekday/date headers linking to Dia, compact cards with time/modality/status/type/occupancy, and discreet `1 turma com vaga`/`N turmas com vaga` only when options exist
+- [x] Below 1024 shows all seven days as chooser links with weekday/date, total studio class count, `1 sua aula`/`N suas aulas` when own occurrences exist, availability indicator when options exist, opening Dia on activation
+- [x] No notice/cancel/booking action controls render in Semana; each day link preserves its date in `view=dia&data`; no horizontal overflow/nested scroll
+- [x] Markup tests cover desktop grid/mobile chooser, empty days, own and availability indicators, day links/no actions; walk verifies at 390 and 1280
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-views.test.ts --reporter=verbose`
+- [x] Test count: all Semana grid/chooser/indicator tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
