@@ -624,11 +624,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Picker is a GET form to `/aluno/calendario` with hidden `view` and date `name="data"`, visible current date label, `aria-label="Data"` and accessible 44px target
-- [ ] Selecting a date submits once and URL updates `view`+`data`; no client-side mutation/no nested scroll/no stale uncontrolled value after server date changes
-- [ ] Markup tests cover form action, hidden view, input attributes, label and min target classes
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-date-picker.test.ts --reporter=verbose`
-- [ ] Test count: all picker attribute/form tests pass; no test removed or skipped
+- [x] Picker is a GET form to `/aluno/calendario` with hidden `view` and date `name="data"`, visible current date label, `aria-label="Data"` and accessible 44px target
+- [x] Selecting a date submits once and URL updates `view`+`data`; no client-side mutation/no nested scroll/no stale uncontrolled value after server date changes
+- [x] Markup tests cover form action, hidden view, input attributes, label and min target classes
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-date-picker.test.ts --reporter=verbose`
+- [x] Test count: all picker attribute/form tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
