@@ -6,19 +6,28 @@ import {
 } from "../../../../modules/credits/domain/labels";
 import { formatLongDate } from "../../../../modules/student-area/domain/presentation";
 import type { StudentCreditsView as StudentCreditsViewModel } from "../../../../modules/student-area/services/credits";
+import {
+  PageHeader,
+  StatePanel,
+} from "../../../../modules/ui/components/admin-primitives";
+import { StudentPage } from "../student-page";
 
-// Meus creditos (ALU-87 a ALU-94): resumo dos disponiveis e lista dos
-// creditos do proprio aluno com status efetivo, origem, datas, uso e
-// historico.
+// Meus creditos (ALUV-36, ALUV-37, ALUV-44, ALUV-45, ALUV-46, ALUV-53):
+// cabecalho e paineis leves no padrao administrativo. Preserva resumo dos
+// disponiveis, vencimento, status efetivo, origem, datas, uso e historico de
+// cada credito, sem estado vazio parecido com erro.
 
 /** Cartao de um credito com detalhes e historico, separado para testes. */
 export function CreditCard({ credit }: { credit: StudentCreditsViewModel["credits"][number] }) {
   return (
-    <li data-testid="credit-card" className="rounded-[var(--r-lg)] border-2 border-[var(--preto)] p-5">
+    <li
+      data-testid="credit-card"
+      className="rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] p-5 sm:p-6"
+    >
       <p className="text-[20px] font-extrabold tracking-[-0.02em]">
         {creditStatusLabel(credit.status)}
       </p>
-      <p className="mt-1 text-[15px] text-[color:var(--grafite)]">
+      <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
         Origem: {creditSourceLabel(credit.source)}
       </p>
       <p className="mt-1 text-[15px] text-[color:var(--grafite)]">
@@ -26,18 +35,18 @@ export function CreditCard({ credit }: { credit: StudentCreditsViewModel["credit
         {formatGradeDate(credit.expiresAt)}
       </p>
       {credit.usedOccurrence ? (
-        <p className="mt-2 rounded-[var(--r-md)] bg-[var(--pena)] p-3 text-[15px]">
+        <p className="mt-3 rounded-[var(--r-md)] border border-[var(--linha)] bg-[var(--papel)] p-3 text-[15px]">
           Usado na aula de {formatLongDate(credit.usedOccurrence.date)}, às{" "}
           {hourLabel(credit.usedOccurrence.startTime)} -{" "}
           {credit.usedOccurrence.classTypeName}.
         </p>
       ) : null}
       {credit.transactions.length > 0 ? (
-        <div className="mt-3">
+        <div className="mt-4 border-t border-[var(--linha)] pt-4">
           <h3 className="text-[16px] font-extrabold tracking-[-0.02em]">Histórico</h3>
-          <ul className="mt-2 space-y-1">
+          <ul className="mt-1 divide-y divide-[var(--linha)]">
             {credit.transactions.map((transaction) => (
-              <li key={transaction.id} className="text-[15px]">
+              <li key={transaction.id} className="py-2 text-[15px]">
                 {creditTransactionLabel(transaction.action)},{" "}
                 {formatGradeDate(transaction.createdAt)}
               </li>
@@ -52,42 +61,54 @@ export function CreditCard({ credit }: { credit: StudentCreditsViewModel["credit
 /** Composicao visual da tela de creditos, separada da leitura para testes. */
 export function StudentCreditsView({ view }: { view: StudentCreditsViewModel }) {
   const empty = view.credits.length === 0;
+  const creditLabel =
+    view.count === 1 ? "crédito disponível" : "créditos disponíveis";
 
   return (
-    <div className="mx-auto flex w-full max-w-[760px] min-w-0 flex-col gap-6 pb-4">
-      <header>
-        <h1 className="text-[34px] font-extrabold leading-[0.95] tracking-[-0.04em]">
-          Meus créditos
-        </h1>
-      </header>
+    <StudentPage>
+      <PageHeader
+        title="Meus créditos"
+        description="Créditos de reposição, origem e histórico de uso."
+      />
 
       {empty ? (
-        <section data-state="empty" className="rounded-[var(--r-lg)] border-2 border-dashed border-[var(--grafite)] p-5 sm:p-6">
-          <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">
-            Você não tem créditos agora
-          </h2>
-          <p className="mt-2 text-[15px] text-[color:var(--grafite)]">
-            Faltas avisadas com 24 horas ou mais geram crédito de reposição.
-          </p>
-        </section>
+        <StatePanel
+          kind="empty"
+          title="Você não tem créditos agora"
+          body="Faltas avisadas com 24 horas ou mais geram crédito de reposição."
+        />
       ) : (
         <>
-          <section data-testid="credits-summary" className="rounded-[var(--r-lg)] border-2 border-[var(--preto)] p-5">
-            <p className="text-[22px] font-extrabold tracking-[-0.02em]">
-              {view.count} {view.count === 1 ? "crédito disponível" : "créditos disponíveis"}
-            </p>
-            {view.expiryHint ? (
-              <p className="mt-1 text-[15px] text-[color:var(--grafite)]">{view.expiryHint}</p>
-            ) : null}
+          <section
+            aria-label="Créditos disponíveis"
+            data-testid="credits-summary"
+            className="flex flex-wrap items-center gap-4 rounded-[var(--r-lg)] border border-[var(--linha)] bg-[var(--pena)] p-5"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-14 w-14 flex-none items-center justify-center rounded-full border border-[var(--preto)] bg-[var(--pessego)] text-[28px] font-extrabold tracking-[-0.03em]"
+            >
+              {view.count}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[17px] font-bold leading-tight text-[color:var(--preto)]">
+                {creditLabel}
+              </p>
+              {view.expiryHint ? (
+                <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
+                  {view.expiryHint}
+                </p>
+              ) : null}
+            </div>
           </section>
 
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-3">
             {view.credits.map((credit) => (
               <CreditCard key={credit.id} credit={credit} />
             ))}
           </ul>
         </>
       )}
-    </div>
+    </StudentPage>
   );
 }

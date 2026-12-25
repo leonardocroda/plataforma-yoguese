@@ -92,8 +92,24 @@ describe("student credits page", () => {
   it("shows available count and earliest expiry", () => {
     const html = renderToStaticMarkup(createElement(StudentCreditsView, { view: fullView }));
 
-    expect(html).toContain("2 créditos disponíveis");
+    expect(html).toContain('data-testid="credits-summary"');
+    expect(html).toContain('aria-label="Créditos disponíveis"');
+    expect(html).toContain(">2</span>");
+    expect(html).toContain("créditos disponíveis");
     expect(html).toContain("Vence em 3 dias");
+  });
+
+  it("uses the shared student page and light panel pattern", () => {
+    const html = renderToStaticMarkup(createElement(StudentCreditsView, { view: fullView }));
+    const headings = html.match(/<h1\b/g) ?? [];
+
+    expect(html).toContain('data-student-page="true"');
+    expect(headings).toHaveLength(1);
+    expect(html).toContain(">Meus créditos</h1>");
+    expect(html).toContain("Créditos de reposição, origem e histórico de uso.");
+    expect(html).toContain("border border-[var(--linha)] bg-[var(--pena)]");
+    expect(html).not.toContain("max-w-[760px]");
+    expect(html).not.toContain("border-2 border-[var(--preto)]");
   });
 
   it("shows the used class date and time", () => {
@@ -165,6 +181,7 @@ describe("student credits page", () => {
     expect(html).toContain("Gerado em 22/12/2026");
     expect(html).toContain("válido até 29/12/2026");
     expect(html).toContain("Histórico");
+    expect(html).toContain("divide-y divide-[var(--linha)]");
     expect(html).toContain("Concessão, 22/12/2026");
     expect(html).toContain("Reserva, 23/12/2026");
   });
@@ -180,8 +197,12 @@ describe("student credits page", () => {
     const html = renderToStaticMarkup(createElement(StudentCreditsView, { view }));
 
     expect(html).toContain('data-state="empty"');
+    expect(html).toContain('data-student-page="true"');
     expect(html).toContain("Você não tem créditos agora");
+    expect(html).toContain("Faltas avisadas com 24 horas ou mais geram crédito de reposição.");
     expect(html).toContain("Meus créditos");
+    expect(html).not.toContain("Tentar de novo");
+    expect(html).not.toContain("data-testid=\"credits-summary\"");
   });
 
   it("renders the reading error with retry", async () => {

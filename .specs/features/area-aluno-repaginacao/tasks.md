@@ -540,11 +540,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Screen has one `h1` `Meus créditos`, `PageHeader`, light `--pena` panels/rows with `--linha` separators, shared spacing and every existing credit field/status/history preserved
-- [ ] Empty state remains distinct and shows the existing copy without error retry; error branch is owned by the route task
-- [ ] Update `src/app/__tests__/student-credits.test.ts` markup/composition assertions for the new admin pattern while keeping every data assertion
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-credits.test.ts --reporter=verbose`
-- [ ] Test count: all status/data/empty/error tests pass; no test removed or skipped
+- [x] Screen has one `h1` `Meus créditos`, `PageHeader`, light `--pena` panels/rows with `--linha` separators, shared spacing and every existing credit field/status/history preserved
+- [x] Empty state remains distinct and shows the existing copy without error retry; error branch is owned by the route task
+- [x] Update `src/app/__tests__/student-credits.test.ts` markup/composition assertions for the new admin pattern while keeping every data assertion
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-credits.test.ts --reporter=verbose`
+- [x] Test count: all status/data/empty/error tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
