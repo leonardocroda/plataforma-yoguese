@@ -1,11 +1,15 @@
 import { getStudentCreditsView } from "../../../../modules/student-area/services/credits";
 import { requireStudentPageActor } from "../../../../modules/student-area/services/session";
-import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
+import {
+  PageHeader,
+  StatePanel,
+} from "../../../../modules/ui/components/admin-primitives";
 import { StudentCreditsView } from "./student-credits-view";
+import { StudentPage } from "../student-page";
 
-// Meus creditos (ALU-87 a ALU-94): le os creditos do aluno da sessao e
-// delega a composicao visual. Falha de leitura vira estado de erro com
-// tentativa.
+// Meus creditos (ALUV-36, ALUV-37, ALUV-44, ALUV-45, ALUV-52): le os creditos
+// do aluno da sessao e delega a composicao visual. Falha de leitura vira
+// estado de erro distinto, com tentativa, sem vazar erro interno.
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +23,17 @@ export default async function StudentCreditsPage() {
     view = await getStudentCreditsView(db, actor.studentId);
   } catch {
     return (
-      <StatePanel
-        kind="error"
-        title="Não foi possível carregar os créditos"
-        retryHref="/aluno/creditos"
-      />
+      <StudentPage>
+        <PageHeader
+          title="Meus créditos"
+          description="Créditos de reposição, origem e histórico de uso."
+        />
+        <StatePanel
+          kind="error"
+          title="Não foi possível carregar os créditos"
+          retryHref="/aluno/creditos"
+        />
+      </StudentPage>
     );
   }
 

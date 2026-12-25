@@ -561,11 +561,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Read failure renders a distinct error state with `Tentar de novo` linking `/aluno/creditos`, no raw error and no empty-credit copy
-- [ ] Existing successful data pass-through remains unchanged
-- [ ] Update `src/app/__tests__/student-credits.test.ts` page error/header assertions; add walk assertions for credits header/panels/status/history and error/retry
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: all credits page tests pass; no test removed or skipped
+- [x] Read failure renders a distinct error state with `Tentar de novo` linking `/aluno/creditos`, no raw error and no empty-credit copy
+- [x] Existing successful data pass-through remains unchanged
+- [x] Update `src/app/__tests__/student-credits.test.ts` page error/header assertions; add walk assertions for credits header/panels/status/history and error/retry
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: all credits page tests pass; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build
