@@ -56,7 +56,7 @@ describe("student profile page", () => {
     vi.clearAllMocks();
   });
 
-  it("renders only the student's own name, phone, email, birth date, plan, enrollment date and fixed classes", async () => {
+  it("C38 renders only the student's own fields in the admin page and light-panel pattern", async () => {
     sessionMock.requireStudentPageActor.mockResolvedValue({
       studentId: "student-1",
       name: "Ana Souza",
@@ -101,7 +101,13 @@ describe("student profile page", () => {
 
     const html = renderToStaticMarkup(await StudentProfilePage());
 
-    expect(html).toContain("Meu perfil");
+    expect(html).toContain('data-student-page="true"');
+    expect(html.match(/<h1\b/g) ?? []).toHaveLength(1);
+    expect(html).toContain(">Meu perfil</h1>");
+    expect(html).toContain("Seus dados e aulas fixas ativas.");
+    expect(html).toContain("border border-[var(--linha)] bg-[var(--pena)]");
+    expect(html).toContain("divide-y divide-[var(--linha)]");
+    expect(html).not.toContain("max-w-[760px]");
     expect(html).toContain("Ana Souza");
     expect(html).toContain("(11) 99999-8888");
     expect(html).toContain("ana@example.com");
@@ -118,11 +124,12 @@ describe("student profile page", () => {
     );
   });
 
-  it("has no editing controls or data-changing actions", () => {
+  it("C39 has no editing controls or data-changing actions", () => {
     const html = renderToStaticMarkup(
       createElement(StudentProfileView, { data: fullData }),
     );
 
+    expect(html).toContain('data-student-page="true"');
     expect(html).not.toContain("<input");
     expect(html).not.toContain("<select");
     expect(html).not.toContain("<textarea");

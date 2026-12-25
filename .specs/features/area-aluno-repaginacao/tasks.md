@@ -582,11 +582,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] One `h1` `Meu perfil`, `PageHeader`, light panels for `Seus dados` and `Aulas fixas ativas` with shared rhythm/separators and every field/fallback/empty state preserved
-- [ ] No `input`, `select`, `textarea` or editing action is rendered and no other student's data can appear
-- [ ] Update `src/app/__tests__/student-profile.test.ts` markup/composition/no-controls assertions
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-profile.test.ts --reporter=verbose`
-- [ ] Test count: all profile read-only/fallback/empty tests pass; no test removed or skipped
+- [x] One `h1` `Meu perfil`, `PageHeader`, light panels for `Seus dados` and `Aulas fixas ativas` with shared rhythm/separators and every field/fallback/empty state preserved
+- [x] No `input`, `select`, `textarea` or editing action is rendered and no other student's data can appear
+- [x] Update `src/app/__tests__/student-profile.test.ts` markup/composition/no-controls assertions
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-profile.test.ts --reporter=verbose`
+- [x] Test count: all profile read-only/fallback/empty tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
