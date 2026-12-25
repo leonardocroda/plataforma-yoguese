@@ -816,12 +816,12 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Guards assert only existing `--` color tokens/Outfit and allowed brand primitives are introduced in touched student files; forbidden legacy terms are absent and neutral `aluno` wording is used
-- [ ] Shared icon additions are additive and existing admin/public surface tests remain unchanged/green; no nested scroll container or motion transition is added under reduced motion
-- [ ] It maps every `ALUV-01`..`ALUV-76` criterion in `spec.md` to exactly one `ALUV-NN` check in `tasks.md` (the 76 check coverage gate)
-- [ ] Add/adjust the named test assertions required by checks C49, C53, C54, C55, C56, C76; keep existing brand tests intact
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-area-repagination.test.ts src/app/__tests__/brand-tokens.test.ts src/app/__tests__/brand-font.test.ts src/app/__tests__/brand-copy.test.ts src/modules/ui/__tests__/vacancy-ducks.test.ts --reporter=verbose`
-- [ ] Test count: all new guard assertions plus existing brand tests pass; no test removed or skipped
+- [x] Guards assert only existing `--` color tokens/Outfit and allowed brand primitives are introduced in touched student files; forbidden legacy terms are absent and neutral `aluno` wording is used
+- [x] Shared icon additions are additive and existing admin/public surface tests remain unchanged/green; no nested scroll container or motion transition is added under reduced motion
+- [x] It maps every `ALUV-01`..`ALUV-76` criterion in `spec.md` to exactly one `ALUV-NN` check in `tasks.md` (the 76 check coverage gate)
+- [x] Add/adjust the named test assertions required by checks C49, C53, C54, C55, C56, C76; keep existing brand tests intact
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-area-repagination.test.ts src/app/__tests__/brand-tokens.test.ts src/app/__tests__/brand-font.test.ts src/app/__tests__/brand-copy.test.ts src/modules/ui/__tests__/vacancy-ducks.test.ts --reporter=verbose`
+- [x] Test count: all new guard assertions plus existing brand tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
