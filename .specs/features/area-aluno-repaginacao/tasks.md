@@ -645,11 +645,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Header shows one `h1` `Meu calendário`, period context, `Hoje`, and the three tabs with active `aria-current`; arrows use view-specific shift and the date picker keeps view
-- [ ] All controls are at least 44px, preserve query links and do not cause horizontal overflow or nested scroll
-- [ ] Markup tests assert exact links, previous/next shifts including month/day/week, active tab and date picker presence; walk covers controls at all viewports
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-nav.test.ts --reporter=verbose`
-- [ ] Test count: all nav/header/link tests pass; no test removed or skipped
+- [x] Header shows one `h1` `Meu calendário`, period context, `Hoje`, and the three tabs with active `aria-current`; arrows use view-specific shift and the date picker keeps view
+- [x] All controls are at least 44px, preserve query links and do not cause horizontal overflow or nested scroll
+- [x] Markup tests assert exact links, previous/next shifts including month/day/week, active tab and date picker presence; walk covers controls at all viewports
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-nav.test.ts --reporter=verbose`
+- [x] Test count: all nav/header/link tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
