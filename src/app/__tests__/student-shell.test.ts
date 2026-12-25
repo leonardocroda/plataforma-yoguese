@@ -300,7 +300,7 @@ describe("student shell", () => {
     });
   });
 
-  it("renders the loading text Respirando fundo…", () => {
+  it("C9 renders the loading text Respirando fundo… inside the shell content", () => {
     const html = renderToStaticMarkup(createElement(StudentLoading));
     const visible = html.replace(/<[^>]*>/g, " ").trim();
 
@@ -309,5 +309,11 @@ describe("student shell", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("overflow-x-clip");
     expect(html).toContain("min-h-[60vh]");
+    expect(html).not.toContain("<main");
+    expect(html).not.toContain("<header");
+    expect(html).not.toContain("<nav");
+    expect(readFileSync("src/app/(aluno)/aluno/loading.tsx", "utf8")).toContain(
+      "data-student-loading=\"true\"",
+    );
   });
 });

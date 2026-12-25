@@ -520,10 +520,10 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Loading markup is a non-overflowing status region inside the shell (no nested `main`), preserving exact `Respirando fundo…` copy and `role="status"`
-- [ ] Existing loading assertions in `src/app/__tests__/student-shell.test.ts` pass and assert the shell integration
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-shell.test.ts --reporter=verbose`
-- [ ] Test count: loading markup/status tests pass; no test removed or skipped
+- [x] Loading markup is a non-overflowing status region inside the shell (no nested `main`), preserving exact `Respirando fundo…` copy and `role="status"`
+- [x] Existing loading assertions in `src/app/__tests__/student-shell.test.ts` pass and assert the shell integration
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-shell.test.ts --reporter=verbose`
+- [x] Test count: loading markup/status tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
