@@ -548,10 +548,134 @@ permanece com a regra da AD-050; a intencao da PM de "reserva unica sem
 credito" fica fora desta feature. Trade-off: `birth_date` passa a aceitar nulo
 para `AVULSO`, e o enum de status ganha um quinto valor.
 
+### AD-055 - ACTIVE - Repaginação da área do aluno no padrão do admin e fora das capturas do guia (2026-12-23)
+
+User decision during the Specify de `area-aluno-repaginacao`, after the first
+student area delivery: a experiência do aluno deve ficar coerente com a do
+admin. Respostas às perguntas de produto, uma por área e com recomendação:
+- Casca: "Sidebar + bottom; Sair no avatar" — desktop >=1024px com sidebar
+  (logo, os quatro destinos com ícones, rodapé com avatar, nome e Sair);
+  abaixo de 1024px header compacto com logo e avatar, mais bottom bar com os
+  quatro destinos. Tocar no avatar abre um menu com o nome e Sair, como o
+  "Mais" do admin; não há destino "Mais" porque os quatro destinos cabem.
+- Meu calendário: "Substituir; navegação livre (Recomendado)" — as vistas
+  Dia/Semana/Mês com abas, setas, seletor de data e Hoje substituem as listas
+  "Próximas aulas" e "Histórico"; o corte de 20 no histórico deixa de existir.
+- Vista inicial: "Semana (Recomendado)" — `/aluno/calendario` sem parâmetros
+  abre na semana (segunda a domingo) de hoje no fuso do estúdio.
+- Abrangência: "Toda a área; repaginar a Home também" — todas as telas do
+  aluno (Home, Meu calendário, Meus créditos, Meu perfil, Agendar reposição e
+  estados) adotam a linguagem visual do admin com os tokens da marca; a Home
+  deixa de seguir a composição das capturas `guide-home-aluno.png` e
+  `guide-home-aviso.png`, que eram vinculantes na AD-054.
+
+Revisa a forma dos requisitos ALU-30 (casca), ALU-33 (composição da Home no
+guia), ALU-81, ALU-85 e ALU-86 (Meu calendário em listas e corte de 20). Os
+demais critérios de dados, regras e ações da área do aluno continuam válidos,
+assim como as guardas de sessão, o admin e o site público. Marca continua
+vinculante para tokens, Outfit, patinhos, pílulas e voz (AD-041, AD-049).
+
+### AD-056 - ACTIVE - Ações de aula no calendário do aluno na visão Dia (2026-12-23)
+
+User decision during the Specify de `area-aluno-repaginacao`, after reviewing
+the visual mockup and asking whether a student could give an absence notice for
+a class months ahead: the Home lists only the next occurrence of each active
+fixed enrollment, and the calendar was read-only. Answers:
+- Onde avisar: "Só na visão Dia (Recommended)" — `Avisar que não vou` aparece
+  nas aulas fixas futuras elegíveis listadas em `Dia`; `Semana` e `Mês` ficam
+  sem ações e continuam abrindo `Dia` ao ativar um dia. Quando já existe aviso,
+  `Dia` mostra `Aviso registrado` desabilitado com a mensagem de 24h ou mais /
+  menos de 24h, igual à Home.
+- Cancelar reposição: "Sim, também no Dia (Recommended)" — reposições futuras
+  `Agendada` listadas em `Dia` ganham `Cancelar reposição` com a confirmação
+  existente; os demais tipos e ocorrências passadas ou canceladas não mostram a
+  ação.
+
+As ações reutilizam as server actions, confirmações, feedback, guardas e regras
+existentes (`notifyFixedAbsenceAction` e `cancelMakeupAction`), sem novo contrato
+de mutation, schema ou migration. A Home mantém os atalhos das próximas aulas.
+Adiciona os requisitos ALUV-59 a ALUV-67 na spec `area-aluno-repaginacao`.
+
+### AD-057 - ACTIVE - Agendamento de reposição pelo calendário do aluno e indicador de vagas (2026-12-24)
+
+User decision during the Specify de `area-aluno-repaginacao`, after asking
+that booking a makeup follow the same logic as the other class actions and be
+possible from the calendar. Answers:
+- Agendar pelo calendário: "Lista na visão Dia (Recommended)" — na visão `Dia`,
+  abaixo das aulas do aluno, aparece `Agendar reposição neste dia` com as
+  turmas elegíveis daquela data (hora, modalidade, vagas), usando as mesmas
+  regras e o mesmo crédito da tela `/aluno/repor`; o botão `Agendar reposição`
+  usa a confirmação existente e, ao confirmar, o dia continua selecionado com a
+  nova reposição `Agendada` e a opção some das vagas.
+- Semana e Mês: "Sim, indicador discreto (Recommended)" — os dias com vaga
+  para repor mostram apenas `1 turma com vaga` / `N turmas com vaga`, sem
+  controles de agendamento; clicar no dia continua abrindo `Dia`.
+
+A tela `/aluno/repor` e o atalho `Repor` da Home permanecem como a lista
+completa e o motivo do vazio. O calendário reutiliza `getStudentMakeupOptions`
+e `bookMakeupAction`, sem novas regras, actions, schema ou migration. Adiciona
+os requisitos ALUV-68 a ALUV-73 na spec `area-aluno-repaginacao`.
+
+### AD-058 - ACTIVE - Agenda completa do estúdio no calendário do aluno, destaque das próprias aulas e terminologia `Aula extra` / `Agendar` (2026-12-24)
+
+User decisions during the mockup review of `area-aluno-repaginacao`, revising
+AD-057 and expanding the calendar and naming decisions. Answers:
+- Calendário: "Calendário completo do estúdio em Dia, Semana e Mês (Recommended)"
+  — as três vistas mostram todas as ocorrências de aula do estúdio, não apenas as
+  do aluno, como a Agenda do admin; continua abrindo em `Semana`, com navegação
+  livre e sem corte de 20 (AD-055).
+- Destaque e privacidade: as próprias aulas fixas/reservas confirmadas ficam
+  destacadas com preenchimento de destaque (`--pessego`) e as demais aulas do
+  estúdio ficam brancas/neutras (`--pena`), como eventos não confirmados. Nunca
+  aparecem nomes, avatares, identidades, avisos, créditos ou dados de outros
+  participantes; cards próprios usam rótulo de tipo `Fixa` (vínculo fixo) ou
+  `Aula extra` (qualquer reserva não fixa: MAKEUP, EXPERIMENTAL ou SINGLE), e os
+  status existentes (`Agendada`, `Presença`, `Cancelada`, `Falta`) permanecem.
+- Ocupação: "Patinhos de vagas como no admin (Recommended)" — todos os cards de
+  aula do estúdio em `Dia`/`Semana` mostram `VacancyDucks` e resumo acessível
+  (`N vagas livres de M`), derivados apenas de composição agregada (fixos,
+  reservas, experimentais, avulsas, próprios), sem expor participantes; `Mês`
+  resume por dia com contagem de aulas, destaque de próprias e indicador de vaga.
+- Ações na visão Dia: aula fixa futura elegível continua com `Avisar que não vou`;
+  reserva `Aula extra` futura `Agendada` do tipo MAKEUP mostra `Cancelar aula
+  extra`; reservas EXPERIMENTAL/SINGLE não têm cancelamento; `Semana`/`Mês`
+  seguem somente leitura, sem ações, e abrem `Dia` ao ativar um dia (AD-056).
+- Agendamento no card: "Botão Agendar no card elegível da visão Dia
+  (Recommended)" — a antiga seção `Agendar reposição neste dia` da AD-057 é
+  substituída por um botão `Agendar` dentro do card da ocorrência do estúdio que
+  tem opção elegível naquela data. Usa as mesmas regras, crédito e vagas de
+  `/aluno/repor`, a confirmação existente e `bookMakeupAction`/`getStudentMakeupOptions`;
+  `Semana`/`Mês` mantêm apenas o indicador `1 turma com vaga` / `N turmas com
+  vaga`, sem controles de agendamento.
+- Terminologia visível: toda aula não fixa agendada é chamada `Aula extra`
+  (reposição, experimental, avulsa e uso de crédito); a seção da Home vira
+  `Aulas extras agendadas` e só aparece quando há ao menos uma aula extra futura
+  `Agendada` (sem seção vazia nem mascote; sem cancelamento para EXPERIMENTAL/SINGLE);
+  botão/atalho é `Agendar`; tela e confirmação têm título `Agendar aula`, corpo
+  `Você usará 1 crédito para agendar esta aula. Deseja confirmar?` e botões
+  `Confirmar agendamento` / `Voltar`; sucesso `Aula extra agendada para...`;
+  cancelamento `Cancelar aula extra`; nomes de crédito (`créditos de reposição`),
+  rota `/aluno/repor` e identificadores/actions/tipos internos permanecem.
+
+Revisa a forma de ALUV-17, ALUV-18, ALUV-23 a ALUV-27, ALUV-32, ALUV-41 a ALUV-43
+e ALUV-68 a ALUV-73; acrescenta ALUV-74 a ALUV-76 em `area-aluno-repaginacao`.
+A leitura do calendário passa a incluir a agenda completa do estúdio na janela e
+a ocupação agregada, sem novas actions, regras, schema ou migration; o admin, o
+site público e os contratos existentes permanecem iguais.
+
 ## Handoff
 
 
 Snapshot - updated when work pauses.
+
+### Handoff snapshot (2026-12-24) - `area-aluno-repaginacao` em Tasks (aguardando aprovação)
+
+- Fase atual: **Tasks** concluído em rascunho; spec aprovada em 2026-12-24 (`"ficou bom, vamos seguir para os proximos passos"`). **Design/Tasks aguardam aprovação explícita do usuário antes de Execute.**
+- Artefatos não commitados: `.specs/STATE.md` modificado (AD-055..AD-058 e este snapshot) e `.specs/features/area-aluno-repaginacao/` (`spec.md`, `design.md`, `tasks.md`, `mockup.html` e capturas). Nenhum código de aplicação, commit, migration ou mudança de contrato foi feito; HEAD `a6dd4fc`.
+- Spec: 76 critérios ALUV-01..ALUV-76; `validate_spec.py --strict` retorna 0 erros / 0 warnings. Design em rascunho pendente de aprovação das Tasks: leitura sanitizada da agenda completa do estúdio, provedor de feedback por página, ação compartilhada de agendamento e coletor de opções por janela.
+- Tasks: 34 tarefas atômicas em 5 fases, matriz de cobertura obrigatória, gates, 76 checks com prova 1:1; `validate_tasks.py --strict` retorna 0 erros / 0 warnings. `walk.mjs` e capturas finais pertencem à T34 após aprovação.
+- Validação do mockup standalone: harness Node de ações (notices, cancelamento de extra, cópia/condicional da Home) passou; harness Node de agendamento/indicadores/Home/créditos passou; verificação Edge headless CDP em 320/390/768/1024/1280px passou.
+- Próximo passo: apresentar Design e Tasks ao usuário e aguardar aprovação explícita. Somente após a aprovação registrar `**Approved**` e iniciar Execute; ao implementar, revisar também testes existentes de `student-shell`/`student-calendar` que ainda codificam a casca antiga e a lista do calendário.
 
 ### Handoff snapshot (2026-12-23) - `area-aluno` FECHADA
 
