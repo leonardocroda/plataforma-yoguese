@@ -475,12 +475,12 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Trigger has initials, accessible label, `aria-haspopup="dialog"`, `aria-controls` and 44px minimum target; opens a native `<dialog>` containing the student's full name (truncated safely) and `Sair` only, with no `Mais` label
-- [ ] Focus is contained while open, `Escape`/close/backdrop close the dialog and return focus to the trigger; pending/navigation safety preserved and no reduced-motion transition added
-- [ ] The logout form submits the passed existing action and redirects to `/login`
-- [ ] Unit markup tests cover trigger/dialog attributes, name truncation-safe classes, close button and logout form; walk assertions cover keyboard focus trap, Escape/backdrop/close and focus return
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-avatar-menu.test.ts --reporter=verbose`
-- [ ] Test count: all menu markup/action cases pass; no test removed or skipped
+- [x] Trigger has initials, accessible label, `aria-haspopup="dialog"`, `aria-controls` and 44px minimum target; opens a native `<dialog>` containing the student's full name (truncated safely) and `Sair` only, with no `Mais` label
+- [x] Focus is contained while open, `Escape`/close/backdrop close the dialog and return focus to the trigger; pending/navigation safety preserved and no reduced-motion transition added
+- [x] The logout form submits the passed existing action and redirects to `/login`
+- [x] Unit markup tests cover trigger/dialog attributes, name truncation-safe classes, close button and logout form; walk assertions cover keyboard focus trap, Escape/backdrop/close and focus return
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-avatar-menu.test.ts --reporter=verbose`
+- [x] Test count: all menu markup/action cases pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
