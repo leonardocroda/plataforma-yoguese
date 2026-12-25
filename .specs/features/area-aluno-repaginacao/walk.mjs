@@ -1,7 +1,7 @@
 // Walk de ponta a ponta da feature `area-aluno-repaginacao` (T34).
-// Requer Docker (`yoguese-db`) e dev server em http://localhost:3001.
+// Requer Docker (`yoguese-db`) e inicia o dev server local em http://localhost:3001 se necessário.
 import { randomUUID } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "file:///C:/Users/leona/projects/plataforma-yoguese/node_modules/playwright-core/index.mjs";
@@ -63,6 +63,78 @@ function tableExists(name) {
 }
 function sleep(ms) {
   return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+}
+let ownedDevServer = null;
+function devServerPort() {
+  const url = new URL(BASE);
+  return url.port || (url.protocol === "https:" ? "443" : "80");
+}
+async function loginStatus() {
+  try {
+    const response = await fetch(`${BASE}/login`, { redirect: "manual" });
+    return response.status;
+  } catch {
+    return 0;
+  }
+}
+function stopDevServerOnPort(port) {
+  if (process.platform === "win32") {
+    const script = `
+$conns = Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue
+foreach ($conn in $conns) {
+  $owner = $conn.OwningProcess
+  $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
+  taskkill /PID $owner /T /F 2>$null | Out-Null
+  if ($proc.ParentProcessId) { taskkill /PID $($proc.ParentProcessId) /T /F 2>$null | Out-Null }
+}`;
+    try {
+      execFileSync("powershell", ["-NoProfile", "-Command", script], { stdio: "ignore" });
+    } catch {
+      // Best effort: the port may already be free.
+    }
+    return;
+  }
+  try {
+    execFileSync("bash", ["-lc", `lsof -ti tcp:${port} | xargs -r kill -9`], { stdio: "ignore" });
+  } catch {
+    // Best effort: the port may already be free.
+  }
+}
+function stopOwnedDevServer() {
+  if (!ownedDevServer) return;
+  const pid = ownedDevServer.pid;
+  ownedDevServer = null;
+  try {
+    if (process.platform === "win32") {
+      execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+    } else {
+      process.kill(pid, "SIGKILL");
+    }
+  } catch {
+    // The server may already have exited.
+  }
+}
+async function ensureDevServer() {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if ((await loginStatus()) === 200) return;
+    await sleep(500);
+  }
+  const port = devServerPort();
+  stopDevServerOnPort(port);
+  await sleep(500);
+  const nextBin = resolve("node_modules/next/dist/bin/next");
+  ownedDevServer = spawn(process.execPath, [nextBin, "dev", "--port", port], {
+    cwd: process.cwd(),
+    stdio: "ignore",
+    windowsHide: true,
+    detached: process.platform !== "win32",
+  });
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    await sleep(1000);
+    if ((await loginStatus()) === 200) return;
+    if (ownedDevServer.exitCode !== null) break;
+  }
+  throw new Error(`dev server não respondeu 200 em ${BASE}/login na porta ${port}`);
 }
 function addDays(date, amount) {
   const stamp = new Date(`${date}T12:00:00Z`).getTime() + amount * 86400000;
@@ -708,6 +780,15 @@ check(
     ids.creditAvail1.length === 36 &&
     ids.creditAvail2.length === 36,
 );
+
+try {
+  await ensureDevServer();
+} catch (error) {
+  stopOwnedDevServer();
+  restoreBaselineAndCleanup();
+  console.error("Falha ao preparar o dev server do walk:", error);
+  process.exit(1);
+}
 
 const browser = await chromium.launch({ headless: true, channel: "msedge" });
 const collector = { consoleErrors: [], badResponses: [] };
@@ -2508,6 +2589,7 @@ try {
     await context?.close().catch(() => undefined);
   }
   await browser.close().catch(() => undefined);
+  stopOwnedDevServer();
   restoreBaselineAndCleanup();
 }
 

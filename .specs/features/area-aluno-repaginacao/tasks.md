@@ -862,7 +862,7 @@ Proof: browser captures/home-mobile.running.png
 Proof: browser captures/menu-avatar-mobile.running.png
 
 **C4** - The matching destination is marked with `aria-current="page"` and active visual state in the visible navigation, including nested calendar, credits and profile routes (ALUV-04)
-Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student shell > marks the active destination with aria-current along child routes
+Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student shell > C4 marks the active destination with aria-current along nested routes
 
 **C5** - Sair in sidebar footer or avatar menu submits the existing logout action, clears the session and redirects to `/login` (ALUV-05)
 Proof: walk - triggers Sair from both sidebar and avatar menu and observes logout and `/login` with no session
@@ -871,16 +871,16 @@ Proof: walk - triggers Sair from both sidebar and avatar menu and observes logou
 Proof: walk - opens student routes under anonymous, ADMIN and pending-password sessions and sees the three redirects
 
 **C7** - An ALUNO session without a linked student sees the access-denied state with Sair and no student navigation or data (ALUV-07)
-Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student layout > shows the access-denied state without navigation or student data when no student is linked
+Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student shell > student layout > C7 shows the denied state and Sair for an ALUNO without a linked student
 
 **C8** - At 320, 360, 390, 768, 1024, 1280 and 1440px every student route and shell state keeps `scrollWidth <= clientWidth`, and below 1024px the last interactive control stays above the bottom bar and safe area (ALUV-08)
 Proof: walk - visits every route at all seven widths and scrolls to the end to assert no overflow and last control clearance
 
 **C9** - Loading announces `Respirando fundo…` in a `role="status"` element inside the shell without overflow (ALUV-09)
-Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student loading > announces Respirando fundo… inside the shell without overflow
+Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student shell > C9 renders the loading text Respirando fundo… inside the shell content
 
 **C10** - The shell uses the 1024px breakpoint, 232px sidebar, 60px compact header and 72px bottom bar exactly (ALUV-10)
-Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student shell > uses the 232px sidebar, 60px compact header and 72px bottom bar at 1024px
+Proof: run ui | ✓ src/app/__tests__/student-shell.test.ts > student shell > C10 uses the admin sidebar, compact header and bottom bar dimensions
 
 **C11** - Bare `/aluno/calendario` opens Semana for the Monday-Sunday studio week containing `todayInStudio()` (ALUV-11)
 Proof: run domain | ✓ src/modules/student-area/domain/__tests__/calendar.test.ts > student calendar domain > resolves bare student calendar params to Semana of the studio week containing today
@@ -955,22 +955,22 @@ Proof: walk - opens Home with no fixed classes and verifies fixed empty state an
 Proof: walk - exercises Home notice/cancel success and forced failure at 390 and checks refresh, error and feedback clearance
 
 **C35** - Home read failure shows the error state with `Tentar de novo` pointing to `/aluno` without exposing internal errors (ALUV-35)
-Proof: run ui | ✓ src/app/__tests__/student-home.test.ts > student home page > renders the reading error with retry pointing to /aluno
+Proof: run ui | ✓ src/app/__tests__/student-home.test.ts > student home page > home page composition > shows the Home error state with retry when reading fails
 
 **C36** - `/aluno/creditos` uses the admin header/light-panel pattern while preserving effective status labels, count/expiry hint, source, generation/expiry dates, used occurrence and transaction history (ALUV-36)
 Proof: browser captures/creditos-mobile.running.png
 
 **C37** - `/aluno/creditos` shows its empty state when there are no credits and an error state with retry `/aluno/creditos` when reading fails (ALUV-37)
-Proof: run ui | ✓ src/app/__tests__/student-credits.test.ts > student credits page > renders empty state or error with retry pointing to /aluno/creditos
+Proof: run ui | ✓ src/app/__tests__/student-credits.test.ts > student credits page > C37 renders the reading error with retry instead of the empty state
 
 **C38** - `/aluno/perfil` uses the admin header/light-panel pattern for `Seus dados` and `Aulas fixas ativas`, keeping every field, `não informado` fallbacks and fixed empty state (ALUV-38)
 Proof: browser captures/perfil-mobile.running.png
 
 **C39** - `/aluno/perfil` renders no input/select/textarea/editing action and only the student's own data (ALUV-39)
-Proof: run ui | ✓ src/app/__tests__/student-profile.test.ts > student profile page > has no input select textarea or editing action and only own data
+Proof: run ui | ✓ src/app/__tests__/student-profile.test.ts > student profile page > C39 has no editing controls or data-changing actions
 
 **C40** - Profile read failure shows error state with retry `/aluno/perfil` and no internal error (ALUV-40)
-Proof: run ui | ✓ src/app/__tests__/student-profile.test.ts > student profile page > renders the reading error with retry pointing to /aluno/perfil
+Proof: run ui | ✓ src/app/__tests__/student-profile.test.ts > student profile page > C40 renders the reading error with retry instead of profile data
 
 **C41** - `/aluno/repor` uses title `Agendar aula`, description `Escolha uma aula com vaga livre para usar um crédito.`, light date-grouped rows with time/modality/free-total spots, confirmation, `Agendar` and `Voltar para a Home` (ALUV-41)
 Proof: browser captures/agendar-aula-mobile.running.png
