@@ -30,11 +30,10 @@ import {
   isStudentNavActive,
 } from "../(aluno)/aluno/student-shell";
 
-// ALU-24, ALU-30: a casca da area do aluno entrega os quatro destinos e a
-// acao "Sair" ligada ao logout em todas as telas, com estado ativo via
-// aria-current e sem overflow horizontal no mobile.
-// ALU-09, ALU-22, ALU-23, ALU-26: o layout guardado cobre os cinco estados
-// de acesso antes de renderizar qualquer dado de aluno.
+// ALUV-01, ALUV-02, ALUV-04, ALUV-05, ALUV-06, ALUV-07, ALUV-08, ALUV-10:
+// casca no padrao administrativo, com sidebar de 232px no desktop, cabecalho
+// compacto de 60px com avatar e barra inferior de 72px no mobile, destinos
+// ativos compartilhados e acao Sair ligada ao logout existente.
 
 function anchors(html: string, href: string): string {
   return [...html.matchAll(new RegExp(`<a[^>]*href="${href}"[^>]*>`, "g"))]
@@ -72,7 +71,7 @@ async function redirectOf(run: Promise<unknown>): Promise<string> {
 }
 
 describe("student shell", () => {
-  it("renders navigation and the Sair action wired to logout", () => {
+  it("C10 renders navigation with icons and the Sair action wired to logout", () => {
     const html = render("/aluno");
     const source = readFileSync(
       "src/app/(aluno)/aluno/student-shell.tsx",
@@ -91,27 +90,41 @@ describe("student shell", () => {
       "/aluno/creditos",
       "/aluno/perfil",
     ]);
+    expect(STUDENT_NAV.map((item) => item.icon)).toEqual([
+      "home",
+      "agenda",
+      "creditos",
+      "perfil",
+    ]);
 
     for (const item of STUDENT_NAV) {
       expect(html).toContain(`href="${item.href}"`);
       expect(html).toContain(item.label);
     }
 
-    expect(html).toContain("<header");
-    expect(html).toContain("<main");
-    expect(html).toContain("Conteúdo da tela");
-    expect(html).toContain(">Sair</button>");
+    expect(html).toContain('data-student-nav-sidebar="home"');
+    expect(html).toContain('data-student-nav="home"');
+    expect(html).toContain("Yogue-se");
     expect(html).toContain("Maria Silva");
+    expect(html).toContain(">MS</span>");
+    expect(html).toContain(">Sair</button>");
+    expect(source).toContain("<Icon name={item.icon} />");
     expect(source).toContain("action={logoutAction}");
-    expect(source).toContain("logoutAction");
+    expect(source).toContain("StudentAvatarMenu");
   });
 
-  it("marks the active destination with aria-current along child routes", () => {
+  it("C4 marks the active destination with aria-current along nested routes", () => {
     expect(isStudentNavActive("/aluno", "/aluno")).toBe(true);
+    expect(isStudentNavActive("/aluno/", "/aluno")).toBe(true);
+    expect(isStudentNavActive("/aluno/repor", "/aluno")).toBe(true);
+    expect(isStudentNavActive("/aluno/repor/abc", "/aluno")).toBe(true);
     expect(isStudentNavActive("/aluno/calendario", "/aluno")).toBe(false);
     expect(isStudentNavActive("/aluno/calendario", "/aluno/calendario")).toBe(
       true,
     );
+    expect(
+      isStudentNavActive("/aluno/calendario/2026-12-24", "/aluno/calendario"),
+    ).toBe(true);
     expect(isStudentNavActive("/aluno/creditos/abc", "/aluno/creditos")).toBe(
       true,
     );
@@ -124,24 +137,71 @@ describe("student shell", () => {
     expect(anchors(home, "/aluno")).toContain('aria-current="page"');
     expect(anchors(home, "/aluno/calendario")).not.toContain("aria-current");
 
+    const repor = render("/aluno/repor");
+    expect(repor.match(/aria-current="page"/g)).toHaveLength(2);
+    expect(anchors(repor, "/aluno")).toContain('aria-current="page"');
+    expect(anchors(repor, "/aluno/calendario")).not.toContain("aria-current");
+
     const calendar = render("/aluno/calendario");
     expect(calendar.match(/aria-current="page"/g)).toHaveLength(2);
     expect(anchors(calendar, "/aluno/calendario")).toContain(
       'aria-current="page"',
     );
     expect(anchors(calendar, "/aluno")).not.toContain("aria-current");
+
+    const credits = render("/aluno/creditos");
+    expect(credits.match(/aria-current="page"/g)).toHaveLength(2);
+    expect(anchors(credits, "/aluno/creditos")).toContain(
+      'aria-current="page"',
+    );
+
+    const profile = render("/aluno/perfil");
+    expect(profile.match(/aria-current="page"/g)).toHaveLength(2);
+    expect(anchors(profile, "/aluno/perfil")).toContain(
+      'aria-current="page"',
+    );
   });
 
-  it("keeps a responsive top navigation and mobile bottom bar", () => {
+  it("C10 uses the admin sidebar, compact header and bottom bar dimensions", () => {
     const html = render("/aluno");
+    const source = readFileSync(
+      "src/app/(aluno)/aluno/student-shell.tsx",
+      "utf8",
+    );
 
     expect(html).toContain('aria-label="Navegação do aluno"');
-    expect(html).toContain('aria-label="Navegação inferior do aluno"');
-    expect(html).toContain("hidden min-w-0 flex-1 lg:block");
-    expect(html).toContain("grid-cols-4");
+    expect(html).toContain('aria-label="Destinos do aluno"');
+    expect(html).toContain('aria-label="Navegação principal"');
+    expect(html).toContain("Sua área");
+    expect(html).toContain("w-[232px]");
+    expect(html).toContain("h-screen");
+    expect(html).toContain("lg:flex");
     expect(html).toContain("lg:hidden");
-    expect(html).toContain("min-w-0");
+    expect(html).toContain("h-[60px]");
+    expect(html).toContain('data-student-mobile-header="true"');
+    expect(html).toContain("h-[72px]");
+    expect(html).toContain("grid-cols-4");
+    expect(html).toContain("max-w-[1440px]");
+    expect(html).toContain(
+      "pb-[calc(72px+env(safe-area-inset-bottom)+24px)]",
+    );
+    expect(html).toContain("lg:pb-14");
     expect(html).toContain("overflow-x-clip");
+    expect(source).toContain("usePathname");
+    expect(source).not.toContain("hidden min-w-0 flex-1 lg:block");
+    expect(source).not.toContain("overflow-y-auto");
+    expect(source).not.toContain("transition");
+  });
+
+  it("truncates long names and keeps all targets at least 44px", () => {
+    const longName = "Marina Silva Longa Nome Completo de Teste";
+    const html = render("/aluno", longName);
+
+    expect(html).toContain(longName);
+    expect(html).toContain("min-w-0 truncate");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("size-11");
+    expect(html).not.toContain("whitespace-nowrap");
   });
 
   it("keeps the shell copy free of forbidden terms", () => {
@@ -199,7 +259,7 @@ describe("student shell", () => {
       expect(message).not.toContain("Maria");
     });
 
-    it("shows the denied state and Sair for an ALUNO without a linked student", async () => {
+    it("C7 shows the denied state and Sair for an ALUNO without a linked student", async () => {
       accessMock.resolveStudentAreaAccess.mockResolvedValueOnce({
         kind: "no-student",
       });
@@ -215,6 +275,7 @@ describe("student shell", () => {
       expect(html).toContain(">Sair</button>");
       expect(html).not.toContain("Conteúdo do aluno");
       expect(html).not.toContain("Meu perfil");
+      expect(html).not.toContain("Navegação do aluno");
       expect(source).toContain("action={logoutAction}");
     });
 

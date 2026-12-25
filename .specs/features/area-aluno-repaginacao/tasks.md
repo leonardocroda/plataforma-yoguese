@@ -497,13 +497,13 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] At >=1024px: 232px sidebar with Yogue-se wordmark, four destinations with icons, footer initials/name/`Sair`, and no bottom bar/desktop top navigation; below 1024px: 60px compact header with wordmark/avatar and 72px bottom bar with four icon destinations, no sidebar/top destination list
-- [ ] One active-destination model marks nested `/aluno/calendario`, `/aluno/creditos`, `/aluno/perfil` and `/aluno/repor` under the expected destination with `aria-current="page"` and visual active state in the visible navigation
-- [ ] `Sair` submits the existing logout action from sidebar and avatar menu; layout guard states remain intact (anonymous/admin/pending password/no-student) and no-student state renders no student navigation/data
-- [ ] Main content uses the admin 1440px container/mobile-safe bottom padding; long names truncate; all targets min 44px; no nested scroll; reduced motion respected
-- [ ] Update `src/app/__tests__/student-shell.test.ts` for the new shell/dimensions/classes, active nested routes, guard shapes and logout; include named tests for C4/C7/C9/C10-style assertions where applicable
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-shell.test.ts --reporter=verbose`
-- [ ] Test count: all shell/layout/nav tests pass after updating legacy top-bar expectations; no unrelated test removed or skipped
+- [x] At >=1024px: 232px sidebar with Yogue-se wordmark, four destinations with icons, footer initials/name/`Sair`, and no bottom bar/desktop top navigation; below 1024px: 60px compact header with wordmark/avatar and 72px bottom bar with four icon destinations, no sidebar/top destination list
+- [x] One active-destination model marks nested `/aluno/calendario`, `/aluno/creditos`, `/aluno/perfil` and `/aluno/repor` under the expected destination with `aria-current="page"` and visual active state in the visible navigation
+- [x] `Sair` submits the existing logout action from sidebar and avatar menu; layout guard states remain intact (anonymous/admin/pending password/no-student) and no-student state renders no student navigation/data
+- [x] Main content uses the admin 1440px container/mobile-safe bottom padding; long names truncate; all targets min 44px; no nested scroll; reduced motion respected
+- [x] Update `src/app/__tests__/student-shell.test.ts` for the new shell/dimensions/classes, active nested routes, guard shapes and logout; include named tests for C4/C7/C9/C10-style assertions where applicable
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-shell.test.ts --reporter=verbose`
+- [x] Test count: all shell/layout/nav tests pass after updating legacy top-bar expectations; no unrelated test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
