@@ -666,13 +666,13 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Day variant shows date context, start time, modality, own/non-own status label, `Fixa`/`Aula extra` when own, aggregate `VacancyDucks` with accessible `N vagas livres de M` and no participant names/identities
-- [ ] Week compact variant shows time, modality, status, own type label and ducks when applicable; no action controls ever render in Week/Month variants
-- [ ] Own cards use accent `--pessego` + black border; non-own studio cards use neutral `--pena` + `--linha`; Day action eligibility renders `Avisar que não vou` (with confirmation), disabled `Aviso registrado` + message, `Cancelar aula extra` (MAKEUP only), and in-card `Agendar` with shared confirmation; no separate booking list/section is present
-- [ ] Ineligible/past/blocked/non-own/extra cards render no notice control; experimental/single extras render no cancel control; days without eligible options render no `Agendar`
-- [ ] Markup tests cover both own/non-own, all labels/statuses, duck aria, all eligible/ineligible action branches and no participant names; walk verifies responsive layout and feedback placement
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-card.test.ts --reporter=verbose`
-- [ ] Test count: all card variant/occupancy/action tests pass; no test removed or skipped
+- [x] Day variant shows date context, start time, modality, own/non-own status label, `Fixa`/`Aula extra` when own, aggregate `VacancyDucks` with accessible `N vagas livres de M` and no participant names/identities
+- [x] Week compact variant shows time, modality, status, own type label and ducks when applicable; no action controls ever render in Week/Month variants
+- [x] Own cards use accent `--pessego` + black border; non-own studio cards use neutral `--pena` + `--linha`; Day action eligibility renders `Avisar que não vou` (with confirmation), disabled `Aviso registrado` + message, `Cancelar aula extra` (MAKEUP only), and in-card `Agendar` with shared confirmation; no separate booking list/section is present
+- [x] Ineligible/past/blocked/non-own/extra cards render no notice control; experimental/single extras render no cancel control; days without eligible options render no `Agendar`
+- [x] Markup tests cover both own/non-own, all labels/statuses, duck aria, all eligible/ineligible action branches and no participant names; walk verifies responsive layout and feedback placement
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-card.test.ts --reporter=verbose`
+- [x] Test count: all card variant/occupancy/action tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
