@@ -1,116 +1,89 @@
-import { hourLabel } from "../../../../modules/bookings/domain/presentation";
 import {
-  formatLongDate,
-  formatWeekdayTime,
-} from "../../../../modules/student-area/domain/presentation";
+  buildStudentCalendarHref,
+  type StudentCalendarDay,
+  type StudentCalendarWindow,
+} from "../../../../modules/student-area/domain/calendar";
+import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
+import { StudentPage } from "../student-page";
+import { CalendarDayView } from "./student-calendar-day";
+import { CalendarMonthView } from "./student-calendar-month";
+import { StudentCalendarNav } from "./student-calendar-nav";
+import { CalendarWeekView } from "./student-calendar-week";
 
-// Calendario do aluno (ALU-81 a ALU-86): proximas aulas em ordem cronologica
-// e historico do mais recente ao mais antigo, com data, hora, modalidade,
-// tipo e status prontos do servico.
+// Moldura compartilhada do calendario do aluno (ALUV-23, ALUV-27, ALUV-28,
+// ALUV-44, ALUV-45, ALUV-47, ALUV-48, ALUV-54, ALUV-66, ALUV-67): cabecalho e
+// navegacao sempre visiveis, corpo carregado da vista ativa (Dia/Semana/Mes) ou
+// erro com tentativa preservando view/data resolvidos. A falha nunca e exibida
+// como estado vazio e nenhuma mensagem interna entra no frame.
 
-/** Composicao visual do calendario, separada da leitura para testes. */
-export function StudentCalendarView({ calendar }: { calendar: {
-  upcoming: Array<{
-    key: string;
-    date: string;
-    startTime: string;
-    classTypeName: string;
-    typeLabel: string;
-    statusLabel: string;
-  }>;
-  history: Array<{
-    key: string;
-    date: string;
-    startTime: string;
-    classTypeName: string;
-    typeLabel: string;
-    statusLabel: string;
-  }>;
-} }) {
-  const empty = calendar.upcoming.length === 0 && calendar.history.length === 0;
+type StudentCalendarFrameProps = {
+  window: StudentCalendarWindow;
+  today: string;
+  /** Dias sanitizados do servico; ausente significa falha de leitura. */
+  days?: StudentCalendarDay[];
+};
+
+function emptyDay(date: string): StudentCalendarDay {
+  return {
+    date,
+    occurrences: [],
+    ownCount: 0,
+    eligibleOptionCount: 0,
+  };
+}
+
+/** Corpo da vista ativa; recebe somente janela/dias ja sanitizados. */
+function CalendarBody({
+  window,
+  days,
+}: {
+  window: StudentCalendarWindow;
+  days: StudentCalendarDay[];
+}) {
+  if (window.view === "dia") {
+    const day =
+      days.find((candidate) => candidate.date === window.date) ??
+      emptyDay(window.date);
+    return <CalendarDayView day={day} />;
+  }
+
+  if (window.view === "semana") {
+    return <CalendarWeekView window={window} days={days} />;
+  }
+
+  return <CalendarMonthView window={window} days={days} />;
+}
+
+export function StudentCalendarFrame({
+  window,
+  today,
+  days,
+}: StudentCalendarFrameProps) {
+  const failed = days === undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-[760px] min-w-0 flex-col gap-8 pb-4">
-      <header>
-        <h1 className="text-[34px] font-extrabold leading-[0.95] tracking-[-0.04em]">
-          Meu calendário
-        </h1>
-      </header>
+    <StudentPage>
+      <div
+        data-student-calendar-frame="true"
+        data-calendar-state={failed ? "error" : "loaded"}
+        className="flex min-w-0 flex-col gap-5"
+      >
+        <StudentCalendarNav window={window} today={today} />
 
-      {empty ? (
-        <section data-state="empty" className="rounded-[var(--r-lg)] border-2 border-dashed border-[var(--grafite)] p-5 sm:p-6">
-          <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">
-            Nenhuma aula no seu calendário
-          </h2>
-          <p className="mt-2 text-[15px] text-[color:var(--grafite)]">
-            Suas aulas fixas e reposições aparecem aqui.
-          </p>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="calendar-upcoming-heading">
-        <h2
-          id="calendar-upcoming-heading"
-          className="border-b-2 border-[var(--preto)] pb-3 text-[28px] font-extrabold tracking-[-0.03em]"
-        >
-          Próximas aulas
-        </h2>
-        {calendar.upcoming.length === 0 ? (
-          <p className="mt-4 text-[15px] text-[color:var(--cinza)]">
-            Nenhuma aula marcada para os próximos dias.
-          </p>
+        {failed ? (
+          <StatePanel
+            kind="error"
+            title="Não foi possível carregar o calendário"
+            body="A leitura da agenda falhou. Tente de novo em instantes."
+            retryHref={buildStudentCalendarHref({
+              view: window.view,
+              date: window.date,
+            })}
+          />
         ) : (
-          <ul className="divide-y-2 divide-[var(--preto)]">
-            {calendar.upcoming.map((item) => (
-              <li key={item.key} className="py-4">
-                <p className="text-[20px] font-extrabold tracking-[-0.02em]">
-                  {formatWeekdayTime(item.date, item.startTime)}
-                </p>
-                <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
-                  {item.classTypeName}
-                </p>
-                <p className="mt-1 text-[15px]">
-                  <span>{item.typeLabel}</span>
-                  <span aria-hidden="true"> • </span>
-                  <span>{item.statusLabel}</span>
-                </p>
-              </li>
-            ))}
-          </ul>
+          <CalendarBody window={window} days={days} />
         )}
-      </section>
-
-      <section aria-labelledby="calendar-history-heading">
-        <h2
-          id="calendar-history-heading"
-          className="border-b-2 border-[var(--preto)] pb-3 text-[28px] font-extrabold tracking-[-0.03em]"
-        >
-          Histórico
-        </h2>
-        {calendar.history.length === 0 ? (
-          <p className="mt-4 text-[15px] text-[color:var(--cinza)]">
-            Nenhuma aula passada ainda.
-          </p>
-        ) : (
-          <ul className="divide-y divide-[var(--linha)]">
-            {calendar.history.map((item) => (
-              <li key={item.key} className="py-4">
-                <p className="text-[19px] font-extrabold tracking-[-0.02em]">
-                  {formatLongDate(item.date)}, {hourLabel(item.startTime)}
-                </p>
-                <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
-                  {item.classTypeName}
-                </p>
-                <p className="mt-1 text-[15px]">
-                  <span>{item.typeLabel}</span>
-                  <span aria-hidden="true"> • </span>
-                  <span>{item.statusLabel}</span>
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+      </div>
+    </StudentPage>
   );
 }

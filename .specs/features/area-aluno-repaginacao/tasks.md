@@ -754,11 +754,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] `StudentCalendarFrame` always shows header/nav/tabs/controls and the active view body or `StatePanel kind="error"` with retry `buildStudentCalendarHref({view,data})`; error and empty are visually/textually distinct and no internal error leaks
-- [ ] Loaded views receive the sanitized agenda window/days only; no controls exist in Week/Month and all Day actions remain card-scoped
-- [ ] Update/replace `src/app/__tests__/student-calendar.test.ts` old list assertions and add `student-calendar-view` markup tests for all views, empty and error/retry branches
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-view.test.ts src/app/__tests__/student-calendar.test.ts --reporter=verbose`
-- [ ] Test count: all view/frame/error tests pass; legacy 20-list tests replaced by complete-studio coverage; no test removed or skipped
+- [x] `StudentCalendarFrame` always shows header/nav/tabs/controls and the active view body or `StatePanel kind="error"` with retry `buildStudentCalendarHref({view,data})`; error and empty are visually/textually distinct and no internal error leaks
+- [x] Loaded views receive the sanitized agenda window/days only; no controls exist in Week/Month and all Day actions remain card-scoped
+- [x] Update/replace `src/app/__tests__/student-calendar.test.ts` old list assertions and add `student-calendar-view` markup tests for all views, empty and error/retry branches
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-view.test.ts src/app/__tests__/student-calendar.test.ts --reporter=verbose`
+- [x] Test count: all view/frame/error tests pass; legacy 20-list tests replaced by complete-studio coverage; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
