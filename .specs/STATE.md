@@ -668,6 +668,26 @@ site público e os contratos existentes permanecem iguais.
 
 Snapshot - updated when work pauses.
 
+### Handoff snapshot (2026-12-25) - `area-aluno-repaginacao` EXECUTADA
+
+- Feature `area-aluno-repaginacao` EXECUTADA: 34 tasks (T1-T34) em 5 fases, uma
+  commit atomica por task; T34 entregou o walk completo (`playwright-core`/Edge
+  headless), as 13 capturas `*.running.png` e o fechamento de provas.
+- Suite: build, lint e `npm test` verdes. O walk final imprime
+  `walk: every student route, view, action and 13 captures passed`, sem pageerror
+  nem resposta HTTP >=400; fixtures temporarias `WALK Repag` sao restauradas/apagadas
+  no `finally`.
+- Gate: `check_proofs.py` 79 pass / 0 fail na implementacao final; `screens.md`
+  marca as 13 capturas como `matches`; `verification.md` marca os 76 checks C1-C76
+  como `Holds: yes` e findings `None`.
+- Limitacao registrada: a tentativa de dispatch de Verifier/telas independente foi
+  bloqueada pelo limite gratuito do gateway; a revisao de telas/verificacao ficou
+  self-verified (degradada), com a limitacao registrada nos artefatos.
+- Ajustes de fechamento: provas C4/C7/C9/C10/C35/C37/C39/C40 alinhadas aos nomes
+  reais dos testes; walk ganhou reinicio de dev server stale/quebrado apos o build
+  e espera compilacao fria. Nenhuma regra de dominio, contrato, migration ou
+  mudanca admin/publica foi alterada.
+
 ### Handoff snapshot (2026-12-24) - `area-aluno-repaginacao` em Tasks (aguardando aprovação)
 
 - Fase atual: **Tasks** concluído em rascunho; spec aprovada em 2026-12-24 (`"ficou bom, vamos seguir para os proximos passos"`). **Design/Tasks aguardam aprovação explícita do usuário antes de Execute.**

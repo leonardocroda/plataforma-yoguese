@@ -1087,8 +1087,10 @@ Proof: run brand | ✓ src/app/__tests__/student-area-repagination.test.ts > stu
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** none (T1-T34 executed in-session; independent Verifier and screens review dispatched at the final T34 HEAD)
+**Dispatched:** 2026-12-25 - independent verification/screens dispatch attempted; the sub-agent hit the gateway free-usage limit, so the author recorded the degraded self-review in `screens.md` and `verification.md`
 **Walked:** 2026-12-25 - `node .specs/features/area-aluno-repaginacao/walk.mjs` against the local dev server on `http://localhost:3001` with seeded temporary fixtures: every check PASS and exact final line `walk: every student route, view, action and 13 captures passed`; the 13 required `captures/*.running.png` were regenerated at 390x844/1280x900 and inspected, with no console/page errors or HTTP >=400 and all temporary fixture rows, table renames and snapshots restored in `finally`.
+**Verified:** 2026-12-25 - self-verified (degraded - no sub-agent; gateway limit) over the final implementation HEAD: `check_proofs.py` 79 pass / 0 fail, all 76 checks hold, 13 screens match and build/lint/full tests are green.
+**Closed:** 2026-12-25 - feature delivered; final proof regeneration is recorded at the closing HEAD.
 
 ---
 
