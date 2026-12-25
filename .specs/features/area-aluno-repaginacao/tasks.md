@@ -603,11 +603,11 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Read failure or `!result.ok` renders the distinct error state with retry `href="/aluno/perfil"` and no raw error
-- [ ] Success continues passing only the allowed profile fields
-- [ ] Update `src/app/__tests__/student-profile.test.ts` page error/header assertions; add walk assertions for profile fields, read-only absence and error retry
-- [ ] Build gate passes: `npm run build; npm run lint; npm test`
-- [ ] Test count: all profile page tests pass; no test removed or skipped
+- [x] Read failure or `!result.ok` renders the distinct error state with retry `href="/aluno/perfil"` and no raw error
+- [x] Success continues passing only the allowed profile fields
+- [x] Update `src/app/__tests__/student-profile.test.ts` page error/header assertions; add walk assertions for profile fields, read-only absence and error retry
+- [x] Build gate passes: `npm run build; npm run lint; npm test`
+- [x] Test count: all profile page tests pass; no test removed or skipped
 
 **Tests**: e2e
 **Gate**: build

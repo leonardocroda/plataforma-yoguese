@@ -163,7 +163,7 @@ describe("student profile page", () => {
     expect(html).not.toContain("undefined");
   });
 
-  it("renders the reading error with retry", async () => {
+  it("C40 renders the reading error with retry instead of profile data", async () => {
     sessionMock.requireStudentPageActor.mockResolvedValue({
       studentId: "student-1",
       name: "Ana Souza",
@@ -174,9 +174,38 @@ describe("student profile page", () => {
 
     const html = renderToStaticMarkup(await StudentProfilePage());
 
+    expect(html).toContain('data-student-page="true"');
+    expect(html).toContain(">Meu perfil</h1>");
+    expect(html).toContain("Seus dados e aulas fixas ativas.");
     expect(html).toContain("Não foi possível carregar o perfil");
+    expect(html).toContain('data-state="error"');
     expect(html).toContain("Tentar de novo");
     expect(html).toContain('href="/aluno/perfil"');
     expect(html).not.toContain("database secret");
+    expect(html).not.toContain("profile-data-heading");
+    expect(html).not.toContain("profile-fixed-heading");
+    expect(html).not.toContain("Seus dados</h2>");
+    expect(html).not.toContain("Aulas fixas ativas</h2>");
+    expect(html).not.toContain("Nenhuma aula fixa ativa");
+  });
+
+  it("C40 renders the same error state when the profile result is not ok", async () => {
+    sessionMock.requireStudentPageActor.mockResolvedValue({
+      studentId: "student-1",
+      name: "Ana Souza",
+    });
+    studentsServiceMock.getStudentProfile.mockResolvedValue({
+      ok: false,
+      error: "internal database secret",
+    });
+
+    const html = renderToStaticMarkup(await StudentProfilePage());
+
+    expect(html).toContain("Não foi possível carregar o perfil");
+    expect(html).toContain('data-state="error"');
+    expect(html).toContain("Tentar de novo");
+    expect(html).toContain('href="/aluno/perfil"');
+    expect(html).not.toContain("internal database secret");
+    expect(html).not.toContain("Ana Souza");
   });
 });

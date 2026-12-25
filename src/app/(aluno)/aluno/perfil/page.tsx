@@ -1,11 +1,16 @@
 import { getStudentProfile } from "../../../../modules/students/services/students";
 import { requireStudentPageActor } from "../../../../modules/student-area/services/session";
-import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
+import {
+  PageHeader,
+  StatePanel,
+} from "../../../../modules/ui/components/admin-primitives";
 import { StudentProfileView } from "./student-profile-view";
+import { StudentPage } from "../student-page";
 
-// Meu perfil somente leitura (ALU-95 a ALU-97): le o perfil do aluno da
-// sessao e delega a composicao visual, sem nenhum controle de edicao ou
-// acao de escrita.
+// Meu perfil somente leitura (ALUV-38 a ALUV-40, ALUV-44, ALUV-45, ALUV-52):
+// le o perfil do aluno da sessao e delega a composicao visual, sem nenhum
+// controle de edicao ou acao de escrita. Falha de leitura ou resultado
+// invalido vira estado de erro distinto, com tentativa, sem vazar erro interno.
 
 export const dynamic = "force-dynamic";
 
@@ -19,21 +24,33 @@ export default async function StudentProfilePage() {
     result = await getStudentProfile(db, actor.studentId);
   } catch {
     return (
-      <StatePanel
-        kind="error"
-        title="Não foi possível carregar o perfil"
-        retryHref="/aluno/perfil"
-      />
+      <StudentPage>
+        <PageHeader
+          title="Meu perfil"
+          description="Seus dados e aulas fixas ativas."
+        />
+        <StatePanel
+          kind="error"
+          title="Não foi possível carregar o perfil"
+          retryHref="/aluno/perfil"
+        />
+      </StudentPage>
     );
   }
 
   if (!result.ok) {
     return (
-      <StatePanel
-        kind="error"
-        title="Não foi possível carregar o perfil"
-        retryHref="/aluno/perfil"
-      />
+      <StudentPage>
+        <PageHeader
+          title="Meu perfil"
+          description="Seus dados e aulas fixas ativas."
+        />
+        <StatePanel
+          kind="error"
+          title="Não foi possível carregar o perfil"
+          retryHref="/aluno/perfil"
+        />
+      </StudentPage>
     );
   }
 
