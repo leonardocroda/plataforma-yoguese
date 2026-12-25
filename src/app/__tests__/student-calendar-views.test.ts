@@ -14,6 +14,7 @@ vi.mock("../../modules/student-area/actions", () => ({
 }));
 
 import { CalendarDayView } from "../(aluno)/aluno/calendario/student-calendar-day";
+import { CalendarMonthView } from "../(aluno)/aluno/calendario/student-calendar-month";
 import { CalendarWeekView } from "../(aluno)/aluno/calendario/student-calendar-week";
 import type {
   StudentCalendarDay,
@@ -573,5 +574,321 @@ describe("student calendar week source", () => {
     expect(source).not.toContain("NoticeAction");
     expect(source).not.toContain("CancelMakeupAction");
     expect(source).not.toContain("MakeupBookingAction");
+  });
+});
+
+const monthWindow: StudentCalendarWindow = {
+  view: "mes",
+  date: "2026-12-15",
+  from: "2026-12-01",
+  to: "2026-12-31",
+};
+
+const DECEMBER_DATES = Array.from(
+  { length: 31 },
+  (_, index) => `2026-12-${String(index + 1).padStart(2, "0")}`,
+);
+
+function renderMonth(
+  days: StudentCalendarDay[],
+  window = monthWindow,
+): string {
+  return renderToStaticMarkup(
+    createElement(CalendarMonthView, { window, days }),
+  );
+}
+
+function monthlyDays(
+  overrides: Map<string, Partial<StudentCalendarDay>> = new Map(),
+): StudentCalendarDay[] {
+  return DECEMBER_DATES.map((date) =>
+    weekDay(date, [], overrides.get(date)),
+  );
+}
+
+function monthList(html: string): string {
+  const match = html.match(
+    /<div[^>]*data-month-list="true"[^>]*>[\s\S]*?<\/div>\s*(?=<section)/,
+  );
+  expect(match, "lista mobile ausente").not.toBeNull();
+  return match![0];
+}
+
+function monthCell(
+  html: string,
+  date: string,
+): { tag: string; markup: string } {
+  const match = html.match(
+    new RegExp(
+      `<(a|div)\\b[^>]*data-month-cell="${date}"[^>]*>[\\s\\S]*?<\\/\\1>`,
+    ),
+  );
+  expect(match, `célula ausente: ${date}`).not.toBeNull();
+  return { tag: match![1], markup: match![0] };
+}
+
+function monthFixture(): StudentCalendarDay[] {
+  const ownNotice = occurrence({
+    key: "dec1-own",
+    classSlotId: "dec1-own",
+    date: "2026-12-01",
+    own: true,
+    ownTypeLabel: "Fixa",
+    noticeState: "can-notice",
+    occupancy: { ownType: "FIXED", fixedCount: 5 },
+  });
+  const twoNonOwn = [
+    occurrence({
+      key: "dec2-a",
+      classSlotId: "dec2-a",
+      date: "2026-12-02",
+      classTypeName: "Yoga Quarta A",
+    }),
+    occurrence({
+      key: "dec2-b",
+      classSlotId: "dec2-b",
+      date: "2026-12-02",
+      classTypeName: "Yoga Quarta B",
+    }),
+  ];
+  const ownTwo = [
+    occurrence({
+      key: "dec4-a",
+      classSlotId: "dec4-a",
+      date: "2026-12-04",
+      own: true,
+      ownTypeLabel: "Fixa",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    }),
+    occurrence({
+      key: "dec4-b",
+      classSlotId: "dec4-b",
+      date: "2026-12-04",
+      own: true,
+      ownTypeLabel: "Aula extra",
+      cancelMakeupBookingId: "booking-4",
+      occupancy: { ownType: "MAKEUP", makeupCount: 1 },
+    }),
+  ];
+
+  return monthlyDays(
+    new Map<string, Partial<StudentCalendarDay>>([
+      [
+        "2026-12-01",
+        {
+          occurrences: [ownNotice],
+          ownCount: 1,
+          eligibleOptionCount: 1,
+        },
+      ],
+      [
+        "2026-12-02",
+        {
+          occurrences: twoNonOwn,
+          ownCount: 0,
+          eligibleOptionCount: 2,
+        },
+      ],
+      [
+        "2026-12-04",
+        {
+          occurrences: ownTwo,
+          ownCount: 2,
+          eligibleOptionCount: 0,
+        },
+      ],
+      [
+        "2026-12-05",
+        {
+          occurrences: [],
+          ownCount: 0,
+          eligibleOptionCount: 1,
+        },
+      ],
+    ]),
+  );
+}
+
+describe("student calendar month view", () => {
+  it("renders a week-aligned Monday-Sunday desktop grid with in-month links and muted non-navigable outside cells", () => {
+    const html = renderMonth(monthFixture());
+    const grid = sectionWithAttr(html, 'data-month-grid="true"');
+    const normalizedGrid = normalizar(grid);
+
+    expect(html).toContain('data-calendar-view="mes"');
+    expect(grid).toContain("hidden min-w-0 lg:block");
+    expect(grid).toContain("grid grid-cols-7 gap-2");
+    expect(grid.match(/<h2\b/g) ?? []).toHaveLength(7);
+    for (const label of ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]) {
+      expect(grid).toContain(`>${label}</h2>`);
+    }
+
+    expect(grid.match(/data-month-cell="/g) ?? []).toHaveLength(35);
+    expect(grid.match(/<a\b[^>]*data-month-cell="/g) ?? []).toHaveLength(31);
+    expect(grid.match(/data-month-outside="true"/g) ?? []).toHaveLength(4);
+
+    for (const date of DECEMBER_DATES) {
+      expect(normalizedGrid).toContain(
+        `href="/aluno/calendario?view=dia&data=${date}"`,
+      );
+    }
+    for (const outside of [
+      "2026-11-30",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+    ]) {
+      const cell = monthCell(grid, outside);
+      expect(cell.tag).toBe("div");
+      expect(cell.markup).toContain('data-month-outside="true"');
+      expect(cell.markup).toContain('aria-hidden="true"');
+      expect(cell.markup).toContain("bg-[var(--papel-2)]");
+      expect(cell.markup).toContain("text-[color:var(--cinza)]");
+      expect(cell.markup).not.toContain("<a");
+      expect(cell.markup).not.toContain("href=");
+      expect(normalizedGrid).not.toContain(
+        `view=dia&data=${outside}`,
+      );
+    }
+
+    const dec1 = monthCell(grid, "2026-12-01");
+    expect(dec1.tag).toBe("a");
+    expect(dec1.markup).toContain("1 aula");
+    expect(dec1.markup).toContain("1 sua aula");
+    expect(dec1.markup).toContain("1 turma com vaga");
+    expect(dec1.markup).toContain(
+      'aria-label="Terça, 1 de dezembro, 1 aula, 1 sua aula, 1 turma com vaga"',
+    );
+    expect(dec1.markup).toContain("bg-[var(--pessego)]");
+
+    const dec2 = monthCell(grid, "2026-12-02");
+    expect(dec2.tag).toBe("a");
+    expect(dec2.markup).toContain("2 aulas");
+    expect(dec2.markup).toContain("2 turmas com vaga");
+    expect(dec2.markup).not.toContain("sua aula");
+
+    const dec3 = monthCell(grid, "2026-12-03");
+    expect(dec3.tag).toBe("a");
+    expect(dec3.markup).toContain("0 aulas");
+    expect(dec3.markup).not.toContain("sua aula");
+    expect(dec3.markup).not.toContain("turma com vaga");
+
+    const dec4 = monthCell(grid, "2026-12-04");
+    expect(dec4.markup).toContain("2 aulas");
+    expect(dec4.markup).toContain("2 suas aulas");
+    expect(dec4.markup).not.toContain("turma com vaga");
+
+    const dec5 = monthCell(grid, "2026-12-05");
+    expect(dec5.markup).toContain("0 aulas");
+    expect(dec5.markup).toContain("1 turma com vaga");
+    expect(dec5.markup).not.toContain("sua aula");
+  });
+
+  it("lists only qualifying days below 1024px with date, counts, indicators and Dia links", () => {
+    const html = renderMonth(monthFixture());
+    const list = monthList(html);
+    const normalizedList = normalizar(list);
+    const rows = new Map<string, string>();
+    const pattern =
+      /<a[^>]*data-month-list-day="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+    for (const match of list.matchAll(pattern)) {
+      rows.set(match[1], match[0]);
+    }
+
+    expect(list).toContain("lg:hidden");
+    expect([...rows.keys()]).toEqual([
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-04",
+      "2026-12-05",
+    ]);
+    expect([...rows.keys()]).not.toContain("2026-12-03");
+
+    for (const date of rows.keys()) {
+      expect(normalizedList).toContain(
+        `href="/aluno/calendario?view=dia&data=${date}"`,
+      );
+    }
+
+    const dec1 = rows.get("2026-12-01") ?? "";
+    expect(dec1).toContain("Terça · 01/12");
+    expect(dec1).toContain("1 aula");
+    expect(dec1).toContain("1 sua aula");
+    expect(dec1).toContain("1 turma com vaga");
+    expect(dec1).toContain("Abrir dia");
+
+    const dec2 = rows.get("2026-12-02") ?? "";
+    expect(dec2).toContain("Quarta · 02/12");
+    expect(dec2).toContain("2 aulas");
+    expect(dec2).toContain("2 turmas com vaga");
+    expect(dec2).not.toContain("sua aula");
+
+    const dec4 = rows.get("2026-12-04") ?? "";
+    expect(dec4).toContain("Sexta · 04/12");
+    expect(dec4).toContain("2 aulas");
+    expect(dec4).toContain("2 suas aulas");
+    expect(dec4).not.toContain("turma com vaga");
+
+    const dec5 = rows.get("2026-12-05") ?? "";
+    expect(dec5).toContain("Sábado · 05/12");
+    expect(dec5).toContain("0 aulas");
+    expect(dec5).toContain("1 turma com vaga");
+    expect(dec5).not.toContain("sua aula");
+
+    expect(html).not.toContain("Avisar que não vou");
+    expect(html).not.toContain("Aviso registrado");
+    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain(">Agendar</button>");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<dialog");
+  });
+
+  it("shows the clear empty month state on mobile while the desktop grid stays navigable", () => {
+    const html = renderMonth(monthlyDays());
+    const list = monthList(html);
+    const grid = sectionWithAttr(html, 'data-month-grid="true"');
+
+    expect(list).toContain('data-state="empty"');
+    expect(list).toContain("Nenhuma aula neste mês");
+    expect(list).toContain(
+      "Navegue para outro mês ou escolha uma data no seletor.",
+    );
+    expect(list).not.toContain("data-month-list-day");
+    expect(list).not.toContain("Abrir dia");
+    expect(grid.match(/<a\b[^>]*data-month-cell="/g) ?? []).toHaveLength(31);
+    expect(html).not.toContain("Avisar que não vou");
+    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain(">Agendar</button>");
+    expect(html).not.toContain("<form");
+  });
+});
+
+describe("student calendar month source", () => {
+  it("uses pure month helpers and indicators with no actions or nested scroll", () => {
+    const source = readFileSync(
+      "src/app/(aluno)/aluno/calendario/student-calendar-month.tsx",
+      "utf8",
+    );
+
+    expect(source).toContain("monthGridDates");
+    expect(source).toContain("MONTH_WEEKDAY_LABELS");
+    expect(source).toContain("weekdayOf");
+    expect(source).toContain("buildStudentCalendarHref");
+    expect(source).toContain("formatAvailabilityIndicator");
+    expect(source).toContain("formatOwnClassIndicator");
+    expect(source).toContain("formatStudioClassCount");
+    expect(source).toContain("StatePanel");
+    expect(source).toContain("lg:block");
+    expect(source).toContain("grid-cols-7");
+    expect(source).toContain("lg:hidden");
+    expect(source).not.toContain("overflow-y");
+    expect(source).not.toContain("overflow-x-auto");
+    expect(source).not.toContain("transition");
+    expect(source).not.toContain("router.push");
+    expect(source).not.toContain("window.location");
+    expect(source).not.toContain("NoticeAction");
+    expect(source).not.toContain("CancelMakeupAction");
+    expect(source).not.toContain("MakeupBookingAction");
+    expect(source).not.toContain("StudentCalendarCard");
   });
 });

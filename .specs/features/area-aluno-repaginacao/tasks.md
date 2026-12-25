@@ -732,12 +732,12 @@ Phase 5:  T14 -> T33
 
 **Done when**:
 
-- [ ] Desktop >=1024 uses `Seg`..`Dom` labels and week-aligned grid; each in-month cell shows day number, `N aulas`, own indicator `1 sua aula`/`N suas aulas` when own exists, availability indicator when options exist and links to Dia; out-of-month cells are muted and not navigable
-- [ ] Below 1024 lists only days with studio classes or eligible options with date, total class count, own indicator and availability indicator, all linking to Dia; when no day qualifies shows a clear empty month state while navigation remains visible
-- [ ] No notice/cancel/booking controls render in Mês; day activation opens Dia without losing date; no horizontal overflow/nested scroll
-- [ ] Markup tests cover grid headers/cells, out-of-month muting, plural/singular indicators, mobile list/empty state and day links; walk covers at 390 and 1280
-- [ ] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-views.test.ts --reporter=verbose`
-- [ ] Test count: all Mês grid/mobile-list/indicator tests pass; no test removed or skipped
+- [x] Desktop >=1024 uses `Seg`..`Dom` labels and week-aligned grid; each in-month cell shows day number, `N aulas`, own indicator `1 sua aula`/`N suas aulas` when own exists, availability indicator when options exist and links to Dia; out-of-month cells are muted and not navigable
+- [x] Below 1024 lists only days with studio classes or eligible options with date, total class count, own indicator and availability indicator, all linking to Dia; when no day qualifies shows a clear empty month state while navigation remains visible
+- [x] No notice/cancel/booking controls render in Mês; day activation opens Dia without losing date; no horizontal overflow/nested scroll
+- [x] Markup tests cover grid headers/cells, out-of-month muting, plural/singular indicators, mobile list/empty state and day links; walk covers at 390 and 1280
+- [x] Quick gate passes: `npx vitest run src/app/__tests__/student-calendar-views.test.ts --reporter=verbose`
+- [x] Test count: all Mês grid/mobile-list/indicator tests pass; no test removed or skipped
 
 **Tests**: unit
 **Gate**: quick
