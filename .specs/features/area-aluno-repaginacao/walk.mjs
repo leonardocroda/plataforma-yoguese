@@ -319,12 +319,12 @@ async function gotoPath(page, path) {
   await page.goto(`${BASE}${path}`, { waitUntil: "load" });
 }
 async function waitStudentPage(page) {
-  await page.locator('[data-student-page="true"]').first().waitFor({ state: "visible", timeout: 60000 });
+  await page.locator('[data-student-page="true"]').first().waitFor({ state: "visible", timeout: 120000 });
 }
 async function waitCalendar(page, view, state = "loaded") {
   await page
     .locator(`[data-student-calendar-frame="true"][data-calendar-state="${state}"]`)
-    .waitFor({ state: "visible", timeout: 60000 });
+    .waitFor({ state: "visible", timeout: 120000 });
   if (state === "loaded" && view) {
     await page.locator(`[data-calendar-view="${view}"]`).waitFor({ state: "visible", timeout: 30000 });
   }
