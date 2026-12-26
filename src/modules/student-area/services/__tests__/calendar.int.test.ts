@@ -323,7 +323,7 @@ describe("student calendar agenda", () => {
       own: false,
       ownTypeLabel: null,
       status: "AGENDADA",
-      statusLabel: "Agendada",
+      statusLabel: null,
       occupancy: {
         fixedCount: 0,
         makeupCount: 0,
@@ -337,7 +337,7 @@ describe("student calendar agenda", () => {
     expect(bySlot.get(emptyStudioSlot.slotId)).toMatchObject({
       own: false,
       status: "AGENDADA",
-      statusLabel: "Agendada",
+      statusLabel: null,
     });
 
     // A propria ocupacao nao e contada duas vezes: o agregado tem 1 fixo e o
@@ -787,7 +787,7 @@ describe("student calendar agenda", () => {
       own: true,
       ownTypeLabel: "Fixa",
       status: "CANCELADA",
-      statusLabel: "Cancelada",
+      statusLabel: null,
       noticeState: "registered",
       cancelMakeupBookingId: null,
       occupancy: {
@@ -853,6 +853,8 @@ describe("student calendar agenda", () => {
     expect(open).toMatchObject({
       own: false,
       ownTypeLabel: null,
+      status: "AGENDADA",
+      statusLabel: null,
       cancelMakeupBookingId: null,
       occupancy: {
         singleCount: 1,
@@ -867,57 +869,6 @@ describe("student calendar agenda", () => {
     });
     expect(typeof open?.makeupOption?.creditId).toBe("string");
     expect(days.get(openDate)?.eligibleOptionCount).toBe(1);
-  });
-
-  it("reflects canceled extra booking status and clears its action on the next read", async () => {
-    const targetDate = "2026-12-18";
-    const now = at(ANCHOR, "06:00:00");
-    const studentId = (await createStudents(pg.db, 1))[0];
-    const slot = await createClass(
-      weekdayOf(targetDate),
-      "19:00:00",
-      "20:00:00",
-      6,
-    );
-    const credit = await grantCreditUntil(studentId, endOfDay("2026-12-25"));
-    const booked = await bookMakeupAsStudent(
-      pg.db,
-      {
-        studentId,
-        classSlotId: slot.slotId,
-        date: targetDate,
-        creditId: credit.id,
-      },
-      now,
-    );
-    expect(booked.ok).toBe(true);
-    if (!booked.ok) return;
-
-    const canceled = await cancelMakeupAsStudent(
-      pg.db,
-      { studentId, bookingId: booked.value.bookingId },
-      now,
-    );
-    expect(canceled.ok).toBe(true);
-
-    const agenda = await getStudentCalendarAgenda(
-      pg.db,
-      studentId,
-      windowOf("dia", targetDate, targetDate, targetDate),
-      now,
-    );
-    expect(agenda.days[0].ownCount).toBe(1);
-    expect(agenda.days[0].occurrences[0]).toMatchObject({
-      own: true,
-      ownTypeLabel: "Reposição",
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
-      cancelMakeupBookingId: null,
-      occupancy: {
-        makeupCount: 0,
-        ownType: null,
-      },
-    });
   });
 
   it("reports blocked occurrences and filters studio-cancelled sessions", async () => {
@@ -1033,7 +984,7 @@ describe("student calendar agenda", () => {
       own: true,
       ownTypeLabel: "Fixa",
       status: "CANCELADA",
-      statusLabel: "Cancelada",
+      statusLabel: "Bloqueada",
       noticeState: "none",
     });
     expect(bySlot.get(otherBlockedSlot.slotId)).toMatchObject({
@@ -1319,6 +1270,196 @@ describe("student calendar agenda", () => {
             occurrence.status === "BLOQUEADA",
         ),
       ).toBe(true);
+    });
+
+    it("reserva propria cancelada vira aula de estudio sem rotulo", async () => {
+      const targetDate = "2026-12-18";
+      const now = at(ANCHOR, "06:00:00");
+      const studentId = (await createStudents(pg.db, 1))[0];
+      const slot = await createClass(
+        weekdayOf(targetDate),
+        "19:00:00",
+        "20:00:00",
+        6,
+      );
+      const credit = await grantCreditUntil(studentId, endOfDay("2026-12-25"));
+      const booked = await bookMakeupAsStudent(
+        pg.db,
+        {
+          studentId,
+          classSlotId: slot.slotId,
+          date: targetDate,
+          creditId: credit.id,
+        },
+        now,
+      );
+      expect(booked.ok).toBe(true);
+      if (!booked.ok) return;
+
+      const canceled = await cancelMakeupAsStudent(
+        pg.db,
+        { studentId, bookingId: booked.value.bookingId },
+        now,
+      );
+      expect(canceled.ok).toBe(true);
+
+      const dayWindow = windowOf("dia", targetDate, targetDate, targetDate);
+      const afterCancel = await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        dayWindow,
+        now,
+      );
+      expect(afterCancel.days[0].ownCount).toBe(0);
+      expect(afterCancel.days[0].eligibleOptionCount).toBe(1);
+      expect(afterCancel.days[0].occurrences[0]).toMatchObject({
+        own: false,
+        ownTypeLabel: null,
+        status: "AGENDADA",
+        statusLabel: null,
+        cancelMakeupBookingId: null,
+        noticeState: "none",
+        occupancy: {
+          makeupCount: 0,
+          ownType: null,
+        },
+      });
+      expect(afterCancel.days[0].occurrences[0].makeupOption).toMatchObject({
+        creditId: credit.id,
+        availableSpots: 6,
+        capacity: 6,
+      });
+
+      // O credito devolvido continua elegivel para reagendar a mesma aula.
+      const rebooked = await bookMakeupAsStudent(
+        pg.db,
+        {
+          studentId,
+          classSlotId: slot.slotId,
+          date: targetDate,
+          creditId: credit.id,
+        },
+        now,
+      );
+      expect(rebooked.ok).toBe(true);
+
+      const afterRebook = await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        dayWindow,
+        now,
+      );
+      expect(afterRebook.days[0].ownCount).toBe(1);
+      expect(afterRebook.days[0].occurrences[0]).toMatchObject({
+        own: true,
+        ownTypeLabel: "Reposição",
+        status: "AGENDADA",
+        statusLabel: "Agendada",
+        occupancy: {
+          makeupCount: 1,
+          ownType: "MAKEUP",
+        },
+      });
+    });
+
+    it("rotula canais wellhub totalpass e avulsa propria sem marcar terceiros", async () => {
+      const realToday = todayInStudio();
+      const targetDate = addDays(realToday, 5);
+      const now = at(realToday, "06:00:00");
+      const [studentId, otherStudentId] = await createStudents(pg.db, 2);
+
+      const wellhubSlot = await createClass(
+        weekdayOf(targetDate),
+        "10:00:00",
+        "11:00:00",
+      );
+      const totalpassSlot = await createClass(
+        weekdayOf(targetDate),
+        "11:00:00",
+        "12:00:00",
+      );
+      const studioSlot = await createClass(
+        weekdayOf(targetDate),
+        "12:00:00",
+        "13:00:00",
+      );
+      const otherSlot = await createClass(
+        weekdayOf(targetDate),
+        "13:00:00",
+        "14:00:00",
+      );
+
+      const bookings = [
+        {
+          studentId,
+          classSlotId: wellhubSlot.slotId,
+          date: targetDate,
+          type: "SINGLE" as const,
+          accessChannel: "WELLHUB" as const,
+        },
+        {
+          studentId,
+          classSlotId: totalpassSlot.slotId,
+          date: targetDate,
+          type: "SINGLE" as const,
+          accessChannel: "TOTALPASS" as const,
+        },
+        {
+          studentId,
+          classSlotId: studioSlot.slotId,
+          date: targetDate,
+          type: "SINGLE" as const,
+          accessChannel: "STUDIO" as const,
+        },
+        {
+          studentId: otherStudentId,
+          classSlotId: otherSlot.slotId,
+          date: targetDate,
+          type: "SINGLE" as const,
+          accessChannel: "STUDIO" as const,
+        },
+      ];
+      for (const input of bookings) {
+        expect((await createBooking(pg.db, input, now)).ok).toBe(true);
+      }
+
+      const day = await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        windowOf("dia", targetDate, targetDate, targetDate),
+        now,
+      );
+      expect(day.days[0].ownCount).toBe(3);
+      const bySlot = new Map(
+        day.days[0].occurrences.map((occurrence) => [
+          occurrence.classSlotId,
+          occurrence,
+        ]),
+      );
+      expect(bySlot.get(wellhubSlot.slotId)).toMatchObject({
+        own: true,
+        ownTypeLabel: "Wellhub",
+        status: "AGENDADA",
+        statusLabel: "Agendada",
+      });
+      expect(bySlot.get(totalpassSlot.slotId)).toMatchObject({
+        own: true,
+        ownTypeLabel: "TotalPass",
+        status: "AGENDADA",
+        statusLabel: "Agendada",
+      });
+      expect(bySlot.get(studioSlot.slotId)).toMatchObject({
+        own: true,
+        ownTypeLabel: "Avulsa",
+        status: "AGENDADA",
+        statusLabel: "Agendada",
+      });
+      expect(bySlot.get(otherSlot.slotId)).toMatchObject({
+        own: false,
+        ownTypeLabel: null,
+        status: "AGENDADA",
+        statusLabel: null,
+      });
     });
   });
 });

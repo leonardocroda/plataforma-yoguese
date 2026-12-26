@@ -17,14 +17,15 @@ import { isUuid } from "../../shared/uuid";
 import { addDays, occurrenceDates, todayInStudio } from "../../classes/domain/occurrences";
 import { hoursUntilOccurrence } from "../../credits/domain/credit-rules";
 import type { Composition } from "../../bookings/domain/composition";
+import type { AccessChannel } from "../../bookings/domain/access-channel";
 import { getOccurrenceComposition } from "../../bookings/services/composition";
 import { listOccurrences } from "../../bookings/services/occurrences";
 import type { DbClient } from "../../bookings/services/sessions";
 import {
   noticeRegisteredMessage,
   resolveCalendarStatus,
+  studentOccurrenceStatusLabel,
   studentOwnTypeLabel,
-  studentStatusLabel,
   type CalendarBookingType,
   type StudentCalendarAgenda,
   type StudentCalendarBookOption,
@@ -51,6 +52,7 @@ type OwnBookingRow = {
   capacity: number;
   bookingType: CalendarBookingType;
   bookingStatus: "ATIVA" | "CANCELADA" | "FALTA";
+  accessChannel: AccessChannel | null;
   sessionStatus: "AGENDADA" | "BLOQUEADA" | "CANCELADA";
   createdAt: Date;
 };
@@ -174,6 +176,7 @@ export async function getStudentCalendarAgenda(
           capacity: classSlots.capacity,
           bookingType: bookings.bookingType,
           bookingStatus: bookings.status,
+          accessChannel: bookings.accessChannel,
           sessionStatus: classSessions.status,
           createdAt: bookings.createdAt,
         })
@@ -336,7 +339,15 @@ export async function getStudentCalendarAgenda(
 
   for (const working of occurrences.values()) {
     const sortedBookings = [...working.bookings].sort(compareOwnBookings);
-    const selectedBooking = sortedBookings[0] ?? null;
+    // Reserva propria cancelada (extra cancelada pelo aluno) deixa de ser
+    // vinculo proprio e vira aula de estudio elegivel, sem rotulo (ALUC-31);
+    // avisos fixos gravados continuam representando o vinculo.
+    const selectedBooking =
+      sortedBookings.find(
+        (booking) =>
+          booking.bookingType === "FIXED" ||
+          booking.bookingStatus === "ATIVA",
+      ) ?? null;
     const effectiveSessionStatus =
       working.sessionStatus ?? selectedBooking?.sessionStatus ?? null;
     // Sessao cancelada pelo estudio nao entra em nenhuma vista do aluno
@@ -469,6 +480,15 @@ export async function getStudentCalendarAgenda(
         }
       : null;
 
+    const statusLabel = studentOccurrenceStatusLabel({
+      own,
+      bookingStatus: selectedBooking?.bookingStatus ?? null,
+      sessionStatus: effectiveSessionStatus,
+      date: working.date,
+      endTime: working.endTime,
+      now,
+    });
+
     const occurrence: StudentCalendarOccurrence = {
       key: working.key,
       classSlotId: working.classSlotId,
@@ -479,9 +499,14 @@ export async function getStudentCalendarAgenda(
       capacity: working.capacity,
       own,
       ownTypeLabel:
-        own && ownType ? studentOwnTypeLabel(ownType) : null,
+        own && ownType
+          ? studentOwnTypeLabel(
+              ownType,
+              selectedBooking?.accessChannel ?? null,
+            )
+          : null,
       status,
-      statusLabel: studentStatusLabel(status),
+      statusLabel,
       occupancy,
       noticeState,
       notice,

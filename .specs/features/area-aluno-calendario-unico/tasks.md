@@ -180,9 +180,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Fixtures cobrem MAKEUP, EXPERIMENTAL, SINGLE estúdio/Wellhub, fixa, fixa com aviso, bloqueada e reserva cancelada pelo aluno
-- [ ] Nenhuma ocorrência de terceiros recebe chip `Agendada`
-- [ ] Gate full passa
+- [x] Fixtures cobrem MAKEUP, EXPERIMENTAL, SINGLE estúdio/Wellhub, fixa, fixa com aviso, bloqueada e reserva cancelada pelo aluno
+- [x] Nenhuma ocorrência de terceiros recebe chip `Agendada`
+- [x] Gate full passa
 
 **Tests**: integration
 **Gate**: full

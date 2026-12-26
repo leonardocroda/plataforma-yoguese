@@ -108,7 +108,7 @@ export type StudentCalendarOccurrence = {
   own: boolean;
   ownTypeLabel: StudentOwnTypeLabel | null;
   status: StudentCalendarStatus;
-  statusLabel: string;
+  statusLabel: string | null;
   occupancy: StudentCalendarOccupancy;
   noticeState: StudentCalendarNoticeState;
   notice: StudentCalendarNotice | null;

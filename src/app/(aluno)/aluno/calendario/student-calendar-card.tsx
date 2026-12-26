@@ -119,9 +119,11 @@ export function StudentCalendarCard({
           <time className="tnum text-[13px] font-extrabold">
             {hourLabel(occurrence.startTime)}
           </time>
-          <Chip variant={statusChipVariant(occurrence.statusLabel)}>
-            {occurrence.statusLabel}
-          </Chip>
+          {occurrence.statusLabel ? (
+            <Chip variant={statusChipVariant(occurrence.statusLabel)}>
+              {occurrence.statusLabel}
+            </Chip>
+          ) : null}
         </div>
         <p className="break-words text-[12.5px] font-bold leading-tight">
           {occurrence.classTypeName}
@@ -153,9 +155,11 @@ export function StudentCalendarCard({
           <h2 className="min-w-0 break-words text-[17px] font-extrabold leading-tight tracking-[-0.02em]">
             {occurrence.classTypeName}
           </h2>
-          <Chip variant={statusChipVariant(occurrence.statusLabel)}>
-            {occurrence.statusLabel}
-          </Chip>
+          {occurrence.statusLabel ? (
+            <Chip variant={statusChipVariant(occurrence.statusLabel)}>
+              {occurrence.statusLabel}
+            </Chip>
+          ) : null}
         </div>
         <p className="mt-1 text-[15px] text-[color:var(--cinza)]">
           {occurrence.own && occurrence.ownTypeLabel
