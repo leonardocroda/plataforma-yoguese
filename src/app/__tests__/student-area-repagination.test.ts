@@ -428,6 +428,18 @@ describe("student area copy", () => {
     expect(card).toContain("<CancelMakeupAction");
     expect(card).toContain("<MakeupBookingAction");
   });
+
+  it("keeps only calendar and profile destinations in the student shell", () => {
+    const shell = read("src/app/(aluno)/aluno/student-shell.tsx");
+
+    expect(shell).toContain('label: "Meu calendário"');
+    expect(shell).toContain('href: "/aluno"');
+    expect(shell).toContain('label: "Meu perfil"');
+    expect(shell).toContain('href: "/aluno/perfil"');
+    expect(shell).toContain("grid-cols-2");
+    expect(shell).not.toContain('label: "Home"');
+    expect(shell).not.toContain('label: "Meus créditos"');
+  });
 });
 
 describe("student area quality", () => {

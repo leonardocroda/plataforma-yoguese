@@ -30,10 +30,11 @@ import {
   isStudentNavActive,
 } from "../(aluno)/aluno/student-shell";
 
-// ALUV-01, ALUV-02, ALUV-04, ALUV-05, ALUV-06, ALUV-07, ALUV-08, ALUV-10:
-// casca no padrao administrativo, com sidebar de 232px no desktop, cabecalho
-// compacto de 60px com avatar e barra inferior de 72px no mobile, destinos
-// ativos compartilhados e acao Sair ligada ao logout existente.
+// ALUC-03, ALUV-01, ALUV-02, ALUV-04, ALUV-05, ALUV-06, ALUV-07, ALUV-08,
+// ALUV-10: casca no padrao administrativo, com sidebar de 232px no desktop,
+// cabecalho compacto de 60px com avatar e barra inferior de 72px no mobile,
+// dois destinos compartilhados (Meu calendario e Meu perfil) e acao Sair ligada
+// ao logout existente.
 
 function anchors(html: string, href: string): string {
   return [...html.matchAll(new RegExp(`<a[^>]*href="${href}"[^>]*>`, "g"))]
@@ -79,21 +80,15 @@ describe("student shell", () => {
     );
 
     expect(STUDENT_NAV.map((item) => item.label)).toEqual([
-      "Home",
       "Meu calendário",
-      "Meus créditos",
       "Meu perfil",
     ]);
     expect(STUDENT_NAV.map((item) => item.href)).toEqual([
       "/aluno",
-      "/aluno/calendario",
-      "/aluno/creditos",
       "/aluno/perfil",
     ]);
     expect(STUDENT_NAV.map((item) => item.icon)).toEqual([
-      "home",
       "agenda",
-      "creditos",
       "perfil",
     ]);
 
@@ -102,8 +97,12 @@ describe("student shell", () => {
       expect(html).toContain(item.label);
     }
 
-    expect(html).toContain('data-student-nav-sidebar="home"');
-    expect(html).toContain('data-student-nav="home"');
+    expect(html).toContain('data-student-nav-sidebar="calendario"');
+    expect(html).toContain('data-student-nav="calendario"');
+    expect(html).toContain('data-student-nav-sidebar="perfil"');
+    expect(html).toContain('data-student-nav="perfil"');
+    expect(html).not.toContain(">Home<");
+    expect(html).not.toContain("Meus créditos");
     expect(html).toContain("Yogue-se");
     expect(html).toContain("Maria Silva");
     expect(html).toContain(">MS</span>");
@@ -116,50 +115,31 @@ describe("student shell", () => {
   it("C4 marks the active destination with aria-current along nested routes", () => {
     expect(isStudentNavActive("/aluno", "/aluno")).toBe(true);
     expect(isStudentNavActive("/aluno/", "/aluno")).toBe(true);
-    expect(isStudentNavActive("/aluno/repor", "/aluno")).toBe(true);
-    expect(isStudentNavActive("/aluno/repor/abc", "/aluno")).toBe(true);
-    expect(isStudentNavActive("/aluno/calendario", "/aluno")).toBe(false);
-    expect(isStudentNavActive("/aluno/calendario", "/aluno/calendario")).toBe(
+    expect(isStudentNavActive("/aluno/calendario", "/aluno")).toBe(true);
+    expect(isStudentNavActive("/aluno/calendario/2026-12-24", "/aluno")).toBe(
       true,
     );
-    expect(
-      isStudentNavActive("/aluno/calendario/2026-12-24", "/aluno/calendario"),
-    ).toBe(true);
-    expect(isStudentNavActive("/aluno/creditos/abc", "/aluno/creditos")).toBe(
-      true,
-    );
+    expect(isStudentNavActive("/aluno/perfil", "/aluno")).toBe(false);
     expect(isStudentNavActive("/aluno/perfil", "/aluno/perfil")).toBe(true);
-    expect(isStudentNavActive("/aluno/perfil", "/aluno/creditos")).toBe(false);
+    expect(isStudentNavActive("/aluno/perfil/abc", "/aluno/perfil")).toBe(true);
     expect(isStudentNavActive("/", "/aluno")).toBe(false);
 
     const home = render("/aluno");
     expect(home.match(/aria-current="page"/g)).toHaveLength(2);
     expect(anchors(home, "/aluno")).toContain('aria-current="page"');
-    expect(anchors(home, "/aluno/calendario")).not.toContain("aria-current");
-
-    const repor = render("/aluno/repor");
-    expect(repor.match(/aria-current="page"/g)).toHaveLength(2);
-    expect(anchors(repor, "/aluno")).toContain('aria-current="page"');
-    expect(anchors(repor, "/aluno/calendario")).not.toContain("aria-current");
+    expect(anchors(home, "/aluno/perfil")).not.toContain("aria-current");
 
     const calendar = render("/aluno/calendario");
     expect(calendar.match(/aria-current="page"/g)).toHaveLength(2);
-    expect(anchors(calendar, "/aluno/calendario")).toContain(
-      'aria-current="page"',
-    );
-    expect(anchors(calendar, "/aluno")).not.toContain("aria-current");
-
-    const credits = render("/aluno/creditos");
-    expect(credits.match(/aria-current="page"/g)).toHaveLength(2);
-    expect(anchors(credits, "/aluno/creditos")).toContain(
-      'aria-current="page"',
-    );
+    expect(anchors(calendar, "/aluno")).toContain('aria-current="page"');
+    expect(anchors(calendar, "/aluno/perfil")).not.toContain("aria-current");
 
     const profile = render("/aluno/perfil");
     expect(profile.match(/aria-current="page"/g)).toHaveLength(2);
     expect(anchors(profile, "/aluno/perfil")).toContain(
       'aria-current="page"',
     );
+    expect(anchors(profile, "/aluno")).not.toContain("aria-current");
   });
 
   it("C10 uses the admin sidebar, compact header and bottom bar dimensions", () => {
@@ -180,7 +160,7 @@ describe("student shell", () => {
     expect(html).toContain("h-[60px]");
     expect(html).toContain('data-student-mobile-header="true"');
     expect(html).toContain("h-[72px]");
-    expect(html).toContain("grid-cols-4");
+    expect(html).toContain("grid-cols-2");
     expect(html).toContain("max-w-[1440px]");
     expect(html).toContain(
       "pb-[calc(72px+env(safe-area-inset-bottom)+24px)]",

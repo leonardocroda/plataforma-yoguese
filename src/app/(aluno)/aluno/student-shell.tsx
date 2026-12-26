@@ -17,18 +17,11 @@ import { StudentAvatarMenu } from "./student-avatar-menu";
  */
 
 export const STUDENT_NAV = [
-  { id: "home", href: "/aluno", label: "Home", icon: "home" },
   {
     id: "calendario",
-    href: "/aluno/calendario",
+    href: "/aluno",
     label: "Meu calendário",
     icon: "agenda",
-  },
-  {
-    id: "creditos",
-    href: "/aluno/creditos",
-    label: "Meus créditos",
-    icon: "creditos",
   },
   {
     id: "perfil",
@@ -65,7 +58,11 @@ export function isStudentNavActive(pathname: string, href: string): boolean {
   const path = normalize(pathname);
   const target = normalize(href);
   if (target === "/aluno") {
-    return path === "/aluno" || path.startsWith("/aluno/repor");
+    return (
+      path === "/aluno" ||
+      path === "/aluno/calendario" ||
+      path.startsWith("/aluno/calendario/")
+    );
   }
   return matchesPath(pathname, href);
 }
@@ -167,7 +164,7 @@ export function StudentShell({
         aria-label="Navegação principal"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--linha)] bg-[var(--pena)] px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="mx-auto grid h-[72px] max-w-[520px] grid-cols-4">
+        <ul className="mx-auto grid h-[72px] max-w-[520px] grid-cols-2">
           {STUDENT_NAV.map((item) => (
             <BottomItem key={item.id} item={item} pathname={pathname} />
           ))}

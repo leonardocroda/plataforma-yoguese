@@ -44,7 +44,6 @@ import {
   NoticeActionView,
   NoticeAction,
 } from "../(aluno)/aluno/notice-action";
-import StudentHomePage from "../(aluno)/aluno/page";
 import { StudentHomeView } from "../(aluno)/aluno/student-home-view";
 import type {
   StudentHome,
@@ -414,42 +413,6 @@ describe("student home page", () => {
       return renderToStaticMarkup(createElement(StudentHomeView, { home }));
     }
 
-    function actorFixture() {
-      return {
-        userId: "user-1",
-        studentId: "student-1",
-        name: "Marina Silva",
-        email: "marina@teste.com",
-      };
-    }
-
-    it("renders the greeting, credit card, fixed classes and conditional extras composition", async () => {
-      sessionMock.requireStudentPageActor.mockResolvedValueOnce(actorFixture());
-      homeMock.getStudentHome.mockResolvedValueOnce(
-        homeFixture({
-          fixedClasses: [fixedClass],
-          makeups: [makeup],
-        }),
-      );
-
-      const html = renderToStaticMarkup(await StudentHomePage());
-
-      expect(sessionMock.requireStudentPageActor).toHaveBeenCalledTimes(1);
-      expect(homeMock.getStudentHome).toHaveBeenCalledWith({}, "student-1");
-      expect(html).toContain("Oi,");
-      expect(html).toContain("Marina Silva");
-      expect(html).toContain("Suas aulas, créditos e aulas extras.");
-      expect(html).toContain("Créditos de reposição");
-      expect(html).toContain("Suas aulas fixas");
-      expect(html).toContain("Aulas extras agendadas");
-      expect(html).toContain("Terça, 19h");
-      expect(html).toContain("Superioga clássico, daqui a 4 dias");
-      expect(html).toContain("Quinta, 24 de dezembro");
-      expect(html).toContain("Aula extra");
-      expect(html).not.toContain("Reposições marcadas");
-      expect(html).not.toContain("Próxima aula");
-    });
-
     it("renders available credit count and expiry hint", () => {
       const html = renderView(
         homeFixture({
@@ -661,33 +624,6 @@ describe("student home page", () => {
       expect(extrasSection).toContain('value="booking-1"');
       expect(extrasSection).not.toContain('value="booking-2"');
       expect(extrasSection).not.toContain('value="booking-3"');
-    });
-
-    it("shows the Home error state with retry when reading fails", async () => {
-      sessionMock.requireStudentPageActor.mockResolvedValueOnce(actorFixture());
-      homeMock.getStudentHome.mockRejectedValueOnce(new Error("database secret"));
-
-      const html = renderToStaticMarkup(await StudentHomePage());
-
-      expect(html).toContain(">Home</h1>");
-      expect(html).toContain("Suas aulas, créditos e aulas extras.");
-      expect(html).toContain('data-student-page="true"');
-      expect(html).toContain("Não foi possível carregar sua Home");
-      expect(html).toContain("Tentar de novo");
-      expect(html).toContain('href="/aluno"');
-      expect(html).toContain('data-state="error"');
-      expect(html).not.toContain("Marina Silva");
-      expect(html).not.toContain("database secret");
-      expect(html).not.toContain("Suas aulas fixas");
-    });
-
-    it("returns nothing when the guard finds no linked student", async () => {
-      sessionMock.requireStudentPageActor.mockResolvedValueOnce(null);
-
-      const html = renderToStaticMarkup(await StudentHomePage());
-
-      expect(html).toBe("");
-      expect(homeMock.getStudentHome).not.toHaveBeenCalled();
     });
 
     it("keeps the Home copy free of forbidden terms", () => {

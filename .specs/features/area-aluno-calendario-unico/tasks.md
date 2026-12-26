@@ -245,7 +245,7 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 - [ ] Exatamente dois destinos nas duas larguras; avatar mantém nome + `Sair`
 - [ ] `/aluno` marca `Meu calendário` com `aria-current`
-- [ ] Gate quick passa
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

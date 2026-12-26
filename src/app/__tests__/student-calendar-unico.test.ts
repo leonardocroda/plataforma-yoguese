@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const redirectMock = vi.hoisted(() =>
@@ -47,6 +48,10 @@ import LegacyStudentCalendarRedirect from "../(aluno)/aluno/calendario/page";
 import LegacyStudentCreditsRedirect from "../(aluno)/aluno/creditos/page";
 import LegacyStudentMakeupRedirect from "../(aluno)/aluno/repor/page";
 import StudentCalendarPage from "../(aluno)/aluno/page";
+import {
+  STUDENT_NAV,
+  StudentShell,
+} from "../(aluno)/aluno/student-shell";
 import type {
   StudentCalendarDay,
   StudentCalendarOccurrence,
@@ -209,6 +214,36 @@ describe("calendario unico do aluno", () => {
       canBook: true,
       credits: [],
     });
+  });
+
+  it("exibe dois destinos na casca do aluno", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        StudentShell,
+        {
+          studentName: "Maria Silva",
+          logoutAction: async () => {},
+        },
+        createElement("p", null, "Conteúdo da tela"),
+      ),
+    );
+
+    expect(STUDENT_NAV.map((item) => item.label)).toEqual([
+      "Meu calendário",
+      "Meu perfil",
+    ]);
+    expect(STUDENT_NAV.map((item) => item.href)).toEqual([
+      "/aluno",
+      "/aluno/perfil",
+    ]);
+    expect(html).toContain('href="/aluno"');
+    expect(html).toContain('href="/aluno/perfil"');
+    expect(html).toContain(">Meu calendário<");
+    expect(html).toContain(">Meu perfil<");
+    expect(html).not.toContain(">Home<");
+    expect(html).not.toContain("Meus créditos");
+    expect(html).toContain("Maria Silva");
+    expect(html).toContain(">Sair</button>");
   });
 
   it("serve o calendario completo em /aluno com os dados da sessao", async () => {
