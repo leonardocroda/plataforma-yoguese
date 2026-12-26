@@ -642,7 +642,7 @@ describe("student makeup", () => {
       endTime: "20:00:00",
       classTypeName: slot.classTypeName,
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       status: "AGENDADA",
       statusLabel: "Agendada",
     });

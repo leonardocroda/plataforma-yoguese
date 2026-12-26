@@ -221,9 +221,9 @@ describe("student calendar domain", () => {
 
   it("labels own and third-party statuses, own types and count indicators", () => {
     expect(studentOwnTypeLabel("FIXED")).toBe("Fixa");
-    expect(studentOwnTypeLabel("MAKEUP")).toBe("Aula extra");
-    expect(studentOwnTypeLabel("EXPERIMENTAL")).toBe("Aula extra");
-    expect(studentOwnTypeLabel("SINGLE")).toBe("Aula extra");
+    expect(studentOwnTypeLabel("MAKEUP")).toBe("Reposição");
+    expect(studentOwnTypeLabel("EXPERIMENTAL")).toBe("Experimental");
+    expect(studentOwnTypeLabel("SINGLE")).toBe("Avulsa");
 
     expect(studentStatusLabel("AGENDADA")).toBe("Agendada");
     expect(studentStatusLabel("PRESENCA")).toBe("Presença");
@@ -323,7 +323,7 @@ describe("student calendar domain", () => {
     );
   });
 
-  it("exposes only the full agenda contract without the legacy cutoff or old labels", () => {
+  it("exposes only the full agenda contract without the legacy cutoff or removed helpers", () => {
     const removedExports = [
       "CALENDAR_HISTORY_LIMIT",
       "buildCalendarLists",
@@ -345,9 +345,7 @@ describe("student calendar domain", () => {
     expect(domainSource).not.toContain("buildCalendarLists");
     expect(domainSource).not.toContain("calendarTypeLabel");
     expect(domainSource).not.toContain("calendarStatusLabel");
-    expect(domainSource).not.toContain("Experimental");
-    expect(domainSource).not.toContain("Avulsa");
-    expect(domainSource).not.toContain("Reposição");
+    expect(domainSource).not.toContain("Aula extra");
     expect(domainSource).not.toContain("20 ultimas");
 
     const serviceSource = readFileSync(
@@ -357,5 +355,25 @@ describe("student calendar domain", () => {
     expect(serviceSource).not.toMatch(/\bgetStudentCalendar\b/);
     expect(serviceSource).not.toContain("CALENDAR_HISTORY_LIMIT");
     expect(serviceSource).not.toContain("Compatibilidade temporaria");
+  });
+});
+
+describe("rotulos por tipo de reserva", () => {
+  it("rotula fixa reposicao experimental avulsa wellhub e totalpass", () => {
+    expect(studentOwnTypeLabel("FIXED")).toBe("Fixa");
+    expect(studentOwnTypeLabel("MAKEUP")).toBe("Reposição");
+    expect(studentOwnTypeLabel("EXPERIMENTAL")).toBe("Experimental");
+
+    // Avulsa: SINGLE do estudio ou sem canal; canais parceiros viram o proprio nome.
+    expect(studentOwnTypeLabel("SINGLE")).toBe("Avulsa");
+    expect(studentOwnTypeLabel("SINGLE", "STUDIO")).toBe("Avulsa");
+    expect(studentOwnTypeLabel("SINGLE", null)).toBe("Avulsa");
+    expect(studentOwnTypeLabel("SINGLE", "WELLHUB")).toBe("Wellhub");
+    expect(studentOwnTypeLabel("SINGLE", "TOTALPASS")).toBe("TotalPass");
+
+    // O canal so decide o rotulo da avulsa; os demais tipos preservam o rotulo do tipo.
+    expect(studentOwnTypeLabel("FIXED", "WELLHUB")).toBe("Fixa");
+    expect(studentOwnTypeLabel("MAKEUP", "TOTALPASS")).toBe("Reposição");
+    expect(studentOwnTypeLabel("EXPERIMENTAL", "WELLHUB")).toBe("Experimental");
   });
 });

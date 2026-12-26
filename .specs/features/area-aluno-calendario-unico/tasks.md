@@ -10,7 +10,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 **Design**: `.specs/features/area-aluno-calendario-unico/design.md`
 **Status**: Approved
-**Approved**: 2026-12-26 - user: "agora sim!!!! ficou topzera! pode seguir com os proximos passos"
+**Design Approved**: 2026-12-26 - user: "agora sim!!!! ficou topzera! pode seguir com os proximos passos"
+**Approved**: 2026-12-26 - user: "pode começar a execucao das tasks"
 **Build**: `npm run build; npm run lint; npm test`
 **Run domain**: `npx vitest run src/modules/student-area/domain --reporter=verbose`
 **Run services**: `npx vitest run src/modules/student-area/services --reporter=verbose`
@@ -95,9 +96,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] `studentOwnTypeLabel(bookingType, accessChannel)` retorna os seis rótulos exatos
-- [ ] Tipo `ownTypeLabel` atualizado e sem referência a `Aula extra` no domínio
-- [ ] Testes novos de domínio cobrem os seis rótulos; gate quick passa
+- [x] `studentOwnTypeLabel(bookingType, accessChannel)` retorna os seis rótulos exatos
+- [x] Tipo `ownTypeLabel` atualizado e sem referência a `Aula extra` no domínio
+- [x] Testes novos de domínio cobrem os seis rótulos; gate quick passa
 
 **Tests**: unit
 **Gate**: quick

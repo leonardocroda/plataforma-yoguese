@@ -161,7 +161,7 @@ describe("student calendar day view", () => {
           classSlotId: "makeup-cancel",
           classTypeName: "Yoga Extra",
           own: true,
-          ownTypeLabel: "Aula extra",
+          ownTypeLabel: "Reposição",
           cancelMakeupBookingId: "booking-extra",
           occupancy: { ownType: "MAKEUP", makeupCount: 1 },
         }),
@@ -347,7 +347,7 @@ describe("student calendar week view", () => {
       startTime: "09:00:00",
       classTypeName: "Yoga Terça A",
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       cancelMakeupBookingId: "booking-1",
       occupancy: { ownType: "MAKEUP", makeupCount: 1 },
       makeupOption: {
@@ -402,7 +402,7 @@ describe("student calendar week view", () => {
     expect(grid).toContain("08h");
     expect(grid).toContain("Yoga Segunda");
     expect(grid).toContain("Fixa");
-    expect(grid).toContain("Aula extra");
+    expect(grid).toContain("Reposição");
     expect(grid).toContain("Agendada");
     expect(grid).toContain("border-[var(--preto)] bg-[var(--pessego)]");
     expect(grid).toContain("border-[var(--linha)] bg-[var(--pena)]");
@@ -519,7 +519,7 @@ describe("student calendar week view", () => {
                 classSlotId: "cancel",
                 date,
                 own: true,
-                ownTypeLabel: "Aula extra",
+                ownTypeLabel: "Reposição",
                 cancelMakeupBookingId: "booking-1",
                 occupancy: { ownType: "MAKEUP", makeupCount: 1 },
               }),
@@ -665,7 +665,7 @@ function monthFixture(): StudentCalendarDay[] {
       classSlotId: "dec4-b",
       date: "2026-12-04",
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       cancelMakeupBookingId: "booking-4",
       occupancy: { ownType: "MAKEUP", makeupCount: 1 },
     }),

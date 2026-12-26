@@ -332,18 +332,38 @@ describe("student area brand", () => {
 });
 
 describe("student area copy", () => {
-  it("uses Aula extra Agendar and Agendar aula while preserving credit wording and routes", () => {
-    expect(allCopy).toContain("Aula extra");
-    expect(allCopy).toContain("Aulas extras agendadas");
+  it("uses per-type labels while preserving credit wording and internal routes", () => {
+    const calendarDomain = read("src/modules/student-area/domain/calendar.ts");
+    for (const label of [
+      "Fixa",
+      "Reposição",
+      "Experimental",
+      "Avulsa",
+      "Wellhub",
+      "TotalPass",
+    ]) {
+      expect(calendarDomain, `rotulo ausente: ${label}`).toContain(
+        `"${label}"`,
+      );
+    }
+    expect(calendarDomain).not.toContain("Aula extra");
+    expect(calendarDomain).toContain('bookingType === "FIXED"');
+    for (const typeName of [
+      '"FIXED"',
+      '"MAKEUP"',
+      '"EXPERIMENTAL"',
+      '"SINGLE"',
+    ]) {
+      expect(calendarDomain).toContain(typeName);
+    }
+
     expect(copyLines).toContain("Agendar");
-    expect(allCopy).toContain("Agendar aula");
     expect(allCopy).toContain(
       "Você usará 1 crédito para agendar esta aula. Deseja confirmar?",
     );
     expect(copyLines).toContain("Confirmar agendamento");
     expect(copyLines).toContain("Voltar");
     expect(allCopy).toContain("Aula extra agendada para");
-    expect(copyLines).toContain("Cancelar aula extra");
     expect(allCopy).toContain("crédito de reposição");
     expect(allCopy).toContain("créditos de reposição");
 
@@ -360,11 +380,8 @@ describe("student area copy", () => {
       );
       for (const forbidden of [
         /Agendar reposição/i,
-        /Cancelar reposição/i,
         /Reposições? marcadas/i,
         /Agendar reposição neste dia/i,
-        /\bExperimental\b/i,
-        /\bAvulsa\b/i,
       ]) {
         expect(visible, `copia antiga ${forbidden} em ${file.path}`).not.toMatch(
           forbidden,
@@ -372,13 +389,12 @@ describe("student area copy", () => {
       }
       for (const line of visible.split("\n").map((text) => text.trim())) {
         if (!line) continue;
-        const withoutCreditName = line.replace(
-          /créditos? de reposição/gi,
-          "",
-        );
+        const withoutAllowedTerms = line
+          .replace(/créditos? de reposição/gi, "")
+          .replace(/\bReposição\b/g, "");
         expect(
-          withoutCreditName,
-          `reposicao fora do nome do credito em ${file.path}: ${line}`,
+          withoutAllowedTerms,
+          `reposicao fora do credito ou do rotulo em ${file.path}: ${line}`,
         ).not.toMatch(/reposi(?:ção|ções)/i);
       }
     }
@@ -409,20 +425,6 @@ describe("student area copy", () => {
     expect(card).toContain("<NoticeAction");
     expect(card).toContain("<CancelMakeupAction");
     expect(card).toContain("<MakeupBookingAction");
-
-    const calendarDomain = read(
-      "src/modules/student-area/domain/calendar.ts",
-    );
-    for (const typeName of [
-      '"FIXED"',
-      '"MAKEUP"',
-      '"EXPERIMENTAL"',
-      '"SINGLE"',
-    ]) {
-      expect(calendarDomain).toContain(typeName);
-    }
-    expect(calendarDomain).toContain('bookingType === "FIXED"');
-    expect(calendarDomain).toContain('"Aula extra"');
   });
 });
 

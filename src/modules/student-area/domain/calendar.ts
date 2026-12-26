@@ -8,6 +8,10 @@ import {
   type CalendarView,
   type CalendarWindowValue,
 } from "../../bookings/domain/calendar";
+import {
+  ACCESS_CHANNEL_LABELS,
+  type AccessChannel,
+} from "../../bookings/domain/access-channel";
 import { addDays, studioDateTimeToInstant } from "../../classes/domain/occurrences";
 import { formatDayMonth, formatLongDate } from "./presentation";
 
@@ -85,6 +89,14 @@ export type StudentCalendarBookOption = {
 
 export type StudentCalendarNoticeState = "can-notice" | "registered" | "none";
 
+export type StudentOwnTypeLabel =
+  | "Fixa"
+  | "Reposição"
+  | "Experimental"
+  | "Avulsa"
+  | "Wellhub"
+  | "TotalPass";
+
 export type StudentCalendarOccurrence = {
   key: string;
   classSlotId: string;
@@ -94,7 +106,7 @@ export type StudentCalendarOccurrence = {
   classTypeName: string;
   capacity: number;
   own: boolean;
-  ownTypeLabel: "Fixa" | "Aula extra" | null;
+  ownTypeLabel: StudentOwnTypeLabel | null;
   status: StudentCalendarStatus;
   statusLabel: string;
   occupancy: StudentCalendarOccupancy;
@@ -241,11 +253,21 @@ export function formatStudentCalendarPeriod(
   return `${capitalize(STUDENT_MONTHS[month - 1])} de ${year}`;
 }
 
-/** Rotulo visivel do tipo de aula propria: fixa ou qualquer aula extra. */
+/**
+ * Rotulo visivel da aula propria por tipo de reserva (e canal da avulsa):
+ * Fixa, Reposicao, Experimental, Avulsa, Wellhub ou TotalPass.
+ */
 export function studentOwnTypeLabel(
   bookingType: CalendarBookingType,
-): "Fixa" | "Aula extra" {
-  return bookingType === "FIXED" ? "Fixa" : "Aula extra";
+  accessChannel: AccessChannel | null = null,
+): StudentOwnTypeLabel {
+  if (bookingType === "FIXED") return "Fixa";
+  if (bookingType === "MAKEUP") return "Reposição";
+  if (bookingType === "EXPERIMENTAL") return "Experimental";
+  if (accessChannel === "WELLHUB" || accessChannel === "TOTALPASS") {
+    return ACCESS_CHANNEL_LABELS[accessChannel] as StudentOwnTypeLabel;
+  }
+  return "Avulsa";
 }
 
 const STUDENT_STATUS_LABELS: Record<StudentCalendarStatus, string> = {

@@ -300,17 +300,17 @@ describe("student calendar agenda", () => {
     expect(mergedMakeup).toHaveLength(1);
     expect(mergedMakeup[0]).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       status: "AGENDADA",
       statusLabel: "Agendada",
     });
     expect(bySlot.get(singleSlot.slotId)).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Avulsa",
     });
     expect(bySlot.get(experimentalSlot.slotId)).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Experimental",
     });
     expect(bySlot.get(fixedBookingSlot.slotId)).toMatchObject({
       own: true,
@@ -810,7 +810,7 @@ describe("student calendar agenda", () => {
     const makeup = find(makeupDate, makeupSlot.slotId);
     expect(makeup).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       status: "AGENDADA",
       noticeState: "none",
       cancelMakeupBookingId: booked.value.bookingId,
@@ -830,7 +830,7 @@ describe("student calendar agenda", () => {
     const experimental = find(experimentalDate, experimentalSlot.slotId);
     expect(experimental).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Experimental",
       cancelMakeupBookingId: null,
       occupancy: {
         experimentalCount: 1,
@@ -840,7 +840,7 @@ describe("student calendar agenda", () => {
     const single = find(singleDate, singleSlot.slotId);
     expect(single).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Avulsa",
       cancelMakeupBookingId: null,
       occupancy: {
         singleCount: 1,
@@ -908,7 +908,7 @@ describe("student calendar agenda", () => {
     expect(agenda.days[0].ownCount).toBe(1);
     expect(agenda.days[0].occurrences[0]).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       status: "CANCELADA",
       statusLabel: "Cancelada",
       cancelMakeupBookingId: null,
@@ -1043,7 +1043,7 @@ describe("student calendar agenda", () => {
     });
     expect(bySlot.get(ownCancelSlot.slotId)).toMatchObject({
       own: true,
-      ownTypeLabel: "Aula extra",
+      ownTypeLabel: "Reposição",
       status: "CANCELADA",
       statusLabel: "Cancelada",
       cancelMakeupBookingId: null,

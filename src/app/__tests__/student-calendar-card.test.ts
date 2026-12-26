@@ -238,7 +238,7 @@ describe("student calendar card", () => {
   it("renders Cancelar aula extra with existing confirmation only for eligible MAKEUP cards", () => {
     const html = renderCard(
       occurrence({
-        ownTypeLabel: "Aula extra",
+        ownTypeLabel: "Reposição",
         status: "AGENDADA",
         statusLabel: "Agendada",
         cancelMakeupBookingId: "booking-1",
@@ -246,7 +246,7 @@ describe("student calendar card", () => {
       }),
     );
 
-    expect(html).toContain("Aula extra");
+    expect(html).toContain("Reposição");
     expect(html).toContain(">Cancelar aula extra</button>");
     expect(html).toContain("Cancelar aula extra");
     expect(html).toContain("Confirmar cancelamento");
@@ -255,22 +255,22 @@ describe("student calendar card", () => {
 
     const experimental = renderCard(
       occurrence({
-        ownTypeLabel: "Aula extra",
+        ownTypeLabel: "Experimental",
         cancelMakeupBookingId: null,
         occupancy: { ownType: "EXPERIMENTAL", experimentalCount: 1 },
       }),
     );
     const single = renderCard(
       occurrence({
-        ownTypeLabel: "Aula extra",
+        ownTypeLabel: "Avulsa",
         cancelMakeupBookingId: null,
         occupancy: { ownType: "SINGLE", singleCount: 1 },
       }),
     );
     expect(experimental).not.toContain("Cancelar aula extra");
     expect(single).not.toContain("Cancelar aula extra");
-    expect(experimental).toContain("Aula extra");
-    expect(single).toContain("Aula extra");
+    expect(experimental).toContain("Experimental");
+    expect(single).toContain("Avulsa");
   });
 
   it("renders no action control for ineligible own, past, blocked or cancelled cards", () => {
@@ -304,7 +304,7 @@ describe("student calendar card", () => {
   it("renders the compact Week card with no action controls even when actions are eligible", () => {
     const html = renderCard(
       occurrence({
-        ownTypeLabel: "Aula extra",
+        ownTypeLabel: "Reposição",
         noticeState: "can-notice",
         cancelMakeupBookingId: "booking-1",
         makeupOption: {
@@ -323,7 +323,7 @@ describe("student calendar card", () => {
     expect(html).toContain("19h");
     expect(html).toContain("Yoga clássico");
     expect(html).toContain("Agendada");
-    expect(html).toContain("Aula extra");
+    expect(html).toContain("Reposição");
     expect(html).toContain('role="img" aria-label="4 vagas livres de 8"');
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Aviso registrado");
@@ -336,7 +336,7 @@ describe("student calendar card", () => {
     const ownFixed = renderCard(occurrence());
     const ownMakeup = renderCard(
       occurrence({
-        ownTypeLabel: "Aula extra",
+        ownTypeLabel: "Reposição",
         occupancy: { ownType: "MAKEUP" },
       }),
     );
