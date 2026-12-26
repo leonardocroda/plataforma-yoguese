@@ -284,9 +284,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Resumo renderiza os três estados (com crédito, zero, falha)
-- [ ] Falha de calendário mantém o resumo; falha de resumo mantém o calendário
-- [ ] Gate quick passa
+- [x] Resumo renderiza os três estados (com crédito, zero, falha)
+- [x] Falha de calendário mantém o resumo; falha de resumo mantém o calendário
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

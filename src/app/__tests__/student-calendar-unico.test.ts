@@ -246,6 +246,139 @@ describe("calendario unico do aluno", () => {
     expect(html).toContain(">Sair</button>");
   });
 
+  it("mostra resumo compacto de creditos", async () => {
+    creditsMock.getStudentCreditsView.mockResolvedValueOnce({
+      count: 2,
+      expiryHint: "Vence em 10 dias (04 jan)",
+      canBook: true,
+      credits: [],
+    });
+
+    const html = (await renderPage())!;
+
+    expect(html).toContain('data-testid="credits-summary"');
+    expect(html).toContain('aria-label="Créditos disponíveis"');
+    expect(html).toContain(">2<");
+    expect(html).toContain("créditos disponíveis");
+    expect(html).toContain("Vence em 10 dias (04 jan)");
+    expect(html.indexOf('data-testid="credits-summary"')).toBeLessThan(
+      html.indexOf('data-calendar-view='),
+    );
+
+    creditsMock.getStudentCreditsView.mockResolvedValueOnce({
+      count: 1,
+      expiryHint: "Vence em 10 dias (04 jan)",
+      canBook: true,
+      credits: [],
+    });
+    const singular = (await renderPage())!;
+    expect(singular).toContain(">1<");
+    expect(singular).toContain("crédito disponível");
+    expect(singular).not.toContain("créditos disponíveis");
+  });
+
+  it("orienta quando nao ha creditos disponiveis", async () => {
+    creditsMock.getStudentCreditsView.mockResolvedValueOnce({
+      count: 0,
+      expiryHint: null,
+      canBook: false,
+      credits: [],
+    });
+
+    const html = (await renderPage())!;
+    const summary = html.match(
+      /<section[^>]*data-testid="credits-summary"[\s\S]*?<\/section>/,
+    )?.[0];
+
+    expect(summary).toContain(">0<");
+    expect(summary).toContain("créditos disponíveis");
+    expect(summary).toContain(
+      "Faltas avisadas com 24 horas ou mais geram crédito de reposição.",
+    );
+    expect(summary).not.toContain("Não foi possível carregar");
+    expect(summary).not.toContain('data-state="error"');
+    expect(html).toContain('data-calendar-state="loaded"');
+  });
+
+  it("mantem calendario quando resumo de creditos falha", async () => {
+    creditsMock.getStudentCreditsView.mockRejectedValueOnce(
+      new Error("credits database secret"),
+    );
+
+    const html = (await renderPage())!;
+    const summary = html.match(
+      /<section[^>]*data-testid="credits-summary"[\s\S]*?<\/section>/,
+    )?.[0];
+
+    expect(summary).toContain("–");
+    expect(summary).toContain(
+      "Não foi possível carregar seus créditos agora.",
+    );
+    expect(html).toContain('data-calendar-state="loaded"');
+    expect(html).toContain('data-calendar-view="semana"');
+    expect(html).toContain("Yoga clássico");
+    expect(html).not.toContain('data-state="error"');
+    expect(html).not.toContain("Tentar de novo");
+    expect(html).not.toContain("credits database secret");
+    expect(calendarMock.getStudentCalendarAgenda).toHaveBeenCalledTimes(1);
+  });
+
+  it("mantem resumo quando calendario falha", async () => {
+    calendarMock.getStudentCalendarAgenda.mockRejectedValueOnce(
+      new Error("calendar database secret"),
+    );
+
+    const html = (await renderPage())!;
+
+    expect(html).toContain('data-testid="credits-summary"');
+    expect(html).toContain(">1<");
+    expect(html).toContain("crédito disponível");
+    expect(html).toContain("Vence em 10 dias (04 jan)");
+    expect(html).toContain('data-calendar-state="error"');
+    expect(html).toContain("Não foi possível carregar o calendário");
+    expect(html).not.toContain("calendar database secret");
+    expect(creditsMock.getStudentCreditsView).toHaveBeenCalledTimes(1);
+  });
+
+  it("nao renderiza historico de creditos", async () => {
+    creditsMock.getStudentCreditsView.mockResolvedValueOnce({
+      count: 1,
+      expiryHint: "Vence em 10 dias (04 jan)",
+      canBook: true,
+      credits: [
+        {
+          id: "credit-1",
+          status: "DISPONIVEL",
+          source: "CANCELAMENTO_AULA_FIXA",
+          generatedAt: new Date("2026-12-20T12:00:00Z"),
+          expiresAt: new Date("2027-01-19T12:00:00Z"),
+          usedOccurrence: {
+            date: "2026-12-24",
+            startTime: "19:00:00",
+            classTypeName: "Yoga clássico",
+          },
+          transactions: [
+            {
+              id: "transaction-1",
+              action: "CREDITO_GERADO",
+              createdAt: new Date("2026-12-20T12:00:00Z"),
+            },
+          ],
+        },
+      ],
+    });
+
+    const html = (await renderPage())!;
+
+    expect(html).toContain('data-testid="credits-summary"');
+    expect(html).not.toContain('data-testid="credit-card"');
+    expect(html).not.toContain("Histórico");
+    expect(html).not.toContain("Origem:");
+    expect(html).not.toContain("Gerado em");
+    expect(html).not.toContain("Usado na aula");
+    expect(html).not.toContain("válido até");
+  });
+
   it("serve o calendario completo em /aluno com os dados da sessao", async () => {
     const html = await renderPage();
 

@@ -521,7 +521,8 @@ describe("student calendar page source", () => {
     expect(source).toContain("singleValue(params.view)");
     expect(source).toContain("singleValue(params.data)");
     expect(source).toContain("requireStudentPageActor");
-    expect(source).toContain("getStudentCalendarAgenda(db, actor.studentId, window)");
+    expect(source).toContain("getStudentCalendarAgenda(db, studentId, window)");
+    expect(source).toContain("readAgenda(db, actor.studentId, window)");
     expect(source).toContain("StudentCalendarFrame");
     expect(source).toContain("try {");
     expect(source).toContain("} catch {");

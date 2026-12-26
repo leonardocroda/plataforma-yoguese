@@ -5,6 +5,10 @@ import {
 } from "../../../../modules/student-area/domain/calendar";
 import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
 import { StudentPage } from "../student-page";
+import {
+  StudentCreditsSummary,
+  type StudentCreditsSummaryData,
+} from "../student-credits-summary";
 import { CalendarDayView } from "./student-calendar-day";
 import { CalendarMonthView } from "./student-calendar-month";
 import { StudentCalendarNav } from "./student-calendar-nav";
@@ -21,6 +25,8 @@ type StudentCalendarFrameProps = {
   today: string;
   /** Dias sanitizados do servico; ausente significa falha de leitura. */
   days?: StudentCalendarDay[];
+  /** Resumo de creditos; `null` e falha e `undefined` omite a secao. */
+  credits?: StudentCreditsSummaryData | null;
 };
 
 function emptyDay(date: string): StudentCalendarDay {
@@ -58,6 +64,7 @@ export function StudentCalendarFrame({
   window,
   today,
   days,
+  credits,
 }: StudentCalendarFrameProps) {
   const failed = days === undefined;
 
@@ -69,6 +76,10 @@ export function StudentCalendarFrame({
         className="flex min-w-0 flex-col gap-5"
       >
         <StudentCalendarNav window={window} today={today} />
+
+        {credits !== undefined ? (
+          <StudentCreditsSummary summary={credits} />
+        ) : null}
 
         {failed ? (
           <StatePanel
