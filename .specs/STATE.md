@@ -663,6 +663,80 @@ A leitura do calendário passa a incluir a agenda completa do estúdio na janela
 a ocupação agregada, sem novas actions, regras, schema ou migration; o admin, o
 site público e os contratos existentes permanecem iguais.
 
+### AD-059 - ACTIVE - Página única do aluno: calendário em /aluno, Home e Meus créditos mortas (2026-12-25)
+
+User decision during the Specify de `area-aluno-calendario-unico`, after reviewing
+the delivered repagination: "nao gostei... com isso poderiamos matar a tela de
+creditos e a tela de home, facilitando baastante o uso da plataforma do aluno".
+Answers:
+- Página única: "Calendário em /aluno (Recomendado)" - `/aluno` vira a página do
+  calendário com a seção de créditos no topo; a Home deixa de existir;
+  `/aluno/calendario` redireciona para `/aluno` preservando `view`, `data` e
+  `ocorrencia`; o login cai direto em `/aluno`.
+- Navegação: "Calendário + Meu perfil (Recomendado)" - sidebar (>=1024px) e
+  bottom bar (<1024px) ficam com exatamente dois destinos, `Meu calendário`
+  (→ `/aluno`) e `Meu perfil` (→ `/aluno/perfil`); o avatar mantém nome + `Sair`.
+
+### AD-060 - ACTIVE - Fim de /aluno/repor; agendamento só pelo painel do calendário (2026-12-25)
+
+User decision during the Specify de `area-aluno-calendario-unico`: com o
+agendamento direto pelo menu do calendário, "Matar também (Recomendado)" -
+a rota `/aluno/repor` (`Agendar aula`) mora e redireciona para `/aluno`; o
+agendamento passa a existir somente no painel de detalhe da aula elegível.
+
+### AD-061 - ACTIVE - Créditos como resumo simples acima do calendário (2026-12-25)
+
+User decision during the Specify de `area-aluno-calendario-unico`, ao definir a
+seção de créditos acima do calendário: "Só resumo simples" - contagem de
+disponíveis, rótulo `crédito(s) disponível(eis)` e a dica de vencimento existente;
+sem lista por crédito e sem histórico, que saem da interface junto com a página
+de créditos. Com zero créditos, a seção segue visível com a orientação de faltas
+avisadas.
+
+### AD-062 - ACTIVE - Painel de detalhe da aula estilo admin com as ações do aluno (2026-12-25)
+
+User decisions during the Specify de `area-aluno-calendario-unico`, ao pedir a
+interação do admin no calendário do aluno ("ao clicar em um dia apareceria ao
+menu da mesma forma que aparece com o admin"):
+- Interação: "Paridade total com admin (Recomendado)" - ativar um card de aula
+  em `Dia` ou na grade `Semana` seleciona a ocorrência por URL (`ocorrencia`) e
+  abre o painel; abaixo de 1024px o painel ocupa a página com `Voltar`, a partir
+  de 1024px fica na coluna da direita com o calendário ao lado; cabeçalhos de
+  dia, linhas do seletor mobile e células do mês continuam abrindo `Dia`.
+- Ações: "Informar ausência, Cancelar aula extra, Agendar esta aula,
+  Bloqueadas/passadas só leitura" - o informativo base (modalidade, horário,
+  data, status e ocupação por patinhos, sem participantes) aparece sempre; os
+  cards deixam de ter ações inline, que migram para o painel, superseding as
+  ações inline do Dia (AD-056, AD-057, AD-058).
+
+### AD-063 - ACTIVE - Estados e rótulos do calendário do aluno: chip só na aula própria, cards brancos, canceladas filtradas e rótulo por tipo de reserva (2026-12-25)
+
+User decision during the Specify de `area-aluno-calendario-unico`, ajustando a
+entrega da repaginação: "a o inves de toda aula ter a label agendada em todas
+as aulas nao canceladas. só manter a label agendada nas aulas que o aluno está
+agendado. Além disso... vamos parar de pintar o background dessas aulas de
+laranja, podendo manter todos os dias branco mesmo. As aulas canceladas, podem
+ser filtradas e não aparecerem no calendario para o aluno (precisa continuar
+aparecendo para o admin). Caso o aluno informe a ausencia em uma aula que
+estava agendada, essa aula deve ficar sem a label apenas. Hoje temos o label
+Fixa e aula extra no calendario, vamos alterar. Mantendo Fixa como está, mas a
+aula extra, ao invés de ser genérico, vamos alterar para o tipo de reserva.
+Caso for reposição, podemos deixar a label Reposição. Caso seja avulsa do
+estudio, pode ficar Avulsa, caso seja Wellhub fica Wellhub e TotalPass fica
+TotalPass." Derivações confirmadas no mesmo review:
+- Botão de cancelamento: "Cancelar reposição (Recomendado)" - substitui
+  `Cancelar aula extra`, mesma regra (só MAKEUP própria futura `Agendada`).
+- Experimental: "Experimental (Recomendado)" - o genérico sai também do
+  experimental, que passa a usar o próprio tipo como rótulo.
+- Aula própria passada sem aviso: "Manter Presença (Recomendado)" - com aviso
+  registrado, fica sem chip, só com o rótulo do tipo.
+- Turma não própria bloqueada: "Manter Bloqueada (Recomendado)" - só o chip
+  `Agendada` sai das aulas que não são do aluno.
+
+Revisa a terminologia `Aula extra` de AD-058 e o destaque laranja das aulas
+próprias; o admin continua mostrando canceladas, participante com canal e seus
+chips.
+
 ## Handoff
 
 

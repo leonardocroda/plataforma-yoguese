@@ -1,0 +1,1797 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calendário único do aluno — protótipo visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* ============ TOKENS DA MARCA (copiados de globals.css) ============ */
+:root {
+  --papel: #f3f2f1;
+  --papel-2: #eae9e7;
+  --pena: #fffbf9;
+  --preto: #000;
+  --grafite: #373737;
+  --cinza: #6b6a68;
+  --linha: #d9d7d4;
+  --pessego: #ffc798;
+  --pessego-claro: #f3e2d4;
+  --pessego-forte: #f29a55;
+  --erro: #b3261e;
+  --erro-claro: #f6dad6;
+  --f: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-pill: 999px;
+  --r-lg: 28px;
+  --r-md: 16px;
+  --r-sm: 10px;
+  --foco: 0 0 0 3px var(--papel), 0 0 0 5px var(--preto);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--f);
+  font-weight: 400;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--preto);
+  background: var(--papel);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, h5 {
+  font-family: var(--f);
+  font-weight: 800;
+  line-height: 1;
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+p { margin: 0; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: none; box-shadow: var(--foco); border-radius: var(--r-sm); }
+
+.ico { flex: none; display: block; }
+.muted { color: var(--cinza); }
+.grow { flex: 1; min-width: 0; }
+.tnum { font-variant-numeric: tabular-nums; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============ BOTÕES / CHIPS ============ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--preto);
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  background: transparent;
+  white-space: nowrap;
+}
+.btn-prim { background: var(--preto); color: var(--papel); }
+.btn-prim:hover { background: var(--grafite); }
+.btn-sec { background: transparent; color: var(--preto); }
+.btn-sec:hover { background: var(--preto); color: var(--papel); }
+.btn-txt {
+  background: transparent;
+  border-color: transparent;
+  color: var(--preto);
+  padding: 0 8px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.btn.peq { min-height: 44px; padding: 0 18px; font-size: 14.5px; }
+.btn[disabled] { opacity: 0.35; cursor: not-allowed; }
+.btn.static { border-color: var(--cinza); color: var(--cinza); cursor: not-allowed; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  background: var(--pena);
+  border: 1.5px solid var(--preto);
+  white-space: nowrap;
+}
+.chip.pes { background: var(--pessego); }
+.chip.cl { background: var(--pessego-claro); border-color: transparent; }
+
+/* ============ PATINHOS DE VAGA ============ */
+.vagas { display: inline-flex; gap: 4px; align-items: flex-end; }
+.pato {
+  width: 20px;
+  height: 26px;
+  flex: none;
+  --d-fill: transparent;
+  --d-stroke: #8c8a87;
+  --d-sw: 1.3;
+  --d-dash: 2 2;
+  --d-beak: none;
+}
+.pato .corpo {
+  fill: var(--d-fill);
+  stroke: var(--d-stroke);
+  stroke-width: var(--d-sw);
+  stroke-dasharray: var(--d-dash);
+  stroke-linejoin: round;
+}
+.pato .bico { fill: var(--d-beak); }
+.pato.fixo { --d-fill: var(--preto); --d-stroke: var(--preto); --d-dash: none; --d-beak: var(--pessego); }
+.pato.rep { --d-fill: var(--pena); --d-stroke: var(--preto); --d-dash: none; --d-beak: var(--pessego); }
+.pato.exp { --d-fill: var(--pena); --d-stroke: var(--preto); --d-dash: none; --d-beak: var(--pessego); }
+.pato.exp .corpo { fill: url(#pontilhado); }
+.pato.eu { --d-fill: var(--pessego); --d-stroke: var(--preto); --d-sw: 1.8; --d-dash: none; --d-beak: var(--preto); }
+.pato.livre { --d-fill: transparent; --d-stroke: #8c8a87; --d-dash: 2 2; --d-beak: none; }
+.vagas.xs .pato { width: 12px; height: 16px; }
+.vagas.xs { gap: 2px; }
+.vagas.md .pato { width: 24px; height: 32px; }
+.vagas.md { gap: 4px; }
+@media (min-width: 640px) {
+  .vagas.md .pato { width: 28px; height: 36px; }
+  .vagas.md { gap: 6px; }
+}
+.vagas.sm { display: grid; grid-template-columns: repeat(4, 10px); gap: 3px; width: auto; }
+.vagas.sm .dot { width: 10px; height: 10px; }
+.dot { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed #8c8a87; min-width: 0; }
+.dot.fixo { background: var(--preto); border: 1.5px solid var(--preto); }
+.dot.rep { background: var(--pena); border: 1.5px solid var(--preto); }
+.dot.exp { background: var(--pena); border: 1.5px solid var(--preto); }
+.dot.eu { background: var(--pessego); border: 1.5px solid var(--preto); }
+.dot.livre { background: transparent; }
+
+/* ============ CASCA (mesma medida do admin) ============ */
+.shell { min-height: 100vh; background: var(--papel); }
+@media (min-width: 1024px) { .shell { display: flex; } }
+.main-wrap { min-width: 0; flex: 1; }
+.wordmark {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--preto);
+  text-decoration: none;
+}
+
+.sidebar { display: none; }
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100vh;
+    width: 232px;
+    flex: none;
+    flex-direction: column;
+    border-right: 1px solid var(--linha);
+    background: var(--pena);
+    padding: 24px 16px;
+  }
+}
+.side-wordmark { padding: 0 12px; }
+.side-nav { margin-top: 28px; }
+.side-label {
+  padding: 0 12px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--cinza);
+}
+.side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  font-size: 14.5px;
+  color: var(--grafite);
+  text-decoration: none;
+}
+.side-link:hover { background: var(--papel-2); }
+.side-link[aria-current="page"] {
+  background: var(--pessego);
+  color: var(--preto);
+  font-weight: 600;
+}
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--linha);
+  padding-top: 16px;
+}
+.user-meta { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.avatar {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--preto);
+  background: var(--pessego-claro);
+  font-size: 11px;
+  font-weight: 700;
+}
+.user-name { font-size: 12px; color: var(--cinza); }
+.sidebar-footer .btn-txt { flex: none; }
+
+/* header compacto (abaixo de 1024px) */
+.m-header {
+  display: flex;
+  height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 0 16px;
+}
+@media (min-width: 1024px) { .m-header { display: none; } }
+.m-avatar-btn {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  padding: 0;
+}
+.m-avatar-circle {
+  display: flex;
+  height: 36px;
+  width: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--preto);
+  background: var(--pessego-claro);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* conteúdo */
+.content {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1440px;
+  padding: 22px 16px calc(72px + env(safe-area-inset-bottom) + 24px);
+}
+@media (min-width: 640px) {
+  .content { padding-left: 32px; padding-right: 32px; }
+}
+@media (min-width: 1024px) {
+  .content { padding: 30px 32px 56px; }
+}
+
+/* bottom bar */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  border-top: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 0 8px env(safe-area-inset-bottom);
+}
+@media (min-width: 1024px) { .bottom-nav { display: none; } }
+.bottom-list {
+  display: grid;
+  height: 72px;
+  max-width: 520px;
+  margin: 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+}
+.bottom-item { display: flex; min-width: 0; }
+.bottom-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--r-md);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: var(--grafite);
+  line-height: 1.2;
+}
+.bottom-link span { max-width: 100%; overflow-wrap: break-word; }
+.bottom-link[aria-current="page"] { background: var(--pessego); color: var(--preto); }
+
+/* ============ PRIMITIVAS DE PÁGINA ============ */
+.page { display: flex; flex-direction: column; gap: 28px; }
+.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.page-header h1 { font-size: 30px; }
+@media (min-width: 640px) { .page-header h1 { font-size: 36px; } }
+.page-header .desc { margin-top: 8px; color: var(--cinza); font-size: 15.5px; }
+
+.state-panel {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.state-panel .state-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.state-panel .state-body { color: var(--cinza); font-size: 15px; }
+.state-panel.erro { border-color: var(--erro); }
+.state-panel.erro .state-title { color: var(--erro); }
+
+/* ============ RESUMO DE CRÉDITOS ============ */
+.cred-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 18px 22px;
+}
+.cred-count {
+  display: flex;
+  height: 56px;
+  width: 56px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--preto);
+  background: var(--pessego);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.cred-meta { min-width: 0; flex: 1; }
+.cred-label { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.cred-hint { margin-top: 2px; color: var(--cinza); font-size: 15px; }
+.cred-fail { color: var(--cinza); font-size: 14.5px; }
+
+/* ============ CALENDÁRIO ============ */
+.cal-page { display: flex; flex-direction: column; }
+.cal-page .mock-note { margin-top: 28px; }
+.cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cal-tabs { display: flex; gap: 8px; }
+.cal-tab {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--linha);
+  background: var(--pena);
+  font-weight: 600;
+  font-size: 14.5px;
+  text-decoration: none;
+}
+.cal-tab[aria-current="page"] { background: var(--pena); color: var(--preto); border-color: var(--preto); }
+.cal-controls { display: flex; align-items: center; gap: 8px; }
+.cal-arrow {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--linha);
+  background: var(--pena);
+  text-decoration: none;
+}
+.cal-arrow:hover { border-color: var(--preto); }
+.cal-date-picker {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--linha);
+  background: var(--pena);
+  padding: 0 14px;
+}
+.cal-date-picker input { border: 0; background: transparent; font-weight: 600; padding: 0; }
+.cal-date-picker:focus-within { box-shadow: var(--foco); }
+.cal-period { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+
+.cal-list { display: flex; flex-direction: column; gap: 10px; }
+.day-body { display: flex; flex-direction: column; gap: 20px; }
+.cal-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  border-radius: var(--r-md);
+  border: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 14px 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cal-card:hover { border-color: var(--preto); }
+.cal-card.is-selected { border: 2px solid var(--preto); background: var(--pessego-claro); }
+.cal-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+.cal-card-time { font-weight: 800; font-size: 20px; line-height: 1.1; letter-spacing: -0.02em; }
+.cal-card-dayname { font-size: 17px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; }
+.cal-card-date { margin-top: 2px; color: var(--cinza); font-size: 15px; }
+.cal-card-type { font-size: 11.5px; font-weight: 600; color: var(--grafite); }
+.cal-card-ducks { display: block; margin-top: 4px; }
+
+.week-picker { display: none; }
+@media (max-width: 1023.5px) {
+  .week-picker { display: flex; flex-direction: column; gap: 12px; }
+}
+.week-day-link {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 14px 16px;
+  text-decoration: none;
+}
+.week-day-link:hover { border-color: var(--preto); }
+.week-day-name { font-weight: 700; }
+.week-day-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.week-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  padding: 3px 9px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  border: 1px solid var(--linha);
+  background: var(--papel-2);
+  color: var(--grafite);
+}
+.week-tag.own { border-color: var(--preto); background: var(--pessego); color: var(--preto); font-weight: 700; }
+
+.week-grid { display: none; }
+@media (min-width: 1024px) {
+  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+}
+.week-col { min-width: 0; }
+.week-head-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  text-decoration: none;
+}
+.week-head-link:hover { background: var(--papel-2); }
+.week-head { margin: 0; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.week-avail {
+  margin: 2px 0 8px;
+  min-height: 14px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--grafite);
+  overflow-wrap: anywhere;
+}
+.week-col-list { display: flex; flex-direction: column; gap: 8px; }
+.week-grid .cal-card { padding: 10px; font-size: 12px; }
+.week-grid .cal-card-time { font-size: 13px; }
+.week-grid .cal-card-name { font-size: 12.5px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
+.week-grid .chip { font-size: 10.5px; padding: 1px 7px; border-width: 1px; }
+.week-grid .cal-card-type { font-size: 11.5px; }
+
+.month-list { display: none; }
+@media (max-width: 1023.5px) {
+  .month-list { display: flex; flex-direction: column; gap: 12px; }
+}
+.month-grid { display: none; }
+@media (min-width: 1024px) {
+  .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+.month-head {
+  border-bottom: 1px solid var(--linha);
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.month-cell {
+  min-height: 92px;
+  min-width: 0;
+  border-bottom: 1px solid var(--linha);
+  border-right: 1px solid var(--linha);
+  background: var(--pena);
+  padding: 8px;
+  font-size: 13px;
+  text-decoration: none;
+  display: block;
+}
+.month-cell:hover { border-color: var(--preto); }
+.month-cell.outside { background: var(--papel-2); color: var(--cinza); }
+.month-day { font-weight: 700; }
+.month-count { margin-top: 6px; display: block; font-size: 12px; color: var(--cinza); }
+.month-own { margin-top: 4px; display: inline-flex; border-radius: var(--r-pill); padding: 2px 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--preto); background: var(--pessego); color: var(--preto); }
+.month-avail { margin-top: 4px; display: block; font-size: 11.5px; font-weight: 600; line-height: 1.2; color: var(--grafite); overflow-wrap: anywhere; }
+
+/* ============ PAINEL DE DETALHE (paridade com a grade do admin) ============ */
+.wf { display: flex; flex-direction: column; gap: 18px; margin-top: 20px; }
+.wf-overview { min-width: 0; }
+.wf-panel { min-width: 0; border-radius: var(--r-lg); border: 1px solid var(--linha); background: var(--pena); padding: 20px; }
+.wf-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (min-width: 1024px) {
+  .wf { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+  .wf-panel { border-radius: 20px; padding: 22px; }
+  .wf-close { display: none; }
+}
+@media (max-width: 1023.5px) {
+  .wf.has-selection .wf-overview { display: none; }
+  .wf.has-selection .wf-panel { border: 0; background: transparent; padding: 0; }
+}
+.panel-title { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+.panel-sub { margin-top: 4px; color: var(--cinza); font-size: 14px; }
+.panel-vagas {
+  margin: 18px 0;
+  border-radius: var(--r-md);
+  border: 1px solid var(--linha);
+  background: var(--papel);
+  padding: 16px;
+}
+.panel-vagas .vagas-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.panel-vagas h3 { font-size: 16px; font-weight: 800; }
+.panel-section-label {
+  margin: 22px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cinza);
+}
+.panel-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.panel-actions .btn { width: 100%; }
+.panel-note {
+  margin-top: 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--preto);
+  background: var(--pena);
+  padding: 12px;
+  font-size: 14px;
+}
+.panel-note.plain { border-color: var(--linha); }
+.panel-readonly {
+  margin-top: 20px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--linha);
+  padding: 16px;
+  font-size: 14px;
+  color: var(--cinza);
+}
+
+/* ============ PERFIL ============ */
+.profile-list { border-radius: var(--r-lg); border: 1px solid var(--linha); background: var(--pena); padding: 6px 22px; }
+.profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--linha);
+  padding: 14px 0;
+}
+.profile-row:first-child { border-top: 0; }
+.profile-key { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cinza); }
+.profile-value { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* ============ DIÁLOGOS / TOAST ============ */
+dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: min(92vw, 520px);
+  width: 100%;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.dialog-card {
+  border-radius: var(--r-lg);
+  border: 2px solid var(--preto);
+  background: var(--pena);
+  padding: 22px;
+}
+.dialog-card h2 { font-size: 20px; }
+.dialog-card p { margin-top: 10px; font-size: 15px; color: var(--grafite); }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.avatar-menu-card { text-align: left; }
+.avatar-menu-head { display: flex; align-items: center; gap: 10px; }
+.toast-root {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(72px + env(safe-area-inset-bottom) + 12px);
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+@media (min-width: 1024px) { .toast-root { bottom: 24px; } }
+.toast {
+  pointer-events: auto;
+  display: flex;
+  max-width: 560px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: var(--r-md);
+  border: 2px solid var(--preto);
+  background: var(--pessego);
+  color: var(--preto);
+  padding: 12px 14px;
+  font-weight: 600;
+  font-size: 14.5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+.toast-msg { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.toast-msg > span { overflow-wrap: anywhere; }
+.toast-close { border: 0; background: transparent; padding: 4px; border-radius: var(--r-sm); }
+
+.mock-note {
+  border-radius: var(--r-md);
+  border: 1px dashed var(--linha);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--cinza);
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="pontilhado" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1.3" cy="1.3" r="0.85" fill="var(--preto)"></circle>
+    </pattern>
+  </defs>
+</svg>
+
+<div id="app"></div>
+
+<dialog id="avatar-dialog" aria-label="Menu da conta">
+  <div class="dialog-card avatar-menu-card">
+    <div class="avatar-menu-head">
+      <span class="avatar" id="avatar-dialog-initials">MA</span>
+      <b id="avatar-dialog-name">Marina Alves</b>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-sec peq" id="avatar-dialog-logout">Sair</button>
+      <button type="button" class="btn peq" data-dialog-close>Fechar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dialog-card">
+    <h2 id="confirm-title">Confirmar</h2>
+    <p id="confirm-body"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn peq" id="confirm-cancel">Voltar</button>
+      <button type="button" class="btn btn-prim peq" id="confirm-ok">Confirmar</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast-root" id="toast-root"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============ ESTUDANTE / NAVEGAÇÃO (dois destinos) ============ */
+  const STUDENT = {
+    name: "Marina Alves",
+    firstName: "Marina",
+    initials: "MA",
+    email: "marina.alves@exemplo.com",
+    plan: "Mensal 2x semana",
+    enrollmentDate: "2026-02-03"
+  };
+
+  const NAV_ITEMS = [
+    { id: "calendario", label: "Meu calendário", path: "/aluno", icon: "agenda" },
+    { id: "perfil", label: "Meu perfil", path: "/aluno/perfil", icon: "user" }
+  ];
+
+  /* ============ ÍCONES (traço local, mesmo desenho base do admin) ============ */
+  const ICONS = {
+    agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>',
+    user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.5-4 3.3-6.3 7.5-6.3s7 2.3 7.5 6.3"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    prev: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
+  };
+
+  function icon(name) {
+    return `<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ""}</svg>`;
+  }
+
+  /* ============ DATAS (sempre em YYYY-MM-DD, sem fuso local) ============ */
+  const pad2 = (n) => String(n).padStart(2, "0");
+  function parseISO(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d, 12));
+  }
+  function toISO(date) {
+    return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+  }
+  function addDays(iso, amount) {
+    const d = parseISO(iso);
+    d.setUTCDate(d.getUTCDate() + amount);
+    return toISO(d);
+  }
+  function weekdayOf(iso) { return parseISO(iso).getUTCDay(); }
+  function isValidISO(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+    return toISO(parseISO(value)) === value;
+  }
+  function todayISO() {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+  }
+  const TODAY = todayISO();
+
+  const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const MONTH_WEEKDAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+  function capitalize(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+  function formatLongDate(iso) {
+    const d = parseISO(iso);
+    return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}`;
+  }
+  function formatDayMonth(iso) {
+    const d = parseISO(iso);
+    return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;
+  }
+  function formatSlash(iso) {
+    const d = parseISO(iso);
+    return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}`;
+  }
+  function formatGradeDate(iso) {
+    const d = parseISO(iso);
+    return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+  }
+  function hourLabel(time) {
+    const [h, m = "00"] = String(time).split(":");
+    const hh = Number(h);
+    const mm = m.slice(0, 2);
+    return Number(mm) === 0 ? `${hh}h` : `${hh}h${mm}`;
+  }
+  function formatWeekdayTime(iso, time) {
+    return `${WEEKDAYS[weekdayOf(iso)]}, ${hourLabel(time)}`;
+  }
+  function startOfWeekMonday(iso) {
+    const offset = (weekdayOf(iso) + 6) % 7;
+    return addDays(iso, -offset);
+  }
+  function weekDates(iso) {
+    const start = startOfWeekMonday(iso);
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  }
+  function daysInMonth(iso) {
+    const d = parseISO(iso);
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12)).getUTCDate();
+  }
+  function shiftMonth(iso, amount) {
+    const d = parseISO(iso);
+    const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + amount, 1, 12));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0, 12)).getUTCDate();
+    const day = Math.min(d.getUTCDate(), lastDay);
+    return `${target.getUTCFullYear()}-${pad2(target.getUTCMonth() + 1)}-${pad2(day)}`;
+  }
+  function shiftDate(iso, view, amount) {
+    if (view === "dia") return addDays(iso, amount);
+    if (view === "semana") return addDays(iso, amount * 7);
+    return shiftMonth(iso, amount);
+  }
+  function monthGridDates(iso) {
+    const first = `${iso.slice(0, 7)}-01`;
+    const last = `${iso.slice(0, 7)}-${pad2(daysInMonth(iso))}`;
+    const start = startOfWeekMonday(first);
+    const end = addDays(startOfWeekMonday(last), 6);
+    const dates = [];
+    let cursor = start;
+    while (cursor <= end) {
+      dates.push(cursor);
+      cursor = addDays(cursor, 1);
+    }
+    return dates;
+  }
+  function hoursUntilOccurrence(date, time) {
+    const [h, m = "0"] = time.split(":").map(Number);
+    const when = parseISO(date);
+    when.setUTCHours(h - 3, m, 0, 0); // fuso do estúdio (America/Sao_Paulo)
+    return (when.getTime() - Date.now()) / 3600000;
+  }
+  function isFutureOccurrence(date, time) {
+    return hoursUntilOccurrence(date, time) > 0;
+  }
+  function daysBetween(fromISO, toISOValue) {
+    return Math.round((parseISO(toISOValue) - parseISO(fromISO)) / 86400000);
+  }
+  function formatCreditExpiryHint(expiresISO) {
+    const days = daysBetween(TODAY, expiresISO);
+    if (days <= 0) return "Vence hoje";
+    if (days <= 7) return `Vence em ${days} ${days === 1 ? "dia" : "dias"}`;
+    return `O mais antigo vence em ${formatDayMonth(expiresISO)}`;
+  }
+
+  /* ============ DADOS FICTÍCIOS (agenda do estúdio + reservas do aluno) ============ */
+  const SLOTS = [
+    { id: "hatha-flow",   name: "Hatha Flow",   weekday: 1, start: "08:00", end: "09:00", capacity: 8 },
+    { id: "mat-pilates",  name: "Mat Pilates",  weekday: 2, start: "07:00", end: "08:00", capacity: 6 },
+    { id: "vinyasa-ter",  name: "Vinyasa",      weekday: 2, start: "08:00", end: "09:00", capacity: 8 },
+    { id: "hatha",        name: "Hatha",        weekday: 3, start: "09:00", end: "10:00", capacity: 8 },
+    { id: "power-yoga",   name: "Power Yoga",   weekday: 3, start: "18:00", end: "19:00", capacity: 10 },
+    { id: "yin-yoga",     name: "Yin Yoga",     weekday: 4, start: "08:00", end: "09:00", capacity: 6 },
+    { id: "vinyasa-sex",  name: "Vinyasa",      weekday: 5, start: "08:00", end: "09:00", capacity: 8 },
+    { id: "mobilidade",   name: "Mobilidade",   weekday: 5, start: "09:00", end: "10:00", capacity: 8 },
+    { id: "alongamento",  name: "Alongamento",  weekday: 5, start: "11:00", end: "11:45", capacity: 8 },
+    { id: "yin-sabado",   name: "Yin Yoga",     weekday: 6, start: "10:00", end: "11:00", capacity: 8 },
+    { id: "yoga-restore", name: "Yoga Restore", weekday: 0, start: "10:00", end: "11:00", capacity: 8 }
+  ];
+  const SLOT_BY_ID = new Map(SLOTS.map((s) => [s.id, s]));
+
+  const WEEK_START = startOfWeekMonday(TODAY);
+  const weekDay = (weekday) => addDays(WEEK_START, (weekday + 6) % 7);
+
+  // Overrides de sessão da semana corrente: cancelada some do aluno; bloqueada fica com chip.
+  const SESSION_OVERRIDES = new Map([
+    [`hatha|${weekDay(3)}`, "CANCELADA"],
+    [`mobilidade|${weekDay(5)}`, "BLOQUEADA"]
+  ]);
+
+  function sessionStatus(slot, date) {
+    return SESSION_OVERRIDES.get(`${slot.id}|${date}`) ?? "AGENDADA";
+  }
+
+  // Vínculos e reservas do aluno.
+  const FIXED_ENROLLMENT_SLOT_IDS = ["vinyasa-ter", "vinyasa-sex"];
+
+  const mockState = {
+    credits: [
+      {
+        id: "cred-1",
+        status: "Disponível",
+        source: "Cancelamento de aula fixa",
+        generatedAt: addDays(TODAY, -25),
+        expiresAt: addDays(TODAY, 5),
+        usedOccurrence: null
+      },
+      {
+        id: "cred-2",
+        status: "Disponível",
+        source: "Cancelamento de aula fixa",
+        generatedAt: addDays(TODAY, -3),
+        expiresAt: addDays(TODAY, 30),
+        usedOccurrence: null
+      },
+      {
+        id: "cred-3",
+        status: "Utilizado",
+        source: "Cancelamento de aula fixa",
+        generatedAt: addDays(TODAY, -40),
+        expiresAt: addDays(TODAY, 20),
+        usedOccurrence: {
+          date: weekDay(2),
+          startTime: "07:00",
+          classTypeName: "Mat Pilates"
+        }
+      }
+    ],
+    bookings: [
+      {
+        id: "bk-makeup",
+        slotId: "mat-pilates",
+        date: weekDay(2),
+        bookingType: "MAKEUP",
+        accessChannel: null
+      },
+      {
+        id: "bk-experimental",
+        slotId: "yin-yoga",
+        date: weekDay(4),
+        bookingType: "EXPERIMENTAL",
+        accessChannel: null
+      },
+      {
+        id: "bk-wellhub",
+        slotId: "power-yoga",
+        date: weekDay(3),
+        bookingType: "SINGLE",
+        accessChannel: "WELLHUB"
+      },
+      {
+        id: "bk-avulsa",
+        slotId: "alongamento",
+        date: weekDay(5),
+        bookingType: "SINGLE",
+        accessChannel: "STUDIO"
+      }
+    ],
+    notices: {
+      [`hatha-flow|${weekDay(1)}`]: {
+        status: "CANCELADA",
+        message: `Aviso registrado. Você ganhou 1 crédito de reposição, válido até ${formatDayMonth(addDays(weekDay(1), 30))}.`
+      }
+    }
+  };
+
+  function availableCredits() {
+    return mockState.credits.filter((c) => c.status === "Disponível");
+  }
+  function creditSummary() {
+    const available = availableCredits();
+    if (available.length === 0) return { count: 0, hint: null };
+    const oldest = available.reduce((a, b) => (a.expiresAt < b.expiresAt ? a : b));
+    return { count: available.length, hint: formatCreditExpiryHint(oldest.expiresAt) };
+  }
+  function bookingFor(slotId, date) {
+    return mockState.bookings.find((b) => b.slotId === slotId && b.date === date) ?? null;
+  }
+  function noticeFor(slotId, date) {
+    return mockState.notices[`${slotId}|${date}`] ?? null;
+  }
+
+  /* ============ RÓTULOS (regras da spec — AD-063) ============ */
+  function ownTypeLabel(bookingType, accessChannel) {
+    if (bookingType === "FIXED") return "Fixa";
+    if (bookingType === "MAKEUP") return "Reposição";
+    if (bookingType === "EXPERIMENTAL") return "Experimental";
+    if (accessChannel === "WELLHUB") return "Wellhub";
+    if (accessChannel === "TOTALPASS") return "TotalPass";
+    return "Avulsa";
+  }
+
+  // Agendada SÓ na aula própria ativa; aula de outra pessoa fica SEM chip;
+  // aviso registrado fica sem chip; presença na própria passada;
+  // bloqueada em sessão bloqueada; cancelada filtrada (ALUC-24 a ALUC-29).
+  function statusLabelFor({ own, bookingStatus, sessionStatus: session, date, end, now }) {
+    if (session === "BLOQUEADA") return "Bloqueada";
+    if (!own) return null;
+    if (bookingStatus === "FALTA" || bookingStatus === "CANCELADA") return null;
+    const endInstant = parseISO(date).getTime() + endMinutes(end) * 60000;
+    return endInstant <= now.getTime() ? "Presença" : "Agendada";
+  }
+  function endMinutes(time) {
+    const [h, m = "0"] = time.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function chipClass(label) {
+    if (label === "Agendada") return "cl";
+    if (label === "Bloqueada") return "pes";
+    return "";
+  }
+
+  /* ============ OCUPAÇÃO AGREGADA (determinística por turma/data) ============ */
+  function occurrenceOccupancy(slot, date, own) {
+    if (sessionStatus(slot, date) === "BLOQUEADA") {
+      return { fixed: 0, makeup: 0, experimental: 0, single: 0, own: false, capacity: slot.capacity };
+    }
+    const d = parseISO(date);
+    const mix = (d.getUTCDate() + slot.capacity + slot.name.length) % 3;
+    return {
+      fixed: 1 + mix,
+      makeup: (d.getUTCDate() + Number(slot.start.slice(0, 2))) % 2,
+      experimental: d.getUTCDate() % 4 === 0 ? 1 : 0,
+      single: d.getUTCDate() % 3 === 0 ? 1 : 0,
+      own,
+      capacity: slot.capacity
+    };
+  }
+  function availableSpots(occupancy) {
+    const occupied = occupancy.fixed + occupancy.makeup + occupancy.experimental + occupancy.single + (occupancy.own ? 1 : 0);
+    return Math.max(0, occupancy.capacity - occupied);
+  }
+
+  /* ============ OCORRÊNCIAS DO CALENDÁRIO ============ */
+  function occurrenceKey(slot, date) {
+    return `${slot.id}|${date}`;
+  }
+
+  function occurrencesForDate(date, now) {
+    const weekday = weekdayOf(date);
+    const list = [];
+    for (const slot of SLOTS) {
+      if (slot.weekday !== weekday) continue;
+      const session = sessionStatus(slot, date);
+      if (session === "CANCELADA") continue; // filtrada para o aluno (ALUC-25)
+
+      const ownBooking = bookingFor(slot.id, date);
+      const fixedOwn = FIXED_ENROLLMENT_SLOT_IDS.includes(slot.id);
+      const own = Boolean(ownBooking) || (fixedOwn && session !== "BLOQUEADA");
+      const bookingType = ownBooking ? ownBooking.bookingType : fixedOwn ? "FIXED" : null;
+      const accessChannel = ownBooking ? ownBooking.accessChannel : null;
+      const bookingStatus = fixedOwn
+        ? noticeFor(slot.id, date)
+          ? noticeFor(slot.id, date).status
+          : null
+        : null;
+      const notice = fixedOwn ? noticeFor(slot.id, date) : null;
+      const ownTypeLabelValue =
+        own && bookingType ? ownTypeLabel(bookingType, accessChannel) : null;
+
+      // Reserva própria cancelada pelo aluno vira aula de estúdio sem rótulo (ALUC-31).
+      const ownCancelledExtra = ownBooking && bookingStatus === "CANCELADA" && bookingType === "MAKEUP";
+
+      const statusLabel = ownCancelledExtra
+        ? null
+        : statusLabelFor({
+            own,
+            bookingStatus,
+            sessionStatus: session,
+            date,
+            end: slot.end,
+            now
+          });
+
+      const future = isFutureOccurrence(date, slot.start);
+      const occupancy = occurrenceOccupancy(slot, date, own && !ownCancelledExtra);
+      const spots = availableSpots(occupancy);
+      const canNotice =
+        own && bookingType === "FIXED" && future && !notice && session !== "BLOQUEADA";
+
+      list.push({
+        key: occurrenceKey(slot, date),
+        slotId: slot.id,
+        classTypeName: slot.name,
+        date,
+        startTime: slot.start,
+        endTime: slot.end,
+        capacity: slot.capacity,
+        future,
+        session,
+        own: own && !ownCancelledExtra,
+        ownTypeLabel: ownTypeLabelValue,
+        statusLabel,
+        occupancy,
+        availableSpots: spots,
+        noticeState: notice ? "registered" : canNotice ? "can-notice" : "none",
+        notice,
+        cancelMakeupId:
+          own && bookingType === "MAKEUP" && future && !ownCancelledExtra
+            ? ownBooking.id
+            : null,
+        bookable:
+          !own && !ownCancelledExtra && session === "AGENDADA" && future && spots > 0 && availableCredits().some((c) => c.expiresAt >= date)
+      });
+    }
+    return list.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.key.localeCompare(b.key));
+  }
+
+  function calendarDays(from, to, now) {
+    const days = [];
+    let cursor = from;
+    while (cursor <= to) {
+      const occurrences = occurrencesForDate(cursor, now);
+      days.push({
+        date: cursor,
+        occurrences,
+        ownCount: occurrences.filter((o) => o.own).length,
+        eligibleCount: occurrences.filter((o) => o.bookable).length
+      });
+      cursor = addDays(cursor, 1);
+    }
+    return days;
+  }
+
+  /* ============ URL / ROTEAMENTO (hash emula a URL real) ============ */
+  function parseHash() {
+    const raw = (location.hash || "#/aluno").replace(/^#/, "");
+    const [path, query = ""] = raw.split("?");
+    return { path, params: new URLSearchParams(query) };
+  }
+  function calendarHref({ view, data, ocorrencia }) {
+    const params = new URLSearchParams();
+    if (view) params.set("view", view);
+    if (data) params.set("data", data);
+    if (ocorrencia) params.set("ocorrencia", ocorrencia);
+    const query = params.toString();
+    return `#/aluno${query ? `?${query}` : ""}`;
+  }
+  function setHash(hash) {
+    if (location.hash === hash) {
+      render();
+    } else {
+      location.hash = hash;
+    }
+  }
+
+  function resolveCalendarParams(params) {
+    const view = ["dia", "semana", "mes"].includes(params.get("view")) ? params.get("view") : "semana";
+    const data = isValidISO(params.get("data")) ? params.get("data") : TODAY;
+    return { view, date: data };
+  }
+
+  /* ============ PATINHOS ============ */
+  function duckSvg(state) {
+    return `<svg class="pato ${state}" viewBox="0 0 20 26" aria-hidden="true" focusable="false"><path class="corpo" d="M10 1C7.4 1 6.2 2.8 6.2 5.2c0 2.2.9 3.4.6 5C4.2 11.6 1 14 1 18.5 1 22.6 5 25 10 25s9-2.4 9-6.5c0-4.5-3.2-6.9-5.8-8.3-.3-1.6.6-2.8.6-5C13.8 2.8 12.6 1 10 1Z"/><path class="bico" d="M7.7 5.1q2.3-1.3 4.6 0-.4 2.3-2.3 2.5-1.9-.2-2.3-2.5Z"/></svg>`;
+  }
+  function ducksHtml({ fixed = 0, makeup = 0, experimental = 0, single = 0, own = false, capacity = 8, size = "xs" }) {
+    const occupied = fixed + makeup + experimental + single + (own ? 1 : 0);
+    const free = Math.max(0, capacity - occupied);
+    const states = [];
+    const push = (state, count) => {
+      for (let i = 0; i < count && states.length < capacity; i++) states.push(state);
+    };
+    if (occupied <= capacity) {
+      push("fixo", fixed);
+      push("rep", makeup);
+      push("exp", experimental);
+      push("eu", single);
+      if (own) push("eu", 1);
+    } else {
+      const kinds = [["fixo", fixed], ["rep", makeup], ["exp", experimental], ["eu", single + (own ? 1 : 0)]];
+      for (const [kind, count] of kinds) if (count > 0 && states.length < capacity) states.push(kind);
+      for (const [kind, count] of kinds) for (let i = 1; i < count && states.length < capacity; i++) states.push(kind);
+    }
+    while (states.length < capacity) states.push("livre");
+    const spoken = free === 1 ? `1 vaga livre de ${capacity}` : `${free} vagas livres de ${capacity}`;
+    if (size === "sm") {
+      return `<span class="vagas sm" role="img" aria-label="${spoken}">${states.map((s) => `<span class="dot ${s}"></span>`).join("")}</span>`;
+    }
+    return `<span class="vagas ${size}" role="img" aria-label="${spoken}">${states.map((s) => duckSvg(s)).join("")}</span>`;
+  }
+  function occupancyHtml(occ) {
+    return ducksHtml({ ...occ.occupancy, size: "sm" });
+  }
+
+  /* ============ PRIMITIVAS DE PÁGINA ============ */
+  function pageHeader({ title, description }) {
+    return `<header class="page-header"><div class="grow"><h1>${escapeHtml(title)}</h1>${
+      description ? `<p class="desc">${escapeHtml(description)}</p>` : ""
+    }</div></header>`;
+  }
+  function statePanel({ kind = "empty", title, body }) {
+    return `<section class="state-panel ${kind === "error" ? "erro" : ""}">
+      <p class="state-title">${escapeHtml(title)}</p>
+      <p class="state-body">${escapeHtml(body)}</p>
+    </section>`;
+  }
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* ============ CASCA ============ */
+  function activeNavId(path) {
+    const item = NAV_ITEMS.find((n) => path === n.path || path.startsWith(`${n.path}/`));
+    if (item) return item.id;
+    if (path === "/aluno" || path.startsWith("/aluno/calendario")) return "calendario";
+    return null;
+  }
+  function shell({ path, content }) {
+    const active = activeNavId(path);
+    const sideLinks = NAV_ITEMS.map(
+      (item) => `<li><a class="side-link" href="#${item.path}" ${active === item.id ? 'aria-current="page"' : ""}>${icon(item.icon)}<span>${escapeHtml(item.label)}</span></a></li>`
+    ).join("");
+    const bottomLinks = NAV_ITEMS.map(
+      (item) => `<li class="bottom-item"><a class="bottom-link" href="#${item.path}" ${active === item.id ? 'aria-current="page"' : ""}>${icon(item.icon)}<span>${escapeHtml(item.label)}</span></a></li>`
+    ).join("");
+    return `<div class="shell">
+      <aside class="sidebar">
+        <a class="wordmark side-wordmark" href="#/aluno">yogue-se</a>
+        <nav class="side-nav" aria-label="Destinos do aluno">
+          <p class="side-label">Área do aluno</p>
+          <ul class="side-list">${sideLinks}</ul>
+        </nav>
+        <div class="sidebar-footer">
+          <span class="user-meta"><span class="avatar">${escapeHtml(STUDENT.initials)}</span><span class="user-name">${escapeHtml(STUDENT.name)}</span></span>
+          <button type="button" class="btn-txt peq" data-logout>Sair</button>
+        </div>
+      </aside>
+      <div class="main-wrap">
+        <header class="m-header">
+          <a class="wordmark" href="#/aluno">yogue-se</a>
+          <button type="button" class="m-avatar-btn" data-avatar aria-label="Abrir menu da conta" aria-haspopup="dialog">
+            <span class="m-avatar-circle">${escapeHtml(STUDENT.initials)}</span>
+          </button>
+        </header>
+        <main class="content">${content}</main>
+        <nav class="bottom-nav" aria-label="Navegação principal">
+          <ul class="bottom-list">${bottomLinks}</ul>
+        </nav>
+      </div>
+    </div>`;
+  }
+
+  /* ============ RESUMO DE CRÉDITOS ============ */
+  function creditsSummaryHtml(summary, failed = false) {
+    if (failed) {
+      return `<section class="cred-summary" aria-label="Créditos disponíveis" data-testid="credits-summary">
+        <span class="cred-count">–</span>
+        <div class="cred-meta"><p class="cred-fail">Não foi possível carregar seus créditos agora.</p></div>
+      </section>`;
+    }
+    const label = summary.count === 1 ? "crédito disponível" : "créditos disponíveis";
+    const hint = summary.count === 0
+      ? "Faltas avisadas com 24 horas ou mais geram crédito de reposição."
+      : summary.hint;
+    return `<section class="cred-summary" aria-label="Créditos disponíveis" data-testid="credits-summary">
+      <span class="cred-count" aria-hidden="true">${summary.count}</span>
+      <div class="cred-meta">
+        <p class="cred-label">${label}</p>
+        ${hint ? `<p class="cred-hint">${escapeHtml(hint)}</p>` : ""}
+      </div>
+    </section>`;
+  }
+
+  /* ============ NAVEGAÇÃO DO CALENDÁRIO ============ */
+  function calNavHtml(calendar) {
+    const { view, date } = calendar;
+    const prev = calendarHref({ view, data: shiftDate(date, view, -1) });
+    const next = calendarHref({ view, data: shiftDate(date, view, 1) });
+    const tabs = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"]]
+      .map(([value, label]) =>
+        `<a class="cal-tab" href="${calendarHref({ view: value, data: date })}" ${view === value ? 'aria-current="page"' : ""}>${label}</a>`
+      )
+      .join("");
+    const period =
+      view === "dia"
+        ? formatLongDate(date)
+        : view === "semana"
+          ? `${formatDayMonth(weekDates(date)[0])} a ${formatDayMonth(weekDates(date)[6])}`
+          : `${capitalize(MONTHS[Number(date.slice(5, 7)) - 1])} de ${date.slice(0, 4)}`;
+    return `<div class="cal-nav">
+      <div class="cal-tabs" role="tablist" aria-label="Vistas do calendário">${tabs}</div>
+      <div class="cal-controls">
+        <a class="cal-arrow" href="${prev}" aria-label="Período anterior">${icon("prev")}</a>
+        <a class="cal-arrow" href="${next}" aria-label="Próximo período">${icon("next")}</a>
+        <label class="cal-date-picker">${icon("agenda")}<input type="date" value="${date}" data-date-picker aria-label="Escolher data" /></label>
+        <a class="cal-tab" href="${calendarHref({ view, data: TODAY })}">Hoje</a>
+      </div>
+    </div>
+    <p class="cal-period" style="margin-top:14px;">${escapeHtml(period)}</p>`;
+  }
+
+  /* ============ CARDS ============ */
+  function chipHtml(label) {
+    if (!label) return "";
+    return `<span class="chip ${chipClass(label)}">${escapeHtml(label)}</span>`;
+  }
+  function dayCardHtml(occ, selected, href) {
+    return `<a class="cal-card ${selected ? "is-selected" : ""}" href="${href}" data-calendar-card="day" data-own="${occ.own}" ${selected ? 'aria-current="true"' : ""}>
+      <span class="cal-card-top">
+        <span class="tnum cal-card-time">${hourLabel(occ.startTime)}</span>
+        ${chipHtml(occ.statusLabel)}
+      </span>
+      <span class="cal-card-dayname">${escapeHtml(occ.classTypeName)}</span>
+      <span class="cal-card-date">${occ.own && occ.ownTypeLabel ? `${escapeHtml(occ.ownTypeLabel)} · ${escapeHtml(formatLongDate(occ.date))}` : escapeHtml(formatLongDate(occ.date))}</span>
+      <span class="cal-card-ducks">${occupancyHtml(occ)}</span>
+    </a>`;
+  }
+  function weekCardHtml(occ, selected, href) {
+    return `<a class="cal-card ${selected ? "is-selected" : ""}" href="${href}" data-calendar-card="week" data-own="${occ.own}" ${selected ? 'aria-current="true"' : ""}>
+      <span class="cal-card-top">
+        <span class="tnum cal-card-time">${hourLabel(occ.startTime)}</span>
+        ${chipHtml(occ.statusLabel)}
+      </span>
+      <span class="cal-card-name">${escapeHtml(occ.classTypeName)}</span>
+      ${occ.own && occ.ownTypeLabel ? `<span class="cal-card-type">${escapeHtml(occ.ownTypeLabel)}</span>` : ""}
+      <span class="cal-card-ducks">${occupancyHtml(occ)}</span>
+    </a>`;
+  }
+  function emptyDayPanel() {
+    return statePanel({
+      kind: "empty",
+      title: "Nenhuma aula neste dia",
+      body: "Escolha outra data ou navegue pelo período para encontrar a próxima turma."
+    });
+  }
+
+  /* ============ VISTAS ============ */
+  function diaView(day, selectedKey) {
+    const body = day.occurrences.length
+      ? `<section aria-label="Aulas do dia" class="cal-list">${day.occurrences
+          .map((occ) => dayCardHtml(occ, occ.key === selectedKey, calendarHref({ view: "dia", data: day.date, ocorrencia: occ.key })))
+          .join("")}</section>`
+      : emptyDayPanel();
+    return `<div data-calendar-view="dia">${body}</div>`;
+  }
+  function semanaView(days, selectedKey) {
+    const mobile = `<section aria-label="Escolha um dia da semana" class="week-picker">${days
+      .map((day) => {
+        const own = day.ownCount > 0 ? `<span class="week-tag own">${ownCountLabel(day.ownCount)}</span>` : "";
+        const avail = day.eligibleCount > 0 ? `<span class="week-tag">${availLabel(day.eligibleCount)}</span>` : "";
+        return `<a class="week-day-link" href="${calendarHref({ view: "dia", data: day.date })}" data-week-picker-day="${day.date}">
+          <span class="grow">
+            <span class="week-day-name">${WEEKDAYS[weekdayOf(day.date)]} · ${formatSlash(day.date)}</span>
+            <span class="week-day-tags"><span class="week-tag">${countLabel(day.occurrences.length)}</span>${own}${avail}</span>
+          </span>
+          <span class="muted">Abrir dia</span>
+        </a>`;
+      })
+      .join("")}</section>`;
+    const desktop = `<section aria-label="Grade da semana" class="week-grid">${days
+      .map((day) => {
+        const avail = day.eligibleCount > 0 ? availLabel(day.eligibleCount) : "";
+        const cards = day.occurrences
+          .map((occ) => weekCardHtml(occ, occ.key === selectedKey, calendarHref({ view: "semana", data: days[0].date, ocorrencia: occ.key })))
+          .join("");
+        return `<div class="week-col" data-week-day="${day.date}">
+          <a class="week-head-link" href="${calendarHref({ view: "dia", data: day.date })}"><h2 class="week-head">${WEEKDAYS[weekdayOf(day.date)]}<br />${formatSlash(day.date)}</h2></a>
+          <p class="week-avail" aria-hidden="${avail ? "false" : "true"}">${avail}</p>
+          <div class="week-col-list">${cards}</div>
+        </div>`;
+      })
+      .join("")}</section>`;
+    return `<div data-calendar-view="semana">${mobile}${desktop}</div>`;
+  }
+  function mesView(days, monthDate) {
+    const grid = monthGridDates(monthDate)
+      .map((date) => {
+        const day = days.find((d) => d.date === date);
+        const inMonth = date.slice(0, 7) === monthDate.slice(0, 7);
+        const occurrences = day ? day.occurrences : [];
+        const own = day && day.ownCount > 0 ? `<span class="month-own">${ownCountLabel(day.ownCount)}</span>` : "";
+        const avail = day && day.eligibleCount > 0 ? `<span class="month-avail">${availLabel(day.eligibleCount)}</span>` : "";
+        const content = `<span class="month-day">${Number(date.slice(8, 10))}</span>${
+          inMonth && occurrences.length ? `<span class="month-count">${countLabel(occurrences.length)}</span>${own}${avail}` : ""
+        }`;
+        return inMonth
+          ? `<a class="month-cell" href="${calendarHref({ view: "dia", data: date })}">${content}</a>`
+          : `<div class="month-cell outside">${content}</div>`;
+      })
+      .join("");
+    const withClasses = days.filter((d) => d.occurrences.length > 0);
+    const mobile = withClasses.length
+      ? `<section aria-label="Resumo do mês" class="month-list">${withClasses
+          .map(
+            (day) => `<a class="week-day-link" href="${calendarHref({ view: "dia", data: day.date })}">
+              <span class="grow">
+                <span class="week-day-name">${formatLongDate(day.date)}</span>
+                <span class="week-day-tags"><span class="week-tag">${countLabel(day.occurrences.length)}</span>${
+                  day.ownCount > 0 ? `<span class="week-tag own">${ownCountLabel(day.ownCount)}</span>` : ""
+                }${day.eligibleCount > 0 ? `<span class="week-tag">${availLabel(day.eligibleCount)}</span>` : ""}</span>
+              </span>
+              <span class="muted">Abrir dia</span>
+            </a>`
+          )
+          .join("")}</section>`
+      : statePanel({ kind: "empty", title: "Nenhuma aula neste mês" });
+    return `<div data-calendar-view="mes">${mobile}<section aria-label="Grade do mês" class="month-grid" style="margin-top:12px;"><div class="month-head">${MONTH_WEEKDAY_LABELS.join('</div><div class="month-head">')}</div>${grid}</section></div>`;
+  }
+  function countLabel(count) {
+    return `${count} ${count === 1 ? "aula" : "aulas"}`;
+  }
+  function ownCountLabel(count) {
+    return `${count} ${count === 1 ? "sua aula" : "suas aulas"}`;
+  }
+  function availLabel(count) {
+    return `${count} ${count === 1 ? "turma com vaga" : "turmas com vaga"}`;
+  }
+
+  /* ============ PAINEL DE DETALHE ============ */
+  function panelHtml(occ, calendar) {
+    const closeHref = calendarHref({ view: calendar.view, data: calendar.date });
+    const bookedLine =
+      occ.own && occ.ownTypeLabel && occ.noticeState !== "registered"
+        ? `<h3 class="panel-section-label">Sua reserva</h3><p style="font-size:15px;">${
+            occ.ownTypeLabel === "Fixa"
+              ? "Aula fixa do seu plano, com presença confirmada pela reserva ativa."
+              : `Você está agendada nesta aula como <b>${escapeHtml(occ.ownTypeLabel)}</b>.`
+          }</p>`
+        : "";
+    let action = "";
+    if (occ.noticeState === "registered" && occ.notice) {
+      action = `<div class="panel-actions">
+        <button type="button" class="btn static" disabled aria-disabled="true">Aviso registrado</button>
+        <p class="panel-note">${escapeHtml(occ.notice.message)}</p>
+      </div>`;
+    } else if (occ.noticeState === "can-notice") {
+      action = `<div class="panel-actions">
+        <button type="button" class="btn btn-prim" data-action="notice" data-key="${escapeHtml(occ.key)}">Avisar que não vou</button>
+      </div>`;
+    } else if (occ.cancelMakeupId) {
+      action = `<div class="panel-actions">
+        <button type="button" class="btn btn-prim" data-action="cancel-makeup" data-id="${escapeHtml(occ.cancelMakeupId)}">Cancelar reposição</button>
+      </div>`;
+    } else if (occ.bookable) {
+      action = `<div class="panel-actions">
+        <button type="button" class="btn btn-prim" data-action="book" data-key="${escapeHtml(occ.key)}">Agendar</button>
+      </div>`;
+    }
+    const readonly = !occ.future || occ.session === "BLOQUEADA";
+    return `<aside class="wf-panel" data-workflow-panel="true" aria-labelledby="panel-title">
+      <a class="wf-close" href="${closeHref}">${icon("prev")} Voltar</a>
+      <h2 class="panel-title" id="panel-title">${escapeHtml(formatWeekdayTime(occ.date, occ.startTime))}</h2>
+      <p class="panel-sub">${escapeHtml(occ.classTypeName)} · ${escapeHtml(formatLongDate(occ.date))}</p>
+      <section class="panel-vagas" aria-label="Vagas da aula">
+        <div class="vagas-head">
+          <h3>${occ.availableSpots} ${occ.availableSpots === 1 ? "vaga livre" : "vagas livres"}</h3>
+          ${chipHtml(occ.statusLabel)}
+        </div>
+        <div style="margin-top:10px;">${ducksHtml({ ...occ.occupancy, size: "md" })}</div>
+      </section>
+      ${bookedLine}
+      ${action}
+      ${
+        readonly
+          ? `<p class="panel-readonly">${
+              occ.session === "BLOQUEADA"
+                ? "Esta turma está bloqueada pelo estúdio nesta data."
+                : "Esta data já passou. A aula aparece em modo de leitura."
+            }</p>`
+          : ""
+      }
+    </aside>`;
+  }
+
+  /* ============ PÁGINA ÚNICA /aluno ============ */
+  function renderMain(params) {
+    const calendar = resolveCalendarParams(params);
+    const selectedKey = params.get("ocorrencia");
+    const now = new Date();
+    const days =
+      calendar.view === "dia"
+        ? calendarDays(calendar.date, calendar.date, now)
+        : calendar.view === "semana"
+          ? calendarDays(weekDates(calendar.date)[0], weekDates(calendar.date)[6], now)
+          : calendarDays(`${calendar.date.slice(0, 7)}-01`, `${calendar.date.slice(0, 7)}-${pad2(daysInMonth(calendar.date))}`, now);
+
+    const flatDays = days;
+    const allOccurrences = flatDays.flatMap((d) => d.occurrences);
+    const selected = selectedKey ? allOccurrences.find((o) => o.key === selectedKey) : null;
+    const invalidSelection = Boolean(selectedKey) && !selected;
+
+    const overviewHtml = `<div class="wf-overview">
+      ${calNavHtml(calendar)}
+      <div style="margin-top:18px;">${
+        calendar.view === "dia"
+          ? diaView(flatDays[0], selectedKey)
+          : calendar.view === "semana"
+            ? semanaView(flatDays, selectedKey)
+            : mesView(flatDays, calendar.date)
+      }</div>
+    </div>`;
+
+    const panelHtmlValue = selected ? panelHtml(selected, calendar) : null;
+
+    const content = `<div class="page cal-page">
+      ${pageHeader({ title: "Meu calendário", description: "Créditos e a agenda completa do estúdio em um só lugar." })}
+      ${creditsSummaryHtml(creditSummary())}
+      ${invalidSelection ? `<div style="margin-top:4px;">${statePanel({ kind: "empty", title: "Aula não encontrada", body: "Ela não existe ou não está mais disponível neste período. Escolha uma aula da agenda para continuar." })}</div>` : ""}
+      ${
+        selected
+          ? `<div class="wf has-selection">${overviewHtml}${panelHtmlValue}</div>`
+          : `<div class="wf" style="display:block;">${overviewHtml}</div>`
+      }
+    </div>`;
+    return shell({ path: "/aluno", content });
+  }
+
+  /* ============ PERFIL ============ */
+  function renderPerfil() {
+    const fixedRows = FIXED_ENROLLMENT_SLOT_IDS.map((slotId) => {
+      const slot = SLOT_BY_ID.get(slotId);
+      return `<li class="profile-row">
+        <span><span class="profile-key">Aula fixa</span><br /><span class="profile-value">${escapeHtml(slot.name)} · ${WEEKDAYS[slot.weekday]}, ${hourLabel(slot.start)}</span></span>
+        <span class="chip cl">Ativa</span>
+      </li>`;
+    }).join("");
+    const content = `<div class="page">
+      ${pageHeader({ title: "Meu perfil", description: "Seus dados e aulas fixas ativas." })}
+      <section class="profile-list" aria-label="Seus dados">
+        <div class="profile-row"><span class="profile-key">Nome</span><span class="profile-value">${escapeHtml(STUDENT.name)}</span></div>
+        <div class="profile-row"><span class="profile-key">E-mail</span><span class="profile-value">${escapeHtml(STUDENT.email)}</span></div>
+        <div class="profile-row"><span class="profile-key">Plano</span><span class="profile-value">${escapeHtml(STUDENT.plan)}</span></div>
+        <div class="profile-row"><span class="profile-key">Matrícula</span><span class="profile-value">${formatGradeDate(STUDENT.enrollmentDate)}</span></div>
+      </section>
+      <section aria-label="Aulas fixas ativas">
+        <h2 style="font-size:20px;">Aulas fixas ativas</h2>
+        <ul class="profile-list" style="margin-top:12px;">${fixedRows}</ul>
+      </section>
+      <p class="mock-note">Protótipo com dados fictícios — leitura pura, como na aplicação.</p>
+    </div>`;
+    return shell({ path: "/aluno/perfil", content });
+  }
+
+  /* ============ ROTEADOR ============ */
+  function render() {
+    const { path, params } = parseHash();
+
+    // Redirects de conveniência (ALUC-06/07/08).
+    if (path === "/aluno/calendario" || path === "/aluno/creditos" || path === "/aluno/repor") {
+      const query = path === "/aluno/calendario" ? buildPreservedQuery(params) : "";
+      showToast(`Protótipo: ${path} redireciona para /aluno${query ? `?${query}` : ""}`);
+      location.replace(`#/aluno${query ? `?${query}` : ""}`);
+      return;
+    }
+    if (path === "/aluno/perfil") {
+      app.innerHTML = renderPerfil();
+      return;
+    }
+    app.innerHTML = renderMain(params);
+  }
+  function buildPreservedQuery(params) {
+    const out = new URLSearchParams();
+    for (const key of ["view", "data", "ocorrencia"]) {
+      const value = params.get(key);
+      if (value) out.set(key, value);
+    }
+    return out.toString();
+  }
+
+  /* ============ DIÁLOGOS / TOAST / AÇÕES ============ */
+  const app = document.getElementById("app");
+  const avatarDialog = document.getElementById("avatar-dialog");
+  const confirmDialog = document.getElementById("confirm-dialog");
+  const confirmTitle = document.getElementById("confirm-title");
+  const confirmBody = document.getElementById("confirm-body");
+  const confirmCancel = document.getElementById("confirm-cancel");
+  const confirmOk = document.getElementById("confirm-ok");
+  const toastRoot = document.getElementById("toast-root");
+  let pendingConfirm = null;
+  let toastTimer = null;
+
+  document.getElementById("avatar-dialog-name").textContent = STUDENT.name;
+  document.getElementById("avatar-dialog-initials").textContent = STUDENT.initials;
+
+  function showToast(message) {
+    clearTimeout(toastTimer);
+    toastRoot.innerHTML = `<div class="toast" role="status" data-feedback="success">
+      <span class="toast-msg">${icon("check")}<span>${escapeHtml(message)}</span></span>
+      <button type="button" class="toast-close" aria-label="Fechar aviso" data-toast-close>${icon("close")}</button>
+    </div>`;
+    toastTimer = setTimeout(() => { toastRoot.innerHTML = ""; }, 6000);
+  }
+  function openConfirm({ title, body, confirmLabel, cancelLabel, onConfirm }) {
+    pendingConfirm = onConfirm;
+    confirmTitle.textContent = title;
+    confirmBody.textContent = body;
+    confirmOk.textContent = confirmLabel || "Confirmar";
+    confirmCancel.textContent = cancelLabel || "Voltar";
+    confirmDialog.showModal();
+    confirmCancel.focus();
+  }
+
+  function findOccurrence(key) {
+    const { params } = parseHash();
+    const calendar = resolveCalendarParams(params);
+    const from =
+      calendar.view === "dia" ? calendar.date : calendar.view === "semana" ? weekDates(calendar.date)[0] : `${calendar.date.slice(0, 7)}-01`;
+    const to =
+      calendar.view === "dia" ? calendar.date : calendar.view === "semana" ? weekDates(calendar.date)[6] : `${calendar.date.slice(0, 7)}-${pad2(daysInMonth(calendar.date))}`;
+    return calendarDays(from, to, new Date()).flatMap((d) => d.occurrences).find((o) => o.key === key) ?? null;
+  }
+
+  function registerNotice(key) {
+    const occ = findOccurrence(key);
+    if (!occ || occ.ownTypeLabel !== "Fixa") return;
+    const hours = hoursUntilOccurrence(occ.date, occ.startTime);
+    if (hours <= 0) return;
+    const earnsCredit = hours >= 24;
+    const expiry = addDays(TODAY, 30);
+    const message = earnsCredit
+      ? `Aviso registrado. Você ganhou 1 crédito de reposição, válido até ${formatDayMonth(expiry)}.`
+      : "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.";
+    mockState.notices[occ.key] = { status: earnsCredit ? "CANCELADA" : "FALTA", message };
+    if (earnsCredit) {
+      mockState.credits.push({
+        id: `cred-notice-${Date.now()}`,
+        status: "Disponível",
+        source: "Cancelamento de aula fixa",
+        generatedAt: TODAY,
+        expiresAt: expiry,
+        usedOccurrence: null
+      });
+    }
+    render();
+    showToast(earnsCredit ? "Aviso registrado. Você ganhou 1 crédito de reposição." : message);
+  }
+
+  function cancelMakeup(id) {
+    const booking = mockState.bookings.find((b) => b.id === id);
+    if (!booking || booking.bookingType !== "MAKEUP") return;
+    const occ = findOccurrence(occurrenceKey(SLOT_BY_ID.get(booking.slotId), booking.date));
+    const hours = occ ? hoursUntilOccurrence(occ.date, occ.startTime) : 48;
+    mockState.bookings = mockState.bookings.filter((b) => b.id !== id);
+    const credit = mockState.credits.find(
+      (c) => c.status === "Utilizado" && c.usedOccurrence && c.usedOccurrence.date === booking.date
+    );
+    if (hours >= 24) {
+      if (credit) {
+        credit.status = "Disponível";
+        credit.usedOccurrence = null;
+      } else {
+        mockState.credits.push({
+          id: `cred-return-${Date.now()}`,
+          status: "Disponível",
+          source: "Cancelamento de aula fixa",
+          generatedAt: TODAY,
+          expiresAt: addDays(TODAY, 30),
+          usedOccurrence: null
+        });
+      }
+    } else if (credit) {
+      credit.status = "Cancelado";
+      credit.usedOccurrence = null;
+    }
+    render();
+    showToast(
+      hours >= 24
+        ? "Aula extra cancelada. Seu crédito voltou para Disponível e continua válido até o vencimento original."
+        : "Aula extra cancelada. Como a aula acontece em menos de 24 horas, seu crédito foi cancelado e não poderá ser usado."
+    );
+  }
+
+  function bookMakeup(key) {
+    const occ = findOccurrence(key);
+    if (!occ || !occ.bookable) return;
+    const credit = availableCredits()
+      .filter((c) => c.expiresAt >= occ.date)
+      .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt) || a.id.localeCompare(b.id))[0];
+    if (!credit) return;
+    credit.status = "Utilizado";
+    credit.usedOccurrence = { date: occ.date, startTime: occ.startTime, classTypeName: occ.classTypeName };
+    mockState.bookings.push({
+      id: `bk-makeup-${Date.now()}`,
+      slotId: occ.slotId,
+      date: occ.date,
+      bookingType: "MAKEUP",
+      accessChannel: null
+    });
+    render();
+    showToast(`Aula extra agendada para ${formatLongDate(occ.date)}, às ${hourLabel(occ.startTime)} - ${occ.classTypeName}.`);
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    if (target.closest("[data-toast-close]")) {
+      clearTimeout(toastTimer);
+      toastRoot.innerHTML = "";
+      return;
+    }
+    if (target.closest("[data-avatar]")) {
+      avatarDialog.showModal();
+      return;
+    }
+    if (target.closest("[data-dialog-close]")) {
+      target.closest("dialog")?.close();
+      return;
+    }
+    if (target.closest("[data-logout]")) {
+      avatarDialog.close();
+      showToast("Sair encerra a sessão real na aplicação (protótipo apenas demonstra o menu).");
+      return;
+    }
+    if (event.target === avatarDialog) {
+      avatarDialog.close();
+      return;
+    }
+
+    const actionEl = target.closest("[data-action]");
+    if (actionEl) {
+      const action = actionEl.getAttribute("data-action");
+      if (action === "notice") {
+        const key = actionEl.getAttribute("data-key");
+        openConfirm({
+          title: "Avisar que não vou",
+          body: "Você deseja avisar que não poderá comparecer a esta aula?",
+          confirmLabel: "Confirmar aviso",
+          cancelLabel: "Manter aula",
+          onConfirm: () => registerNotice(key)
+        });
+      } else if (action === "cancel-makeup") {
+        const id = actionEl.getAttribute("data-id");
+        openConfirm({
+          title: "Cancelar reposição",
+          body: "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
+          confirmLabel: "Cancelar reposição",
+          cancelLabel: "Manter aula",
+          onConfirm: () => cancelMakeup(id)
+        });
+      } else if (action === "book") {
+        const key = actionEl.getAttribute("data-key");
+        openConfirm({
+          title: "Agendar aula",
+          body: "Você usará 1 crédito para agendar esta aula. Deseja confirmar?",
+          confirmLabel: "Confirmar agendamento",
+          cancelLabel: "Voltar",
+          onConfirm: () => bookMakeup(key)
+        });
+      }
+      return;
+    }
+  });
+
+  confirmOk.addEventListener("click", () => {
+    const onConfirm = pendingConfirm;
+    pendingConfirm = null;
+    confirmDialog.close();
+    if (onConfirm) onConfirm();
+  });
+  confirmCancel.addEventListener("click", () => {
+    pendingConfirm = null;
+    confirmDialog.close();
+  });
+
+  document.addEventListener("change", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target && target.matches("[data-date-picker]")) {
+      const value = target.value;
+      if (isValidISO(value)) {
+        const { params } = parseHash();
+        const view = ["dia", "semana", "mes"].includes(params.get("view")) ? params.get("view") : "semana";
+        setHash(calendarHref({ view, data: value }));
+      } else {
+        target.value = resolveCalendarParams(parseHash().params).date;
+      }
+    }
+  });
+
+  window.addEventListener("hashchange", render);
+  render();
+})();
+</script>
+</body>
+</html>
