@@ -61,6 +61,7 @@ function read(path: string): string {
 }
 
 const STUDENT_UI_FILES = walk(STUDENT_UI_ROOT);
+const STUDENT_UI_PATH_SET = new Set(STUDENT_UI_FILES);
 const STUDENT_SOURCE_FILES = [
   ...STUDENT_UI_FILES,
   ...walk(STUDENT_MODULE_ROOT).filter((path) => !path.includes("__tests__")),
@@ -79,6 +80,28 @@ const copyLines = allCopy
   .split("\n")
   .map((line) => line.trim())
   .filter(Boolean);
+const studentUiCopy = STUDENT_FILES.filter((file) =>
+  STUDENT_UI_PATH_SET.has(file.path),
+)
+  .map((file) => file.copy)
+  .join("\n");
+
+// Arquivos reais da pagina unica do aluno que precisam estar dentro da varredura
+// de copy (pagina, painel, cards, resumo e acoes).
+const STUDENT_SCREEN_FILES = [
+  "src/app/(aluno)/aluno/page.tsx",
+  "src/app/(aluno)/aluno/student-shell.tsx",
+  "src/app/(aluno)/aluno/student-credits-summary.tsx",
+  "src/app/(aluno)/aluno/calendario/student-calendar-view.tsx",
+  "src/app/(aluno)/aluno/calendario/student-calendar-card.tsx",
+  "src/app/(aluno)/aluno/calendario/student-calendar-day.tsx",
+  "src/app/(aluno)/aluno/calendario/student-calendar-week.tsx",
+  "src/app/(aluno)/aluno/calendario/student-calendar-month.tsx",
+  "src/app/(aluno)/aluno/calendario/student-occurrence-detail.tsx",
+  "src/app/(aluno)/aluno/notice-action.tsx",
+  "src/app/(aluno)/aluno/cancel-makeup-action.tsx",
+  "src/app/(aluno)/aluno/makeup-booking-action.tsx",
+];
 
 const SHARED_STUDENT_COMPONENTS = [
   "src/modules/ui/components/action-feedback.tsx",
@@ -243,6 +266,11 @@ describe("student area brand", () => {
       "src/app/(aluno)/aluno/calendario/student-calendar-nav.tsx",
     );
     expect(nav).toContain("btn btn-sec peq");
+    const detail = read(
+      "src/app/(aluno)/aluno/calendario/student-occurrence-detail.tsx",
+    );
+    expect(detail).toContain("<Chip");
+    expect(detail).toContain("<VacancyDucks");
 
     const pkg = JSON.parse(read("package.json")) as {
       dependencies?: Record<string, string>;
@@ -342,7 +370,24 @@ describe("student area brand", () => {
 
 describe("student area copy", () => {
   it("uses per-type labels while preserving credit wording and internal routes", () => {
+    const scannedUiPaths = new Set(
+      STUDENT_UI_FILES.map((path) =>
+        relative(".", path).replace(/\\/g, "/"),
+      ),
+    );
+    for (const path of STUDENT_SCREEN_FILES) {
+      expect(
+        scannedUiPaths.has(path),
+        `fonte do aluno fora da guarda: ${path}`,
+      ).toBe(true);
+    }
+
     const calendarDomain = read("src/modules/student-area/domain/calendar.ts");
+    const calendarService = read(
+      "src/modules/student-area/services/calendar.ts",
+    );
+    expect(calendarDomain).toContain("export function studentOwnTypeLabel(");
+    expect(calendarService).toContain("studentOwnTypeLabel(");
     for (const label of [
       "Fixa",
       "Reposição",
@@ -366,6 +411,27 @@ describe("student area copy", () => {
       expect(calendarDomain).toContain(typeName);
     }
 
+    // A copia visivel da pagina unica, painel, cards, resumo e acoes nao
+    // pode reintroduzir "Aula extra"; os toasts e mensagens preservadas de
+    // dominio/servidor ficam fora da superficie visual e sao cobrados aqui.
+    expect(studentUiCopy).not.toMatch(/\bAula extra\b/i);
+    const presentation = read(
+      "src/modules/student-area/domain/presentation.ts",
+    );
+    expect(presentation).toContain(
+      "Aula extra agendada para ${formatLongDate(option.date)}, às ${hourLabel(option.startTime)} - ${option.classTypeName}.",
+    );
+    expect(presentation).toContain(
+      "Aula extra cancelada. Seu crédito voltou para Disponível e continua válido até o vencimento original.",
+    );
+    expect(presentation).toContain(
+      "Aula extra cancelada. Como a aula acontece em menos de 24 horas, seu crédito foi cancelado e não poderá ser usado.",
+    );
+    expect(presentation).toContain('"Aula extra cancelada."');
+    expect(read("src/modules/student-area/domain/makeup.ts")).toContain(
+      "Você não tem crédito de reposição disponível para agendar uma aula extra.",
+    );
+
     expect(copyLines).toContain("Agendar");
     expect(allCopy).toContain(
       "Você usará 1 crédito para agendar esta aula. Deseja confirmar?",
@@ -374,6 +440,7 @@ describe("student area copy", () => {
     expect(copyLines).toContain("Voltar");
     expect(allCopy).toContain("Aula extra agendada para");
     expect(allCopy).toContain("crédito de reposição");
+    expect(allCopy).toMatch(/créditos? de reposição/);
     const creditsSummary = read(
       "src/app/(aluno)/aluno/student-credits-summary.tsx",
     );
@@ -433,8 +500,28 @@ describe("student area copy", () => {
       }
     }
 
-    expect(existsSync("src/app/(aluno)/aluno/repor/page.tsx")).toBe(true);
-    expect(existsSync("src/app/(aluno)/aluno/creditos/page.tsx")).toBe(true);
+    for (const route of ["creditos", "repor"]) {
+      const path = `src/app/(aluno)/aluno/${route}/page.tsx`;
+      expect(existsSync(path), `redirect ausente: ${path}`).toBe(true);
+      expect(read(path), `redirect alterado: ${path}`).toContain(
+        'redirect("/aluno")',
+      );
+    }
+    const calendarRedirectPath = "src/app/(aluno)/aluno/calendario/page.tsx";
+    expect(existsSync(calendarRedirectPath)).toBe(true);
+    const calendarRedirect = read(calendarRedirectPath);
+    expect(calendarRedirect).toContain("redirect(");
+    expect(calendarRedirect).toContain("/aluno?");
+    expect(existsSync("src/app/(aluno)/aluno/page.tsx")).toBe(true);
+    expect(existsSync("src/app/(aluno)/aluno/perfil/page.tsx")).toBe(true);
+    for (const dead of [
+      "src/app/(aluno)/aluno/student-home-view.tsx",
+      "src/app/(aluno)/aluno/creditos/student-credits-view.tsx",
+      "src/app/(aluno)/aluno/repor/makeup-booking.tsx",
+      "src/modules/student-area/services/home.ts",
+    ]) {
+      expect(existsSync(dead), `tela morta presente: ${dead}`).toBe(false);
+    }
 
     const actions = read("src/modules/student-area/actions.ts");
     for (const name of [
@@ -456,6 +543,7 @@ describe("student area copy", () => {
     const detail = read(
       "src/app/(aluno)/aluno/calendario/student-occurrence-detail.tsx",
     );
+    expect(detail).toContain("occurrence.ownTypeLabel");
     expect(detail).toContain("<NoticeAction");
     expect(detail).toContain("<CancelMakeupAction");
     expect(detail).toContain("<MakeupBookingAction");
@@ -463,6 +551,7 @@ describe("student area copy", () => {
     const card = read(
       "src/app/(aluno)/aluno/calendario/student-calendar-card.tsx",
     );
+    expect(card).toContain("occurrence.ownTypeLabel");
     for (const forbidden of [
       "NoticeAction",
       "CancelMakeupAction",

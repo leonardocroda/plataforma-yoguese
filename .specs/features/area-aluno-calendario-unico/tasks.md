@@ -450,9 +450,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] `npm test` completo verde, sem asserção morta
-- [ ] Testes de brand/admin do guarda seguem passando
-- [ ] Gate build passa
+- [x] `npm test` completo verde, sem asserção morta
+- [x] Testes de brand/admin do guarda seguem passando
+- [x] Gate build passa
 
 **Tests**: unit
 **Gate**: build
