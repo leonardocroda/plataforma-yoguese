@@ -233,6 +233,9 @@ describe("student area brand", () => {
     expect(makeupPage).toContain('redirect("/aluno")');
     const creditsPage = read("src/app/(aluno)/aluno/creditos/page.tsx");
     expect(creditsPage).toContain('redirect("/aluno")');
+    expect(
+      existsSync("src/app/(aluno)/aluno/creditos/student-credits-view.tsx"),
+    ).toBe(false);
     const nav = read(
       "src/app/(aluno)/aluno/calendario/student-calendar-nav.tsx",
     );
@@ -368,6 +371,22 @@ describe("student area copy", () => {
     expect(copyLines).toContain("Voltar");
     expect(allCopy).toContain("Aula extra agendada para");
     expect(allCopy).toContain("crédito de reposição");
+    const creditsSummary = read(
+      "src/app/(aluno)/aluno/student-credits-summary.tsx",
+    );
+    expect(creditsSummary).toContain('data-testid="credits-summary"');
+    expect(creditsSummary).toContain('aria-label="Créditos disponíveis"');
+    expect(creditsSummary).toContain('"crédito disponível"');
+    expect(creditsSummary).toContain('"créditos disponíveis"');
+    expect(creditsSummary).toContain(
+      "Faltas avisadas com 24 horas ou mais geram crédito de reposição.",
+    );
+    expect(creditsSummary).toContain(
+      "Não foi possível carregar seus créditos agora.",
+    );
+    expect(
+      read("src/app/(aluno)/aluno/calendario/student-calendar-view.tsx"),
+    ).toContain("<StudentCreditsSummary");
     expect(copyLines).toContain("Cancelar reposição");
     expect(allCopy).toContain(
       "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",

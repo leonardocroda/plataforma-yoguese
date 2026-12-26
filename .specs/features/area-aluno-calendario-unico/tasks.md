@@ -410,8 +410,8 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Rota responde com redirect (T7) e nenhum arquivo de tela sobra
-- [ ] Gate build passa
+- [x] Rota responde com redirect (T7) e nenhum arquivo de tela sobra
+- [x] Gate build passa
 
 **Tests**: unit
 **Gate**: build
