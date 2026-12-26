@@ -10,6 +10,7 @@ import { Icon } from "./icon";
 export function ResponsiveWorkflow({
   title,
   closeHref,
+  closeLabel = "Agenda",
   aside,
   overview,
   children,
@@ -17,6 +18,8 @@ export function ResponsiveWorkflow({
 }: {
   title: string;
   closeHref: string;
+  /** Rotulo visivel do fecho no fluxo de detalhe; default preserva o admin. */
+  closeLabel?: string;
   aside?: ReactNode;
   overview?: ReactNode;
   children: ReactNode;
@@ -44,11 +47,13 @@ export function ResponsiveWorkflow({
         {detail ? (
           <Link
             href={closeHref}
-            aria-label="Voltar para a Agenda"
+            aria-label={
+              closeLabel === "Agenda" ? "Voltar para a Agenda" : undefined
+            }
             className="mb-3 inline-flex min-h-11 items-center gap-2 font-semibold focus-visible:shadow-[var(--foco)] focus-visible:outline-none lg:hidden"
           >
             <Icon name="anterior" />
-            Agenda
+            {closeLabel}
           </Link>
         ) : (
           <div className="flex items-start justify-between gap-3">

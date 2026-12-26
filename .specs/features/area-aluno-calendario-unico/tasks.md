@@ -305,9 +305,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Default `Agenda` preservado (teste do admin segue verde)
-- [ ] Painel do aluno usa `Voltar`
-- [ ] Gate quick passa
+- [x] Default `Agenda` preservado (teste do admin segue verde)
+- [x] Painel do aluno usa `Voltar`
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

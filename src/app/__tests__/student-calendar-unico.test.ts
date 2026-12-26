@@ -52,6 +52,7 @@ import {
   STUDENT_NAV,
   StudentShell,
 } from "../(aluno)/aluno/student-shell";
+import { ResponsiveWorkflow } from "../../modules/ui/components/responsive-workflow";
 import type {
   StudentCalendarDay,
   StudentCalendarOccurrence,
@@ -244,6 +245,46 @@ describe("calendario unico do aluno", () => {
     expect(html).not.toContain("Meus créditos");
     expect(html).toContain("Maria Silva");
     expect(html).toContain(">Sair</button>");
+  });
+
+  it("preserva o rotulo Agenda e o aria-label do admin no ResponsiveWorkflow", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ResponsiveWorkflow,
+        {
+          title: "Detalhe da aula",
+          closeHref: "/grade?view=semana",
+          overview: createElement("p", null, "Agenda do admin"),
+          detail: true,
+        },
+        createElement("p", null, "Conteudo do detalhe"),
+      ),
+    );
+
+    expect(html).toContain('href="/grade?view=semana"');
+    expect(html).toContain(">Agenda</a>");
+    expect(html).toContain('aria-label="Voltar para a Agenda"');
+  });
+
+  it("aceita rotulo de fecho personalizado sem aria-label redundante", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ResponsiveWorkflow,
+        {
+          title: "Detalhe da aula",
+          closeHref: "/aluno?view=dia&data=2026-12-24",
+          closeLabel: "Voltar",
+          overview: createElement("p", null, "Calendario do aluno"),
+          detail: true,
+        },
+        createElement("p", null, "Conteudo do detalhe"),
+      ),
+    );
+    const closeLink = html.match(/<a[^>]*href="\/aluno\?view=dia[^"]*"[^>]*>[\s\S]*?<\/a>/)?.[0];
+
+    expect(closeLink).toBeDefined();
+    expect(closeLink).toContain(">Voltar</a>");
+    expect(closeLink).not.toContain("aria-label=");
   });
 
   it("mostra resumo compacto de creditos", async () => {
