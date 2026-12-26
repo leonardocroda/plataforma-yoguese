@@ -220,15 +220,15 @@ describe("student calendar page", () => {
 
     for (const view of ["dia", "semana", "mes"]) {
       expect(normalized).toContain(
-        `href="/aluno/calendario?view=${view}&data=${BASE_TODAY}"`,
+        `href="/aluno?view=${view}&data=${BASE_TODAY}"`,
       );
     }
-    expect(todayAnchor(pageHtml)).toBe("/aluno/calendario?view=semana&data=2026-12-25");
+    expect(todayAnchor(pageHtml)).toBe("/aluno?view=semana&data=2026-12-25");
     expect(anchorForLabel(pageHtml, "Período anterior")).toContain(
-      'href="/aluno/calendario?view=semana&data=2026-12-18"',
+      'href="/aluno?view=semana&data=2026-12-18"',
     );
     expect(anchorForLabel(pageHtml, "Próximo período")).toContain(
-      'href="/aluno/calendario?view=semana&data=2027-01-01"',
+      'href="/aluno?view=semana&data=2027-01-01"',
     );
 
     expect(pageHtml).toContain('method="get"');
@@ -301,17 +301,17 @@ describe("student calendar page", () => {
 
       for (const view of ["dia", "semana", "mes"]) {
         expect(normalized).toContain(
-          `href="/aluno/calendario?view=${view}&data=2026-12-24"`,
+          `href="/aluno?view=${view}&data=2026-12-24"`,
         );
       }
       expect(todayAnchor(pageHtml)).toBe(
-        `/aluno/calendario?view=${item.view}&data=${BASE_TODAY}`,
+        `/aluno?view=${item.view}&data=${BASE_TODAY}`,
       );
       expect(anchorForLabel(pageHtml, "Período anterior")).toContain(
-        `href="/aluno/calendario?view=${item.view}&data=${item.previous}"`,
+        `href="/aluno?view=${item.view}&data=${item.previous}"`,
       );
       expect(anchorForLabel(pageHtml, "Próximo período")).toContain(
-        `href="/aluno/calendario?view=${item.view}&data=${item.next}"`,
+        `href="/aluno?view=${item.view}&data=${item.next}"`,
       );
       expect(pageHtml).toContain(
         `<input type="hidden" name="view" value="${item.view}"/>`,
@@ -446,7 +446,7 @@ describe("student calendar page", () => {
         "A leitura da agenda falhou. Tente de novo em instantes.",
       );
       expect(normalized).toContain(
-        `href="/aluno/calendario?view=${item.view}&data=${item.date}">Tentar de novo</a>`,
+        `href="/aluno?view=${item.view}&data=${item.date}">Tentar de novo</a>`,
       );
       expect(pageHtml.match(/<h1\b/g) ?? []).toHaveLength(1);
       expect(pageHtml).toContain(">Meu calendário</h1>");

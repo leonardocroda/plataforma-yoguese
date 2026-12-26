@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as calendarDomain from "../calendar";
+import type { StudentCalendarOccurrence } from "../calendar";
 
 const {
   buildStudentCalendarHref,
@@ -12,6 +13,7 @@ const {
   occupancyDuckProps,
   resolveCalendarStatus,
   resolveStudentCalendarParams,
+  resolveStudentCalendarSelection,
   shiftStudentCalendarDate,
   studentOccurrenceStatusLabel,
   studentOwnTypeLabel,
@@ -140,7 +142,7 @@ describe("student calendar domain", () => {
       to: "2026-02-28",
     });
     expect(buildStudentCalendarHref({ view: "dia", date: "2026-12-16" })).toBe(
-      "/aluno/calendario?view=dia&data=2026-12-16",
+      "/aluno?view=dia&data=2026-12-16",
     );
   });
 
@@ -544,5 +546,93 @@ describe("estados de status do aluno", () => {
         }
       }
     }
+  });
+});
+
+describe("selecao de ocorrencia na url", () => {
+  const occurrence: StudentCalendarOccurrence = {
+    key: "slot-1|2026-12-16",
+    classSlotId: "slot-1",
+    date: "2026-12-16",
+    startTime: "19:00:00",
+    endTime: "20:00:00",
+    classTypeName: "Yoga Noite",
+    capacity: 8,
+    own: true,
+    ownTypeLabel: "Fixa",
+    status: "AGENDADA",
+    statusLabel: "Agendada",
+    occupancy: {
+      fixedCount: 1,
+      makeupCount: 0,
+      experimentalCount: 0,
+      singleCount: 0,
+      availableSpots: 7,
+      capacity: 8,
+      ownType: "FIXED",
+    },
+    noticeState: "none",
+    notice: null,
+    cancelMakeupBookingId: null,
+    makeupOption: null,
+  };
+
+  it("builds /aluno links with view, date and optional occurrence", () => {
+    expect(buildStudentCalendarHref({ view: "dia", date: "2026-12-16" })).toBe(
+      "/aluno?view=dia&data=2026-12-16",
+    );
+    expect(
+      buildStudentCalendarHref({
+        view: "semana",
+        date: "2026-12-16",
+        occurrence: occurrence.key,
+      }),
+    ).toBe("/aluno?view=semana&data=2026-12-16&ocorrencia=slot-1%7C2026-12-16");
+    expect(
+      buildStudentCalendarHref({
+        view: "mes",
+        date: "2026-12-16",
+        occurrence: null,
+      }),
+    ).toBe("/aluno?view=mes&data=2026-12-16");
+  });
+
+  it("resolves valid, absent and invalid selections without throwing", () => {
+    expect(
+      resolveStudentCalendarSelection({
+        occurrences: [occurrence],
+        ocorrencia: occurrence.key,
+      }),
+    ).toEqual({ kind: "valid", occurrence });
+
+    for (const missing of [undefined, null, ""]) {
+      expect(
+        resolveStudentCalendarSelection({
+          occurrences: [occurrence],
+          ocorrencia: missing,
+        }),
+      ).toEqual({ kind: "none", occurrence: null });
+    }
+
+    for (const invalid of [
+      "slot-2|2026-12-16",
+      "SLOT-1|2026-12-16",
+      "slot-1|2026-12-17",
+      "slot-1|2026-12-16 ",
+    ]) {
+      expect(
+        resolveStudentCalendarSelection({
+          occurrences: [occurrence],
+          ocorrencia: invalid,
+        }),
+      ).toEqual({ kind: "invalid", occurrence: null });
+    }
+    // Janela vazia (ex.: dia sem aulas) torna qualquer ocorrencia invalida.
+    expect(
+      resolveStudentCalendarSelection({
+        occurrences: [],
+        ocorrencia: occurrence.key,
+      }),
+    ).toEqual({ kind: "invalid", occurrence: null });
   });
 });

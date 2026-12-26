@@ -191,12 +191,38 @@ export function resolveStudentCalendarParams(input: {
 export function buildStudentCalendarHref(input: {
   view: StudentCalendarView;
   date: string;
+  occurrence?: string | null;
 }): string {
   const params = new URLSearchParams({
     view: input.view,
     data: input.date,
   });
-  return `/aluno/calendario?${params.toString()}`;
+  if (input.occurrence) params.set("ocorrencia", input.occurrence);
+  return `/aluno?${params.toString()}`;
+}
+
+export type StudentCalendarSelection =
+  | { kind: "none"; occurrence: null }
+  | { kind: "valid"; occurrence: StudentCalendarOccurrence }
+  | { kind: "invalid"; occurrence: null };
+
+/**
+ * Selecao de ocorrencia pedida pela URL (`ocorrencia`): ausente quando o
+ * parametro nao veio, valida quando casa com uma ocorrencia da janela e
+ * invalida (sem lancar erro) quando aponta para aula fora da janela ou
+ * cancelada/filtrada.
+ */
+export function resolveStudentCalendarSelection(input: {
+  occurrences: readonly StudentCalendarOccurrence[];
+  ocorrencia?: string | null;
+}): StudentCalendarSelection {
+  if (!input.ocorrencia) return { kind: "none", occurrence: null };
+  const occurrence = input.occurrences.find(
+    (item) => item.key === input.ocorrencia,
+  );
+  return occurrence
+    ? { kind: "valid", occurrence }
+    : { kind: "invalid", occurrence: null };
 }
 
 function shiftMonthClamped(date: string, amount: number): string {

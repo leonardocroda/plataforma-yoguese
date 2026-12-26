@@ -378,7 +378,7 @@ describe("student calendar week view", () => {
     const labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
     WEEK_DATES.forEach((date, index) => {
       expect(normalized).toContain(
-        `/aluno/calendario?view=dia&data=${date}`,
+        `/aluno?view=dia&data=${date}`,
       );
       const column = grid.match(
         new RegExp(`data-week-day="${date}"[\\s\\S]*?(?=<div[^>]*data-week-day=|$)`),
@@ -392,7 +392,7 @@ describe("student calendar week view", () => {
 
     expect(
       normalized.match(
-        /<a[^>]*href="\/aluno\/calendario\?view=dia&data=2026-12-21"/g,
+        /<a[^>]*href="\/aluno\?view=dia&data=2026-12-21"/g,
       ) ?? [],
     ).toHaveLength(2);
 
@@ -729,7 +729,7 @@ describe("student calendar month view", () => {
 
     for (const date of DECEMBER_DATES) {
       expect(normalizedGrid).toContain(
-        `href="/aluno/calendario?view=dia&data=${date}"`,
+        `href="/aluno?view=dia&data=${date}"`,
       );
     }
     for (const outside of [
@@ -806,7 +806,7 @@ describe("student calendar month view", () => {
 
     for (const date of rows.keys()) {
       expect(normalizedList).toContain(
-        `href="/aluno/calendario?view=dia&data=${date}"`,
+        `href="/aluno?view=dia&data=${date}"`,
       );
     }
 

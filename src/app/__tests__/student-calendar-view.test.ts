@@ -164,10 +164,10 @@ describe("student calendar frame", () => {
     expect(html).toContain(">Semana</a>");
     expect(html).toContain(">Mês</a>");
     expect(normalized).toContain(
-      'href="/aluno/calendario?view=semana&data=2026-12-24"',
+      'href="/aluno?view=semana&data=2026-12-24"',
     );
     expect(normalized).toContain(
-      'href="/aluno/calendario?view=dia&data=2026-12-25"',
+      'href="/aluno?view=dia&data=2026-12-25"',
     );
     expect(html).toContain('action="/aluno/calendario"');
     expect(html).toContain('aria-label="Data"');
@@ -336,7 +336,7 @@ describe("student calendar frame", () => {
       );
       expect(html).toContain("Tentar de novo");
       expect(normalized).toContain(
-        `href="/aluno/calendario?view=${view}&data=${date}">Tentar de novo</a>`,
+        `href="/aluno?view=${view}&data=${date}">Tentar de novo</a>`,
       );
 
       expect(html.match(/<h1\b/g) ?? []).toHaveLength(1);
@@ -374,7 +374,7 @@ describe("student calendar frame", () => {
     for (const [window, view] of cases) {
       const html = renderFrame({ window, days: [] });
       const tabs = html.match(
-        /<a[^>]*href="\/aluno\/calendario\?[^"]*"[^>]*>(Dia|Semana|Mês)<\/a>/g,
+        /<a[^>]*href="\/aluno\?[^"]*"[^>]*>(Dia|Semana|Mês)<\/a>/g,
       ) ?? [];
       expect(tabs).toHaveLength(3);
       const active = tabs.filter((tab) => tab.includes('aria-current="page"'));

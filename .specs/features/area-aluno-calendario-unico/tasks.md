@@ -138,9 +138,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Hrefs gerados como `/aluno?view=...&data=...` com e sem `ocorrencia`
-- [ ] Seleção inválida marcada sem lançar erro
-- [ ] Testes de domínio cobrem os três casos
+- [x] Hrefs gerados como `/aluno?view=...&data=...` com e sem `ocorrencia`
+- [x] Seleção inválida marcada sem lançar erro
+- [x] Testes de domínio cobrem os três casos
 
 **Tests**: unit
 **Gate**: quick

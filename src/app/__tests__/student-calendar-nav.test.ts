@@ -46,7 +46,7 @@ describe("student calendar nav", () => {
     expect(html).toContain(">Meu calendário</h1>");
     expect(html).toContain("21 a 27 de dezembro de 2026");
     expect(anchorHref(html, "Hoje")).toBe(
-      "/aluno/calendario?view=semana&data=2026-12-25",
+      "/aluno?view=semana&data=2026-12-25",
     );
     expect(html).toContain('aria-label="Navegação do calendário"');
     expect(html).toContain('aria-label="Visualização"');
@@ -61,13 +61,13 @@ describe("student calendar nav", () => {
     });
 
     expect(anchorHref(html, "Dia")).toBe(
-      "/aluno/calendario?view=dia&data=2026-12-24",
+      "/aluno?view=dia&data=2026-12-24",
     );
     expect(anchorHref(html, "Semana")).toBe(
-      "/aluno/calendario?view=semana&data=2026-12-24",
+      "/aluno?view=semana&data=2026-12-24",
     );
     expect(anchorHref(html, "Mês")).toBe(
-      "/aluno/calendario?view=mes&data=2026-12-24",
+      "/aluno?view=mes&data=2026-12-24",
     );
     expect(anchor(html, "Dia")).toContain('aria-current="page"');
     expect(anchor(html, "Semana")).not.toContain("aria-current");
@@ -83,10 +83,10 @@ describe("student calendar nav", () => {
       to: "2026-12-24",
     });
     expect(normalizar(day)).toContain(
-      'href="/aluno/calendario?view=dia&data=2026-12-23"',
+      'href="/aluno?view=dia&data=2026-12-23"',
     );
     expect(normalizar(day)).toContain(
-      'href="/aluno/calendario?view=dia&data=2026-12-25"',
+      'href="/aluno?view=dia&data=2026-12-25"',
     );
     expect(day).toContain('aria-label="Período anterior"');
     expect(day).toContain('aria-label="Próximo período"');
@@ -98,10 +98,10 @@ describe("student calendar nav", () => {
       to: "2026-12-27",
     });
     expect(normalizar(week)).toContain(
-      'href="/aluno/calendario?view=semana&data=2026-12-17"',
+      'href="/aluno?view=semana&data=2026-12-17"',
     );
     expect(normalizar(week)).toContain(
-      'href="/aluno/calendario?view=semana&data=2026-12-31"',
+      'href="/aluno?view=semana&data=2026-12-31"',
     );
 
     const month = render({
@@ -111,10 +111,10 @@ describe("student calendar nav", () => {
       to: "2026-01-31",
     });
     expect(normalizar(month)).toContain(
-      'href="/aluno/calendario?view=mes&data=2025-12-31"',
+      'href="/aluno?view=mes&data=2025-12-31"',
     );
     expect(normalizar(month)).toContain(
-      'href="/aluno/calendario?view=mes&data=2026-02-28"',
+      'href="/aluno?view=mes&data=2026-02-28"',
     );
     expect(month).toContain("Janeiro de 2026");
   });
