@@ -329,19 +329,20 @@ export async function getStudentCalendarAgenda(
   const optionByKey = new Map(
     optionRows.map((option) => [keyOf(option.classSlotId, option.date), option]),
   );
-  const optionCountByDate = new Map<string, number>();
-  for (const option of optionRows) {
-    optionCountByDate.set(
-      option.date,
-      (optionCountByDate.get(option.date) ?? 0) + 1,
-    );
-  }
+  // Contagem de opcoes elegiveis so depois do filtro de sessoes canceladas.
+  const eligibleOptionCountByDate = new Map<string, number>();
 
   const byDate = new Map<string, StudentCalendarOccurrence[]>();
 
   for (const working of occurrences.values()) {
     const sortedBookings = [...working.bookings].sort(compareOwnBookings);
     const selectedBooking = sortedBookings[0] ?? null;
+    const effectiveSessionStatus =
+      working.sessionStatus ?? selectedBooking?.sessionStatus ?? null;
+    // Sessao cancelada pelo estudio nao entra em nenhuma vista do aluno
+    // (ALUC-25): some do calendario e dos indicadores recalculados abaixo.
+    if (effectiveSessionStatus === "CANCELADA") continue;
+
     const fixedNotice =
       sortedBookings.find(
         (booking) =>
@@ -358,8 +359,6 @@ export async function getStudentCalendarAgenda(
       : working.hasEnrollmentCover
         ? "FIXED"
         : null;
-    const effectiveSessionStatus =
-      working.sessionStatus ?? selectedBooking?.sessionStatus ?? null;
 
     const status: StudentCalendarStatus = own
       ? resolveCalendarStatus({
@@ -490,6 +489,13 @@ export async function getStudentCalendarAgenda(
       makeupOption,
     };
 
+    if (option) {
+      eligibleOptionCountByDate.set(
+        working.date,
+        (eligibleOptionCountByDate.get(working.date) ?? 0) + 1,
+      );
+    }
+
     const list = byDate.get(working.date) ?? [];
     list.push(occurrence);
     byDate.set(working.date, list);
@@ -509,7 +515,7 @@ export async function getStudentCalendarAgenda(
       date,
       occurrences: dayOccurrences,
       ownCount: dayOccurrences.filter((occurrence) => occurrence.own).length,
-      eligibleOptionCount: optionCountByDate.get(date) ?? 0,
+      eligibleOptionCount: eligibleOptionCountByDate.get(date) ?? 0,
     };
   });
 

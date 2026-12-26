@@ -159,9 +159,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Fixture com sessão cancelada não aparece em Dia/Semana/Mês nem nos indicadores
-- [ ] Sessão bloqueada continua presente
-- [ ] Gate full passa
+- [x] Fixture com sessão cancelada não aparece em Dia/Semana/Mês nem nos indicadores
+- [x] Sessão bloqueada continua presente
+- [x] Gate full passa
 
 **Tests**: integration
 **Gate**: full

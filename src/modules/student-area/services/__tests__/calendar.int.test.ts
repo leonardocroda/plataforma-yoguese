@@ -37,6 +37,7 @@ import { notifyFixedAbsence } from "../notice";
 import {
   noticeRegisteredMessage,
   occupancyDuckProps,
+  resolveStudentCalendarParams,
 } from "../../domain/calendar";
 
 // ALUV-17 a ALUV-28 e ALUV-59 a ALUV-75: leitura completa da agenda do aluno.
@@ -919,7 +920,7 @@ describe("student calendar agenda", () => {
     });
   });
 
-  it("reports blocked and studio-cancelled occurrences with own and non-own statuses", async () => {
+  it("reports blocked occurrences and filters studio-cancelled sessions", async () => {
     const realToday = todayInStudio();
     const targetDate = addDays(realToday, 21);
     const cancelDate = addDays(realToday, 22);
@@ -1023,10 +1024,9 @@ describe("student calendar agenda", () => {
       windowOf("semana", targetDate, targetDate, cancelDate),
       now,
     );
+    const occurrences = agenda.days.flatMap((day) => day.occurrences);
     const bySlot = new Map(
-      agenda.days
-        .flatMap((day) => day.occurrences)
-        .map((occurrence) => [occurrence.classSlotId, occurrence]),
+      occurrences.map((occurrence) => [occurrence.classSlotId, occurrence]),
     );
 
     expect(bySlot.get(ownBlockedSlot.slotId)).toMatchObject({
@@ -1041,17 +1041,14 @@ describe("student calendar agenda", () => {
       status: "BLOQUEADA",
       statusLabel: "Bloqueada",
     });
-    expect(bySlot.get(ownCancelSlot.slotId)).toMatchObject({
-      own: true,
-      ownTypeLabel: "Reposição",
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
-      cancelMakeupBookingId: null,
-    });
-    expect(bySlot.get(otherCancelSlot.slotId)).toMatchObject({
-      own: false,
-      status: "CANCELADA",
-      statusLabel: "Cancelada",
+    // Sessoes canceladas pelo estudio saem da agenda e dos indicadores.
+    expect(bySlot.get(ownCancelSlot.slotId)).toBeUndefined();
+    expect(bySlot.get(otherCancelSlot.slotId)).toBeUndefined();
+    const cancelDay = agenda.days.find((day) => day.date === cancelDate);
+    expect(cancelDay).toMatchObject({
+      occurrences: [],
+      ownCount: 0,
+      eligibleOptionCount: 0,
     });
   });
 
@@ -1107,5 +1104,221 @@ describe("student calendar agenda", () => {
   it("propagates a makeup-options read failure", async () => {
     const studentId = (await createStudents(pg.db, 1))[0];
     await expectFailureAfterDrop("credits", "generated_at", studentId);
+  });
+
+  describe("agenda unica do aluno", () => {
+    it("filtra sessoes canceladas de todas as vistas", async () => {
+      const realToday = todayInStudio();
+      let cancelDate = addDays(realToday, 21);
+      while (weekdayOf(cancelDate) !== 2) cancelDate = addDays(cancelDate, 1);
+      // Mantem a semana do teste dentro de um unico mes para a vista Mes.
+      while (cancelDate.slice(0, 7) !== addDays(cancelDate, 3).slice(0, 7)) {
+        cancelDate = addDays(cancelDate, 7);
+      }
+      const blockedDate = addDays(cancelDate, 1);
+      const activeDate = addDays(cancelDate, 2);
+      const eligibleDate = addDays(cancelDate, 3);
+      const now = at(realToday, "06:00:00");
+      const [studentId, otherStudentId] = await createStudents(pg.db, 2);
+
+      const cancelledSlot = await createClass(
+        weekdayOf(cancelDate),
+        "10:00:00",
+        "11:00:00",
+      );
+      const otherCancelledSlot = await createClass(
+        weekdayOf(cancelDate),
+        "11:00:00",
+        "12:00:00",
+      );
+      const blockedSlot = await createClass(
+        weekdayOf(blockedDate),
+        "11:00:00",
+        "12:00:00",
+      );
+      const activeSlot = await createClass(
+        weekdayOf(activeDate),
+        "12:00:00",
+        "13:00:00",
+      );
+      const eligibleSlot = await createClass(
+        weekdayOf(eligibleDate),
+        "09:00:00",
+        "10:00:00",
+      );
+
+      const credit = await grantCreditUntil(
+        studentId,
+        endOfDay(addDays(eligibleDate, 2)),
+      );
+      const booked = await bookMakeupAsStudent(
+        pg.db,
+        {
+          studentId,
+          classSlotId: cancelledSlot.slotId,
+          date: cancelDate,
+          creditId: credit.id,
+        },
+        now,
+      );
+      expect(booked.ok).toBe(true);
+      expect(
+        (
+          await createBooking(
+            pg.db,
+            {
+              studentId: otherStudentId,
+              classSlotId: otherCancelledSlot.slotId,
+              date: cancelDate,
+              type: "SINGLE",
+              accessChannel: "STUDIO",
+            },
+            now,
+          )
+        ).ok,
+      ).toBe(true);
+      expect(
+        (
+          await createEnrollment(
+            pg.db,
+            {
+              studentId,
+              classSlotId: activeSlot.slotId,
+              startDate: cancelDate,
+            },
+            now,
+          )
+        ).ok,
+      ).toBe(true);
+      expect(
+        (
+          await blockClassSlotDate(
+            pg.db,
+            { classSlotId: blockedSlot.slotId, date: blockedDate },
+            now,
+          )
+        ).ok,
+      ).toBe(true);
+
+      const monthWindow = resolveStudentCalendarParams({
+        view: "mes",
+        data: cancelDate,
+        today: realToday,
+      });
+      const weekWindow = resolveStudentCalendarParams({
+        view: "semana",
+        data: cancelDate,
+        today: realToday,
+      });
+
+      // Materializa as sessoes do mes antes do cancelamento do estudio.
+      await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        windowOf("mes", monthWindow.date, monthWindow.from, monthWindow.to),
+        now,
+      );
+      await cancelFutureSessions(
+        pg.db,
+        { classSlotId: cancelledSlot.slotId, fromDate: cancelDate },
+        now,
+      );
+      await cancelFutureSessions(
+        pg.db,
+        { classSlotId: otherCancelledSlot.slotId, fromDate: cancelDate },
+        now,
+      );
+
+      // Dia: a sessao cancelada some e nao conta em nenhum indicador.
+      const day = await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        windowOf("dia", cancelDate, cancelDate, cancelDate),
+        now,
+      );
+      expect(day.days[0]).toMatchObject({
+        date: cancelDate,
+        occurrences: [],
+        ownCount: 0,
+        eligibleOptionCount: 0,
+      });
+
+      // Semana: cancelada ausente; bloqueada e propria ativa presentes.
+      const week = await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        windowOf("semana", weekWindow.date, weekWindow.from, weekWindow.to),
+        now,
+      );
+      const weekDays = new Map(week.days.map((dayItem) => [dayItem.date, dayItem]));
+      const weekOccurrences = week.days.flatMap((dayItem) => dayItem.occurrences);
+      expect(weekDays.get(cancelDate)).toMatchObject({
+        occurrences: [],
+        ownCount: 0,
+        eligibleOptionCount: 0,
+      });
+      expect(
+        weekOccurrences.some(
+          (occurrence) =>
+            occurrence.classSlotId === cancelledSlot.slotId ||
+            occurrence.classSlotId === otherCancelledSlot.slotId,
+        ),
+      ).toBe(false);
+      expect(
+        weekDays
+          .get(blockedDate)
+          ?.occurrences.find(
+            (occurrence) => occurrence.classSlotId === blockedSlot.slotId,
+          ),
+      ).toMatchObject({
+        own: false,
+        status: "BLOQUEADA",
+        statusLabel: "Bloqueada",
+      });
+      expect(weekDays.get(activeDate)).toMatchObject({ ownCount: 1 });
+      expect(
+        weekDays
+          .get(activeDate)
+          ?.occurrences.find(
+            (occurrence) => occurrence.classSlotId === activeSlot.slotId,
+          ),
+      ).toMatchObject({
+        own: true,
+        ownTypeLabel: "Fixa",
+        status: "AGENDADA",
+        statusLabel: "Agendada",
+      });
+      expect(weekDays.get(eligibleDate)?.eligibleOptionCount).toBe(1);
+
+      // Mes: cancelada ausente tambem na grade mensal e nos indicadores.
+      const month = await getStudentCalendarAgenda(
+        pg.db,
+        studentId,
+        windowOf("mes", monthWindow.date, monthWindow.from, monthWindow.to),
+        now,
+      );
+      const monthDays = new Map(month.days.map((dayItem) => [dayItem.date, dayItem]));
+      const monthOccurrences = month.days.flatMap((dayItem) => dayItem.occurrences);
+      expect(monthDays.get(cancelDate)).toMatchObject({
+        occurrences: [],
+        ownCount: 0,
+        eligibleOptionCount: 0,
+      });
+      expect(
+        monthOccurrences.some(
+          (occurrence) =>
+            occurrence.date === cancelDate &&
+            (occurrence.classSlotId === cancelledSlot.slotId ||
+              occurrence.classSlotId === otherCancelledSlot.slotId),
+        ),
+      ).toBe(false);
+      expect(
+        monthOccurrences.some(
+          (occurrence) =>
+            occurrence.classSlotId === blockedSlot.slotId &&
+            occurrence.status === "BLOQUEADA",
+        ),
+      ).toBe(true);
+    });
   });
 });
