@@ -13,6 +13,7 @@ const {
   resolveCalendarStatus,
   resolveStudentCalendarParams,
   shiftStudentCalendarDate,
+  studentOccurrenceStatusLabel,
   studentOwnTypeLabel,
   studentStatusLabel,
 } = calendarDomain;
@@ -375,5 +376,173 @@ describe("rotulos por tipo de reserva", () => {
     expect(studentOwnTypeLabel("FIXED", "WELLHUB")).toBe("Fixa");
     expect(studentOwnTypeLabel("MAKEUP", "TOTALPASS")).toBe("Reposição");
     expect(studentOwnTypeLabel("EXPERIMENTAL", "WELLHUB")).toBe("Experimental");
+  });
+});
+
+describe("estados de status do aluno", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const future = { date: "2026-12-16", endTime: "20:00:00", now };
+  const past = { date: "2026-12-14", endTime: "20:00:00", now };
+
+  it("marca Agendada somente na aula propria ativa", () => {
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: true,
+        bookingStatus: "ATIVA",
+      }),
+    ).toBe("Agendada");
+    // Vinculo fixo virtual, sem reserva gravada, tambem e aula propria ativa.
+    expect(studentOccurrenceStatusLabel({ ...future, own: true })).toBe(
+      "Agendada",
+    );
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: true,
+        sessionStatus: "AGENDADA",
+      }),
+    ).toBe("Agendada");
+    // Aula ainda em andamento (fim depois de agora) segue Agendada.
+    expect(
+      studentOccurrenceStatusLabel({
+        date: "2026-12-15",
+        endTime: "20:00:00",
+        now: new Date("2026-12-15T22:00:00Z"),
+        own: true,
+      }),
+    ).toBe("Agendada");
+  });
+
+  it("deixa aula de outra pessoa sem chip", () => {
+    expect(
+      studentOccurrenceStatusLabel({ ...future, own: false }),
+    ).toBeNull();
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: false,
+        sessionStatus: "AGENDADA",
+        bookingStatus: "ATIVA",
+      }),
+    ).toBeNull();
+    expect(
+      studentOccurrenceStatusLabel({
+        ...past,
+        own: false,
+        bookingStatus: "ATIVA",
+      }),
+    ).toBeNull();
+  });
+
+  it("marca Presenca na propria passada sem aviso", () => {
+    expect(
+      studentOccurrenceStatusLabel({
+        ...past,
+        own: true,
+        bookingStatus: "ATIVA",
+      }),
+    ).toBe("Presença");
+    expect(studentOccurrenceStatusLabel({ ...past, own: true })).toBe(
+      "Presença",
+    );
+    // Exatamente no fim da aula ja conta como presenca.
+    expect(
+      studentOccurrenceStatusLabel({
+        date: "2026-12-15",
+        endTime: "20:00:00",
+        now: new Date("2026-12-15T23:00:00Z"),
+        own: true,
+      }),
+    ).toBe("Presença");
+  });
+
+  it("marca Bloqueada em sessao bloqueada", () => {
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: false,
+        sessionStatus: "BLOQUEADA",
+      }),
+    ).toBe("Bloqueada");
+    expect(
+      studentOccurrenceStatusLabel({
+        ...past,
+        own: true,
+        sessionStatus: "BLOQUEADA",
+      }),
+    ).toBe("Bloqueada");
+  });
+
+  it("deixa aula propria com aviso ou reserva cancelada sem chip", () => {
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: true,
+        bookingStatus: "CANCELADA",
+      }),
+    ).toBeNull();
+    expect(
+      studentOccurrenceStatusLabel({
+        ...past,
+        own: true,
+        bookingStatus: "CANCELADA",
+      }),
+    ).toBeNull();
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: true,
+        bookingStatus: "FALTA",
+      }),
+    ).toBeNull();
+    expect(
+      studentOccurrenceStatusLabel({
+        ...past,
+        own: true,
+        bookingStatus: "FALTA",
+      }),
+    ).toBeNull();
+  });
+
+  it("nunca devolve Cancelada como chip do aluno", () => {
+    expect(
+      studentOccurrenceStatusLabel({
+        ...future,
+        own: true,
+        sessionStatus: "CANCELADA",
+      }),
+    ).toBeNull();
+    expect(
+      studentOccurrenceStatusLabel({
+        ...past,
+        own: false,
+        sessionStatus: "CANCELADA",
+      }),
+    ).toBeNull();
+
+    const ownStates = [true, false];
+    const bookingStates = [null, "ATIVA", "CANCELADA", "FALTA"] as const;
+    const sessionStates = [null, "AGENDADA", "BLOQUEADA", "CANCELADA"] as const;
+    for (const own of ownStates) {
+      for (const bookingStatus of bookingStates) {
+        for (const sessionStatus of sessionStates) {
+          for (const base of [future, past]) {
+            const label = studentOccurrenceStatusLabel({
+              ...base,
+              own,
+              bookingStatus,
+              sessionStatus,
+            });
+            expect(
+              label === null ||
+                label === "Agendada" ||
+                label === "Presença" ||
+                label === "Bloqueada",
+            ).toBe(true);
+          }
+        }
+      }
+    }
   });
 });

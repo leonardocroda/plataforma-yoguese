@@ -117,9 +117,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Cada ramo (própria ativa, própria passada, próprio aviso, terceiros, bloqueada) tem teste próprio
-- [ ] `Cancelada` nunca é retornado como chip do aluno
-- [ ] Gate quick passa
+- [x] Cada ramo (própria ativa, própria passada, próprio aviso, terceiros, bloqueada) tem teste próprio
+- [x] `Cancelada` nunca é retornado como chip do aluno
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

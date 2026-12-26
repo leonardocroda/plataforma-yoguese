@@ -283,6 +283,36 @@ export function studentStatusLabel(status: StudentCalendarStatus): string {
   return STUDENT_STATUS_LABELS[status];
 }
 
+export type StudentOccurrenceStatusLabel =
+  | "Agendada"
+  | "Presença"
+  | "Bloqueada";
+
+export type StudentStatusLabelInput = CalendarStatusInput & {
+  own: boolean;
+};
+
+/**
+ * Chip de status exibido no calendario do aluno: `Bloqueada` em sessao
+ * bloqueada pelo estudio; `Agendada` so na aula propria ativa; `Presenca` na
+ * propria passada sem aviso; `null` para aula de terceiros, propria com
+ * aviso/reserva cancelada ou sessao cancelada (filtrada da leitura). Nunca
+ * devolve `Cancelada`.
+ */
+export function studentOccurrenceStatusLabel(
+  input: StudentStatusLabelInput,
+): StudentOccurrenceStatusLabel | null {
+  if (input.sessionStatus === "BLOQUEADA") return "Bloqueada";
+  if (!input.own) return null;
+  if (input.sessionStatus === "CANCELADA") return null;
+  if (input.bookingStatus === "CANCELADA" || input.bookingStatus === "FALTA") {
+    return null;
+  }
+
+  const endInstant = studioDateTimeToInstant(input.date, input.endTime);
+  return endInstant.getTime() <= input.now.getTime() ? "Presença" : "Agendada";
+}
+
 /** "1 turma com vaga" / "N turmas com vaga"; vazio quando nao ha opcoes. */
 export function formatAvailabilityIndicator(count: number): string {
   if (count <= 0) return "";
