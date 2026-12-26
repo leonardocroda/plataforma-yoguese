@@ -42,9 +42,11 @@ const TAG_BASE =
 export function CalendarWeekView({
   window,
   days,
+  selectedKey = null,
 }: {
   window: StudentCalendarWindow;
   days: StudentCalendarDay[];
+  selectedKey?: string | null;
 }) {
   const dayByDate = new Map(days.map((day) => [day.date, day]));
   const weekDates = Array.from({ length: 7 }, (_, index) =>
@@ -153,6 +155,7 @@ export function CalendarWeekView({
                     key={occurrence.key}
                     occurrence={occurrence}
                     variant="week"
+                    selected={occurrence.key === selectedKey}
                   />
                 ))}
               </div>

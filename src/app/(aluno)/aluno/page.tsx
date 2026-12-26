@@ -1,6 +1,7 @@
 import { todayInStudio } from "../../../modules/classes/domain/occurrences";
 import {
   resolveStudentCalendarParams,
+  resolveStudentCalendarSelection,
   type StudentCalendarAgenda,
 } from "../../../modules/student-area/domain/calendar";
 import { getStudentCalendarAgenda } from "../../../modules/student-area/services/calendar";
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 type StudentCalendarSearchParams = {
   view?: string | string[];
   data?: string | string[];
+  ocorrencia?: string | string[];
 };
 
 function singleValue(value: string | string[] | undefined): string | undefined {
@@ -71,6 +73,11 @@ export default async function StudentCalendarPage({
     readCredits(db, actor.studentId),
     readAgenda(db, actor.studentId, window),
   ]);
+  const occurrences = (agenda?.days ?? []).flatMap((day) => day.occurrences);
+  const selection = resolveStudentCalendarSelection({
+    occurrences,
+    ocorrencia: singleValue(params.ocorrencia),
+  });
 
   return (
     <StudentCalendarFrame
@@ -80,6 +87,7 @@ export default async function StudentCalendarPage({
       credits={
         credits ? { count: credits.count, expiryHint: credits.expiryHint } : null
       }
+      selection={selection}
     />
   );
 }

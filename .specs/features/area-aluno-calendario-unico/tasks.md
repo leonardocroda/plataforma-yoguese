@@ -326,9 +326,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Card selecionado com destaque e `aria-current`
-- [ ] `ocorrencia` inválida → painel fechado + painel vazio `Aula não encontrada`
-- [ ] Gate quick passa
+- [x] Card selecionado com destaque e `aria-current`
+- [x] `ocorrencia` inválida → painel fechado + painel vazio `Aula não encontrada`
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

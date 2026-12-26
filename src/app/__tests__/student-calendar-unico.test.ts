@@ -201,12 +201,7 @@ describe("calendario unico do aluno", () => {
         window: StudentCalendarWindow,
       ) => ({
         window,
-        days: renderAgendaDays(
-          window,
-          window.view === "semana"
-            ? [occurrence({ date: "2026-12-24" })]
-            : [],
-        ),
+        days: renderAgendaDays(window, [occurrence({ date: "2026-12-24" })]),
       }),
     );
     creditsMock.getStudentCreditsView.mockResolvedValue({
@@ -215,6 +210,59 @@ describe("calendario unico do aluno", () => {
       canBook: true,
       credits: [],
     });
+  });
+
+  it("cards do dia abrem o painel pela ocorrencia", async () => {
+    const html = (await renderPage({
+      view: "dia",
+      data: "2026-12-24",
+      ocorrencia: occurrenceFixture.key,
+    }))!;
+
+    expect(html).toContain('data-workflow-panel="true"');
+    expect(html).toContain('data-student-occurrence-detail="true"');
+    expect(html).toContain("Quinta, 19h");
+    expect(html).toContain(
+      'href="/aluno?view=dia&amp;data=2026-12-24"',
+    );
+    expect(html).toContain(">Voltar</a>");
+    expect(html).not.toContain("Aula não encontrada");
+  });
+
+  it("card selecionado ganha destaque e aria-current", async () => {
+    const html = (await renderPage({
+      view: "dia",
+      data: "2026-12-24",
+      ocorrencia: occurrenceFixture.key,
+    }))!;
+    const card = html.match(
+      /<article[^>]*data-calendar-card="day"[^>]*>/,
+    )?.[0];
+
+    expect(card).toBeDefined();
+    expect(card).toContain("is-selected");
+    expect(card).toContain('aria-current="true"');
+    expect(card).toContain("border-[var(--preto)]");
+    expect(html.match(/aria-current="true"/g) ?? []).toHaveLength(1);
+  });
+
+  it("mantem overview e mostra Aula nao encontrada para ocorrencia invalida", async () => {
+    const html = (await renderPage({
+      view: "semana",
+      data: "2026-12-25",
+      ocorrencia: "slot-inexistente:2026-12-24",
+    }))!;
+
+    expect(html).toContain('data-calendar-state="loaded"');
+    expect(html).toContain('data-state="empty"');
+    expect(html).toContain("Aula não encontrada");
+    expect(html).toContain(
+      "Ela não existe ou não está mais disponível neste período. Escolha uma aula da agenda para continuar.",
+    );
+    expect(html).toContain('data-calendar-view="semana"');
+    expect(html).toContain("Yoga clássico");
+    expect(html).not.toContain('data-workflow-panel="true"');
+    expect(html).not.toContain('aria-current="true"');
   });
 
   it("exibe dois destinos na casca do aluno", () => {

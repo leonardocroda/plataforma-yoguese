@@ -9,7 +9,13 @@ import { StudentCalendarCard } from "./student-calendar-card";
  * Nao existe lista de agendamento separada; dia sem aulas mostra estado vazio
  * claro sem esconder a navegacao do frame.
  */
-export function CalendarDayView({ day }: { day: StudentCalendarDay }) {
+export function CalendarDayView({
+  day,
+  selectedKey = null,
+}: {
+  day: StudentCalendarDay;
+  selectedKey?: string | null;
+}) {
   const occurrences = [...day.occurrences].sort(
     (a, b) =>
       a.startTime.localeCompare(b.startTime) || a.key.localeCompare(b.key),
@@ -35,6 +41,7 @@ export function CalendarDayView({ day }: { day: StudentCalendarDay }) {
             key={occurrence.key}
             occurrence={occurrence}
             variant="day"
+            selected={occurrence.key === selectedKey}
           />
         ))}
       </section>

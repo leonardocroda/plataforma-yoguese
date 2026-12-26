@@ -96,16 +96,21 @@ function DayActions({
   );
 }
 
-/** Card de ocorrencia compacto (Semana) ou completo com acoes (Dia). */
+/** Card de ocorrencia compacto (Semana) ou completo (Dia). */
 export function StudentCalendarCard({
   occurrence,
   variant,
+  selected = false,
 }: {
   occurrence: StudentCalendarOccurrence;
   variant: "day" | "week";
+  selected?: boolean;
 }) {
   const ducks = occupancyDuckProps(occurrence.occupancy);
-  const tone = cardToneClass(occurrence.own);
+  const tone = selected
+    ? "border-2 border-[var(--preto)] bg-[var(--pessego-claro)]"
+    : cardToneClass(occurrence.own);
+  const selectedClass = selected ? "is-selected" : "";
 
   if (variant === "week") {
     return (
@@ -113,7 +118,8 @@ export function StudentCalendarCard({
         data-calendar-card="week"
         data-testid="calendar-card"
         data-own={occurrence.own ? "true" : "false"}
-        className={`flex min-w-0 flex-col gap-1.5 rounded-[var(--r-md)] border p-2.5 text-[12px] ${tone}`}
+        aria-current={selected ? "true" : undefined}
+        className={`flex min-w-0 flex-col gap-1.5 rounded-[var(--r-md)] border p-2.5 text-[12px] ${tone} ${selectedClass}`}
       >
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
           <time className="tnum text-[13px] font-extrabold">
@@ -145,7 +151,8 @@ export function StudentCalendarCard({
       data-calendar-card="day"
       data-testid="calendar-card"
       data-own={occurrence.own ? "true" : "false"}
-      className={`flex items-start gap-3 rounded-[var(--r-md)] border p-4 ${tone}`}
+      aria-current={selected ? "true" : undefined}
+      className={`flex items-start gap-3 rounded-[var(--r-md)] border p-4 ${tone} ${selectedClass}`}
     >
       <time className="tnum w-12 flex-none text-[20px] font-extrabold leading-[1.1] tracking-[-0.02em]">
         {hourLabel(occurrence.startTime)}
