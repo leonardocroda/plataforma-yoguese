@@ -236,6 +236,9 @@ describe("student area brand", () => {
     expect(
       existsSync("src/app/(aluno)/aluno/creditos/student-credits-view.tsx"),
     ).toBe(false);
+    expect(
+      existsSync("src/app/(aluno)/aluno/repor/makeup-booking.tsx"),
+    ).toBe(false);
     const nav = read(
       "src/app/(aluno)/aluno/calendario/student-calendar-nav.tsx",
     );
@@ -387,6 +390,7 @@ describe("student area copy", () => {
     expect(
       read("src/app/(aluno)/aluno/calendario/student-calendar-view.tsx"),
     ).toContain("<StudentCreditsSummary");
+    expect(allCopy).not.toContain("Nenhuma aula disponível para agendar");
     expect(copyLines).toContain("Cancelar reposição");
     expect(allCopy).toContain(
       "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
