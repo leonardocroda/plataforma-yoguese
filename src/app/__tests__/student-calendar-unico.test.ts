@@ -58,6 +58,7 @@ import type {
   StudentCalendarOccurrence,
   StudentCalendarWindow,
 } from "../../modules/student-area/domain/calendar";
+import { StudentOccurrenceDetail } from "../(aluno)/aluno/calendario/student-occurrence-detail";
 
 // Agenda unica do aluno: /aluno passa a ser o calendario completo e a rota
 // antiga /aluno/calendario vira redirect fino preservando view, data e
@@ -263,6 +264,110 @@ describe("calendario unico do aluno", () => {
     expect(html).toContain("Yoga clássico");
     expect(html).not.toContain('data-workflow-panel="true"');
     expect(html).not.toContain('aria-current="true"');
+  });
+
+  it("painel mostra informativo sem participantes", async () => {
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(
+      async (
+        _db: unknown,
+        _studentId: string,
+        window: StudentCalendarWindow,
+      ) => ({
+        window,
+        days: renderAgendaDays(window, [
+          occurrence({ date: "2026-12-24", statusLabel: "Agendada" }),
+        ]),
+      }),
+    );
+
+    const html = (await renderPage({
+      view: "dia",
+      data: "2026-12-24",
+      ocorrencia: occurrenceFixture.key,
+    }))!;
+    const panel = html.match(
+      /<article[^>]*data-student-occurrence-detail="true"[\s\S]*?<\/article>/,
+    )?.[0];
+
+    expect(panel).toBeDefined();
+    expect(panel).toContain("Quinta, 19h");
+    expect(panel).toContain("Yoga clássico · Quinta, 24 de dezembro");
+    expect(panel).toContain('aria-label="Vagas da aula"');
+    expect(panel).toContain(">4 vagas livres</h3>");
+    expect(panel).toContain("Agendada");
+    expect(panel).toContain("chip cl");
+    expect(panel).toContain('role="img" aria-label="4 vagas livres de 8"');
+    expect(panel).toContain("vagas md");
+    expect(panel).not.toContain("Participantes");
+    expect(panel).not.toContain("Nenhuma pessoa");
+    expect(panel).not.toContain("/alunos/");
+    expect(panel).not.toContain("Sua reserva");
+  });
+
+  it("mostra reserva propria e notas de leitura no painel", () => {
+    const fixed = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          own: true,
+          ownTypeLabel: "Fixa",
+          noticeState: "none",
+          occupancy: { ownType: "FIXED" },
+        }),
+        today: "2026-12-25",
+      }),
+    );
+    const makeup = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          own: true,
+          ownTypeLabel: "Reposição",
+          noticeState: "none",
+          occupancy: { ownType: "MAKEUP" },
+        }),
+        today: "2026-12-25",
+      }),
+    );
+    const registered = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          own: true,
+          ownTypeLabel: "Fixa",
+          noticeState: "registered",
+          notice: {
+            status: "CANCELADA",
+            message: "Aviso registrado.",
+          },
+        }),
+        today: "2026-12-25",
+      }),
+    );
+    const blocked = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          date: "2026-12-25",
+          status: "BLOQUEADA",
+          statusLabel: "Bloqueada",
+        }),
+        today: "2026-12-25",
+      }),
+    );
+
+    expect(fixed).toContain(">Sua reserva</h3>");
+    expect(fixed).toContain(
+      "Aula fixa do seu plano, com presença confirmada pela reserva ativa.",
+    );
+    expect(fixed).toContain(
+      "Esta data já passou. A aula aparece em modo de leitura.",
+    );
+    expect(makeup).toContain("Você está agendada nesta aula como");
+    expect(makeup).toContain("<b>Reposição</b>.");
+    expect(registered).not.toContain("Sua reserva");
+    expect(blocked).toContain("Bloqueada");
+    expect(blocked).toContain("chip pes");
+    expect(blocked).toContain(
+      "Esta turma está bloqueada pelo estúdio nesta data.",
+    );
+    expect(blocked).not.toContain("A aula aparece em modo de leitura");
   });
 
   it("exibe dois destinos na casca do aluno", () => {

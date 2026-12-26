@@ -4,10 +4,6 @@ import {
   type StudentCalendarSelection,
   type StudentCalendarWindow,
 } from "../../../../modules/student-area/domain/calendar";
-import {
-  formatLongDate,
-  formatWeekdayTime,
-} from "../../../../modules/student-area/domain/presentation";
 import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
 import { ResponsiveWorkflow } from "../../../../modules/ui/components/responsive-workflow";
 import { StudentPage } from "../student-page";
@@ -19,6 +15,7 @@ import { CalendarDayView } from "./student-calendar-day";
 import { CalendarMonthView } from "./student-calendar-month";
 import { StudentCalendarNav } from "./student-calendar-nav";
 import { CalendarWeekView } from "./student-calendar-week";
+import { StudentOccurrenceDetail } from "./student-occurrence-detail";
 
 // Moldura compartilhada do calendario do aluno (ALUV-23, ALUV-27, ALUV-28,
 // ALUV-44, ALUV-45, ALUV-47, ALUV-48, ALUV-54, ALUV-66, ALUV-67): cabecalho e
@@ -135,18 +132,10 @@ export function StudentCalendarFrame({
                 </div>
               }
             >
-              <div data-student-occurrence-detail="true">
-                <h2 className="text-[24px] font-extrabold tracking-[-0.03em]">
-                  {formatWeekdayTime(
-                    selectedOccurrence.date,
-                    selectedOccurrence.startTime,
-                  )}
-                </h2>
-                <p className="mt-1 text-[14px] text-[color:var(--cinza)]">
-                  {selectedOccurrence.classTypeName} ·{" "}
-                  {formatLongDate(selectedOccurrence.date)}
-                </p>
-              </div>
+              <StudentOccurrenceDetail
+                occurrence={selectedOccurrence}
+                today={today}
+              />
             </ResponsiveWorkflow>
           </>
         ) : (

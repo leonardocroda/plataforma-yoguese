@@ -347,9 +347,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Painel sem nomes de participantes e sem dados de outros alunos
-- [ ] Bloqueada/passada sem ação, com nota
-- [ ] Gate quick passa
+- [x] Painel sem nomes de participantes e sem dados de outros alunos
+- [x] Bloqueada/passada sem ação, com nota
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick
