@@ -368,9 +368,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Painel mostra `Avisar que não vou` / `Aviso registrado`+mensagem / `Cancelar reposição` / `Agendar` conforme a ocorrência
-- [ ] Experimental e avulsa próprias sem cancelamento
-- [ ] Testes das actions existentes seguem verdes; gate full passa
+- [x] Painel mostra `Avisar que não vou` / `Aviso registrado`+mensagem / `Cancelar reposição` / `Agendar` conforme a ocorrência
+- [x] Experimental e avulsa próprias sem cancelamento
+- [x] Testes das actions existentes seguem verdes; gate full passa
 
 **Tests**: integration
 **Gate**: full

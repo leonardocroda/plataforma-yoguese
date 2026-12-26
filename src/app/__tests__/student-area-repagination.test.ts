@@ -364,6 +364,10 @@ describe("student area copy", () => {
     expect(copyLines).toContain("Voltar");
     expect(allCopy).toContain("Aula extra agendada para");
     expect(allCopy).toContain("crédito de reposição");
+    expect(copyLines).toContain("Cancelar reposição");
+    expect(allCopy).toContain(
+      "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
+    );
 
     for (const file of STUDENT_FILES) {
       // Os nomes internos de tipo continuam em maiuscula no codigo; so a
@@ -389,7 +393,12 @@ describe("student area copy", () => {
         if (!line) continue;
         const withoutAllowedTerms = line
           .replace(/créditos? de reposição/gi, "")
-          .replace(/\bReposição\b/g, "");
+          .replace(/\bReposição\b/g, "")
+          .replaceAll("Cancelar reposição", "")
+          .replaceAll(
+            "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
+            "",
+          );
         expect(
           withoutAllowedTerms,
           `reposicao fora do credito ou do rotulo em ${file.path}: ${line}`,
@@ -411,18 +420,18 @@ describe("student area copy", () => {
     expect(read("src/app/(aluno)/aluno/notice-action.tsx")).toContain(
       "notifyFixedAbsenceAction",
     );
-    expect(
-      read("src/app/(aluno)/aluno/repor/makeup-booking-action.tsx"),
-    ).toContain("bookMakeupAction");
+    expect(read("src/app/(aluno)/aluno/makeup-booking-action.tsx")).toContain(
+      "bookMakeupAction",
+    );
     expect(read("src/app/(aluno)/aluno/cancel-makeup-action.tsx")).toContain(
       "cancelMakeupAction",
     );
-    const card = read(
-      "src/app/(aluno)/aluno/calendario/student-calendar-card.tsx",
+    const detail = read(
+      "src/app/(aluno)/aluno/calendario/student-occurrence-detail.tsx",
     );
-    expect(card).toContain("<NoticeAction");
-    expect(card).toContain("<CancelMakeupAction");
-    expect(card).toContain("<MakeupBookingAction");
+    expect(detail).toContain("<NoticeAction");
+    expect(detail).toContain("<CancelMakeupAction");
+    expect(detail).toContain("<MakeupBookingAction");
   });
 
   it("keeps only calendar and profile destinations in the student shell", () => {

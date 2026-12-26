@@ -235,7 +235,7 @@ describe("student calendar card", () => {
     expect(ineligible).not.toContain("Agendar aula");
   });
 
-  it("renders Cancelar aula extra with existing confirmation only for eligible MAKEUP cards", () => {
+  it("renders Cancelar reposição with existing confirmation only for eligible MAKEUP cards", () => {
     const html = renderCard(
       occurrence({
         ownTypeLabel: "Reposição",
@@ -247,10 +247,12 @@ describe("student calendar card", () => {
     );
 
     expect(html).toContain("Reposição");
-    expect(html).toContain(">Cancelar aula extra</button>");
-    expect(html).toContain("Cancelar aula extra");
-    expect(html).toContain("Confirmar cancelamento");
-    expect(html).toContain("Manter aula extra");
+    expect(html).toContain(">Cancelar reposição</button>");
+    expect(html).toContain("Cancelar reposição");
+    expect(html).toContain(
+      "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
+    );
+    expect(html).toContain("Manter aula");
     expect(html).toContain('name="bookingId" value="booking-1"');
 
     const experimental = renderCard(
@@ -267,8 +269,8 @@ describe("student calendar card", () => {
         occupancy: { ownType: "SINGLE", singleCount: 1 },
       }),
     );
-    expect(experimental).not.toContain("Cancelar aula extra");
-    expect(single).not.toContain("Cancelar aula extra");
+    expect(experimental).not.toContain("Cancelar reposição");
+    expect(single).not.toContain("Cancelar reposição");
     expect(experimental).toContain("Experimental");
     expect(single).toContain("Avulsa");
   });
@@ -296,7 +298,7 @@ describe("student calendar card", () => {
       const html = renderCard(occ);
       expect(html).not.toContain("Avisar que não vou");
       expect(html).not.toContain("Aviso registrado");
-      expect(html).not.toContain("Cancelar aula extra");
+      expect(html).not.toContain("Cancelar reposição");
       expect(html).not.toContain(">Agendar</button>");
     }
   });
@@ -327,7 +329,7 @@ describe("student calendar card", () => {
     expect(html).toContain('role="img" aria-label="4 vagas livres de 8"');
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Aviso registrado");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
     expect(html).not.toContain(">Agendar</button>");
     expect(html).not.toContain("<form");
   });

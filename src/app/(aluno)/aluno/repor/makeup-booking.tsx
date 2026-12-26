@@ -4,7 +4,7 @@ import {
 } from "../../../../modules/student-area/domain/presentation";
 import type { MakeupOption } from "../../../../modules/student-area/services/makeups";
 import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
-import { MakeupBookingAction } from "./makeup-booking-action";
+import { MakeupBookingAction } from "../makeup-booking-action";
 
 // Lista de aulas elegiveis para agendar uma aula extra (ALUV-41, ALUV-42,
 // ALUV-43, ALUV-45, ALUV-46, ALUV-68, ALUV-70, ALUV-76): opcoes agrupadas por

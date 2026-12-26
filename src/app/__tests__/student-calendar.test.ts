@@ -465,7 +465,7 @@ describe("student calendar page", () => {
       expect(pageHtml).not.toContain("Nenhuma aula neste mês");
       expect(pageHtml).not.toContain('data-state="empty"');
       expect(pageHtml).not.toContain("Avisar que não vou");
-      expect(pageHtml).not.toContain("Cancelar aula extra");
+      expect(pageHtml).not.toContain("Cancelar reposição");
       expect(pageHtml).not.toContain(">Agendar</button>");
       expect(pageHtml).not.toContain("<dialog");
       expect(pageHtml.match(/<form\b/g) ?? []).toHaveLength(1);

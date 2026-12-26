@@ -37,7 +37,7 @@ vi.mock("../../modules/student-area/services/makeups", () => makeupServiceMock);
 
 import {
   MakeupBookingActionView,
-} from "../(aluno)/aluno/repor/makeup-booking-action";
+} from "../(aluno)/aluno/makeup-booking-action";
 import {
   MakeupBookingFlow,
   MakeupBookingView,
@@ -250,7 +250,7 @@ describe("student makeup ui", () => {
       "utf8",
     );
     const actionSource = readFileSync(
-      "src/app/(aluno)/aluno/repor/makeup-booking-action.tsx",
+      "src/app/(aluno)/aluno/makeup-booking-action.tsx",
       "utf8",
     );
 

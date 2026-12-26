@@ -20,13 +20,13 @@ vi.mock("../../modules/student-area/actions", () => actionsMock);
 import {
   MakeupBookingAction,
   MakeupBookingActionView,
-} from "../(aluno)/aluno/repor/makeup-booking-action";
+} from "../(aluno)/aluno/makeup-booking-action";
 
 // ALUV-28, ALUV-30, ALUV-31, ALUV-32, ALUV-33, ALUV-43, ALUV-51, ALUV-68,
 // ALUV-70, ALUV-71, ALUV-72 e ALUV-76: confirmacao compartilhada de agendar.
 
 const source = readFileSync(
-  "src/app/(aluno)/aluno/repor/makeup-booking-action.tsx",
+  "src/app/(aluno)/aluno/makeup-booking-action.tsx",
   "utf8",
 );
 

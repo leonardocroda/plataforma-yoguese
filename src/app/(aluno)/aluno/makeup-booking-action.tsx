@@ -3,14 +3,16 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import { bookMakeupAction } from "../../../../modules/student-area/actions";
-import { makeupBookedMessage } from "../../../../modules/student-area/domain/presentation";
+import {
+  bookMakeupAction,
+} from "../../../modules/student-area/actions";
+import { makeupBookedMessage } from "../../../modules/student-area/domain/presentation";
 import {
   ActionFeedback,
   type ActionFeedbackState,
-} from "../../../../modules/ui/components/action-feedback";
-import { ConfirmDialog } from "../../../../modules/ui/components/confirm-dialog";
-import { useStudentActionFeedback } from "../student-action-feedback";
+} from "../../../modules/ui/components/action-feedback";
+import { ConfirmDialog } from "../../../modules/ui/components/confirm-dialog";
+import { useStudentActionFeedback } from "./student-action-feedback";
 
 // Confirmacao compartilhada do agendamento de aula extra (ALUV-28, ALUV-30,
 // ALUV-31, ALUV-32, ALUV-68, ALUV-70, ALUV-71, ALUV-72): usada pela lista de

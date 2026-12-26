@@ -8,7 +8,7 @@ import { Chip } from "../../../../modules/ui/components/kit";
 import { VacancyDucks } from "../../../../modules/ui/components/vacancy-ducks";
 import { CancelMakeupAction } from "../cancel-makeup-action";
 import { NoticeAction } from "../notice-action";
-import { MakeupBookingAction } from "../repor/makeup-booking-action";
+import { MakeupBookingAction } from "../makeup-booking-action";
 
 // Card/linha de ocorrencia do calendario do aluno (ALUV-18 a ALUV-21,
 // ALUV-28, ALUV-30 a ALUV-35, ALUV-59 a ALUV-75): a propria aula usa acento

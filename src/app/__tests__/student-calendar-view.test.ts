@@ -227,7 +227,7 @@ describe("student calendar frame", () => {
     expect(html).toContain('data-calendar-card="week"');
     expect(html).toContain('aria-current="page"');
     expect(html).not.toContain("Avisar que não vou");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
     expect(html).not.toContain(">Agendar</button>");
     expect(html.match(/<form\b/g) ?? []).toHaveLength(1);
     expect(html).not.toContain("<dialog");
@@ -288,7 +288,7 @@ describe("student calendar frame", () => {
     expect(html).toContain("2 turmas com vaga");
     expect(html).toContain("Grade do mês");
     expect(html).not.toContain("Avisar que não vou");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
     expect(html).not.toContain(">Agendar</button>");
     expect(html.match(/<form\b/g) ?? []).toHaveLength(1);
     expect(html).not.toContain("<dialog");

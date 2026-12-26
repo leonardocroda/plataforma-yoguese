@@ -190,8 +190,12 @@ describe("student calendar day view", () => {
 
     expect(noticeCard).toContain("Avisar que não vou");
     expect(noticeCard).toContain("<dialog");
-    expect(cancelCard).toContain("Cancelar aula extra");
-    expect(cancelCard).toContain("Confirmar cancelamento");
+    expect(cancelCard).toContain("Cancelar reposição");
+    expect(cancelCard).toContain(
+      "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
+    );
+    expect(cancelCard).toContain(">Cancelar reposição</button>");
+    expect(cancelCard).toContain("Manter aula");
     expect(bookCard).toContain(">Agendar</button>");
     expect(bookCard).toContain("Agendar aula");
     expect(bookCard).toContain(
@@ -199,7 +203,7 @@ describe("student calendar day view", () => {
     );
 
     expect(idleCard).not.toContain("Avisar que não vou");
-    expect(idleCard).not.toContain("Cancelar aula extra");
+    expect(idleCard).not.toContain("Cancelar reposição");
     expect(idleCard).not.toContain(">Agendar</button>");
 
     expect(html.match(/<section\b/g) ?? []).toHaveLength(1);
@@ -220,7 +224,7 @@ describe("student calendar day view", () => {
     expect(html).not.toContain("calendar-card");
     expect(html).not.toContain("Agendar");
     expect(html).not.toContain("Avisar que não vou");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
   });
 });
 
@@ -542,7 +546,7 @@ describe("student calendar week view", () => {
 
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Aviso registrado");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
     expect(html).not.toContain(">Agendar</button>");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<dialog");
@@ -837,7 +841,7 @@ describe("student calendar month view", () => {
 
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Aviso registrado");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
     expect(html).not.toContain(">Agendar</button>");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<dialog");
@@ -857,7 +861,7 @@ describe("student calendar month view", () => {
     expect(list).not.toContain("Abrir dia");
     expect(grid.match(/<a\b[^>]*data-month-cell="/g) ?? []).toHaveLength(31);
     expect(html).not.toContain("Avisar que não vou");
-    expect(html).not.toContain("Cancelar aula extra");
+    expect(html).not.toContain("Cancelar reposição");
     expect(html).not.toContain(">Agendar</button>");
     expect(html).not.toContain("<form");
   });

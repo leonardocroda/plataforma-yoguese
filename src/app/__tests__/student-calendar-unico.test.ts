@@ -370,6 +370,245 @@ describe("calendario unico do aluno", () => {
     expect(blocked).not.toContain("A aula aparece em modo de leitura");
   });
 
+  it("painel concentra acoes de aviso, cancelamento e agendamento", () => {
+    const today = BASE_TODAY;
+    const future = "2026-12-26";
+    const notice = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "notice",
+          date: future,
+          own: true,
+          ownTypeLabel: "Fixa",
+          noticeState: "can-notice",
+          occupancy: { ownType: "FIXED" },
+        }),
+        today,
+      }),
+    );
+    const cancel = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "cancel",
+          date: future,
+          own: true,
+          ownTypeLabel: "Reposição",
+          status: "AGENDADA",
+          statusLabel: "Agendada",
+          cancelMakeupBookingId: "booking-1",
+          occupancy: { ownType: "MAKEUP" },
+        }),
+        today,
+      }),
+    );
+    const book = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "book",
+          date: future,
+          makeupOption: {
+            creditId: "credit-1",
+            availableSpots: 4,
+            capacity: 8,
+          },
+        }),
+        today,
+      }),
+    );
+    const past = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "past",
+          date: "2026-12-24",
+          own: true,
+          ownTypeLabel: "Reposição",
+          cancelMakeupBookingId: "booking-old",
+          makeupOption: {
+            creditId: "credit-old",
+            availableSpots: 4,
+            capacity: 8,
+          },
+          occupancy: { ownType: "MAKEUP" },
+        }),
+        today,
+      }),
+    );
+    const blocked = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "blocked",
+          date: future,
+          own: true,
+          ownTypeLabel: "Fixa",
+          status: "BLOQUEADA",
+          statusLabel: "Bloqueada",
+          noticeState: "can-notice",
+          makeupOption: {
+            creditId: "credit-blocked",
+            availableSpots: 4,
+            capacity: 8,
+          },
+          occupancy: { ownType: "FIXED" },
+        }),
+        today,
+      }),
+    );
+
+    expect(notice).toContain('data-panel-actions="true"');
+    expect(notice).toContain("Avisar que não vou");
+    expect(notice).toContain(
+      "Você deseja avisar que não poderá comparecer a esta aula?",
+    );
+    expect(notice).toContain('name="classSlotId" value="slot-1"');
+    expect(notice).toContain('name="date" value="2026-12-26"');
+
+    expect(cancel).toContain('data-panel-actions="true"');
+    expect(cancel).toContain(">Cancelar reposição</button>");
+    expect(cancel).toContain(
+      "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
+    );
+    expect(cancel).toContain(">Manter aula</button>");
+    expect(cancel).toContain('name="bookingId" value="booking-1"');
+
+    expect(book).toContain('data-panel-actions="true"');
+    expect(book).toContain(">Agendar</button>");
+    expect(book).toContain(
+      "Você usará 1 crédito para agendar esta aula. Deseja confirmar?",
+    );
+    expect(book).toContain(">Confirmar agendamento</button>");
+    expect(book).toContain(">Voltar</button>");
+    expect(book).toContain('name="creditId" value="credit-1"');
+
+    expect(past).not.toContain('data-panel-actions="true"');
+    expect(past).not.toContain("Cancelar reposição");
+    expect(past).not.toContain(">Agendar</button>");
+    expect(blocked).not.toContain('data-panel-actions="true"');
+    expect(blocked).not.toContain("Avisar que não vou");
+    expect(blocked).not.toContain(">Agendar</button>");
+  });
+
+  it("aula propria com aviso fica sem chip e painel mostra Aviso registrado", async () => {
+    const noticeMessage =
+      "Aviso registrado. Você ganhou 1 crédito de reposição, válido até 23 de janeiro.";
+    const key = "slot-1:2026-12-26";
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(
+      async (
+        _db: unknown,
+        _studentId: string,
+        window: StudentCalendarWindow,
+      ) => ({
+        window,
+        days: renderAgendaDays(window, [
+          occurrence({
+            key,
+            date: "2026-12-26",
+            own: true,
+            ownTypeLabel: "Fixa",
+            status: "CANCELADA",
+            statusLabel: null,
+            noticeState: "registered",
+            notice: { status: "CANCELADA", message: noticeMessage },
+            occupancy: { ownType: "FIXED" },
+          }),
+        ]),
+      }),
+    );
+
+    const html = (await renderPage({
+      view: "dia",
+      data: "2026-12-26",
+      ocorrencia: key,
+    }))!;
+    const card = html.match(
+      /<article[^>]*data-calendar-card="day"[^>]*>[\s\S]*?<\/article>/,
+    )?.[0];
+    const panel = html.match(
+      /<article[^>]*data-student-occurrence-detail="true"[\s\S]*?<\/article>/,
+    )?.[0];
+
+    expect(card).toBeDefined();
+    expect(card).toContain('data-own="true"');
+    expect(card).toContain("Fixa · Sábado, 26 de dezembro");
+    expect(card).not.toContain('class="chip');
+    expect(panel).toBeDefined();
+    expect(panel).toContain('data-panel-actions="true"');
+    expect(panel).toContain(">Aviso registrado</button>");
+    expect(panel).toMatch(/<button[^>]*disabled[^>]*>Aviso registrado<\/button>/);
+    expect(panel).toMatch(
+      /<button[^>]*aria-disabled="true"[^>]*>Aviso registrado<\/button>/,
+    );
+    expect(panel).toContain(noticeMessage);
+    expect(panel).not.toContain("Avisar que não vou");
+    expect(panel).not.toContain("Sua reserva");
+
+    const faltaMessage =
+      "Aviso registrado. Como faltam menos de 24 horas, esta aula não gera crédito.";
+    const falta = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "falta",
+          date: "2026-12-26",
+          own: true,
+          ownTypeLabel: "Fixa",
+          status: "FALTA",
+          statusLabel: null,
+          noticeState: "registered",
+          notice: { status: "FALTA", message: faltaMessage },
+        }),
+        today: BASE_TODAY,
+      }),
+    );
+    expect(falta).toContain(">Aviso registrado</button>");
+    expect(falta).toContain(faltaMessage);
+    expect(falta).not.toContain("Avisar que não vou");
+  });
+
+  it("experimental e avulsa proprias nao oferecem cancelamento", () => {
+    const experimental = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "experimental",
+          date: "2026-12-26",
+          own: true,
+          ownTypeLabel: "Experimental",
+          status: "AGENDADA",
+          statusLabel: "Agendada",
+          cancelMakeupBookingId: null,
+          occupancy: { ownType: "EXPERIMENTAL", experimentalCount: 1 },
+        }),
+        today: BASE_TODAY,
+      }),
+    );
+    const single = renderToStaticMarkup(
+      createElement(StudentOccurrenceDetail, {
+        occurrence: occurrence({
+          key: "single",
+          date: "2026-12-26",
+          own: true,
+          ownTypeLabel: "Avulsa",
+          status: "AGENDADA",
+          statusLabel: "Agendada",
+          cancelMakeupBookingId: null,
+          occupancy: { ownType: "SINGLE", singleCount: 1 },
+        }),
+        today: BASE_TODAY,
+      }),
+    );
+
+    for (const [html, label] of [
+      [experimental, "Experimental"],
+      [single, "Avulsa"],
+    ] as const) {
+      expect(html).toContain(label);
+      expect(html).toContain("Você está agendada nesta aula como");
+      expect(html).not.toContain('data-panel-actions="true"');
+      expect(html).not.toContain("Cancelar reposição");
+      expect(html).not.toContain("Avisar que não vou");
+      expect(html).not.toContain(">Agendar</button>");
+      expect(html).not.toContain("<dialog");
+    }
+  });
+
   it("exibe dois destinos na casca do aluno", () => {
     const html = renderToStaticMarkup(
       createElement(
