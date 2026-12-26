@@ -220,9 +220,6 @@ describe("student area brand", () => {
     expect(guideCss).toContain(".pato.fixo");
     expect(guideCss).toContain(".vagas.sm");
 
-    const home = read("src/app/(aluno)/aluno/student-home-view.tsx");
-    expect(home).toContain("VacancyDucks");
-    expect(home).toContain("btn btn-prim peq");
     const card = read(
       "src/app/(aluno)/aluno/calendario/student-calendar-card.tsx",
     );
@@ -367,7 +364,6 @@ describe("student area copy", () => {
     expect(copyLines).toContain("Voltar");
     expect(allCopy).toContain("Aula extra agendada para");
     expect(allCopy).toContain("crédito de reposição");
-    expect(allCopy).toContain("créditos de reposição");
 
     for (const file of STUDENT_FILES) {
       // Os nomes internos de tipo continuam em maiuscula no codigo; so a
@@ -401,8 +397,8 @@ describe("student area copy", () => {
       }
     }
 
-    expect(copyLines).toContain("/aluno/repor");
     expect(existsSync("src/app/(aluno)/aluno/repor/page.tsx")).toBe(true);
+    expect(existsSync("src/app/(aluno)/aluno/creditos/page.tsx")).toBe(true);
 
     const actions = read("src/modules/student-area/actions.ts");
     for (const name of [

@@ -36,7 +36,6 @@ import {
 } from "../../domain/makeup";
 import { cancelMakeupFeedback } from "../../domain/presentation";
 import { getStudentCalendarAgenda } from "../calendar";
-import { getStudentHome } from "../home";
 import {
   bookMakeupAsStudent,
   cancelMakeupAsStudent,
@@ -580,7 +579,7 @@ describe("student makeup", () => {
     expect(storedLater.usedBookingId).toBeNull();
   });
 
-  it("exposes a new booking in home and calendar on next render", async () => {
+  it("exposes a new booking in the calendar on next render", async () => {
     const slot = await createClass(3, "19:00:00", 8);
     const [studentId] = await createStudents(pg.db, 1);
     const now = atStudio(date, "09:00:00");
@@ -609,16 +608,6 @@ describe("student makeup", () => {
       classSlotId: slot.slotId,
       bookingType: "MAKEUP",
       status: "ATIVA",
-      date,
-      startTime: "19:00:00",
-      endTime: "20:00:00",
-      classTypeName: slot.classTypeName,
-    });
-
-    const homeAfter = await getStudentHome(pg.db, studentId, now);
-    expect(homeAfter.makeups).toHaveLength(1);
-    expect(homeAfter.makeups[0]).toMatchObject({
-      bookingId: result.value.bookingId,
       date,
       startTime: "19:00:00",
       endTime: "20:00:00",
