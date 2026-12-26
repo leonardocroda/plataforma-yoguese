@@ -22,9 +22,9 @@ import type {
   StudentCalendarWindow,
 } from "../../modules/student-area/domain/calendar";
 
-// ALUV-18 a ALUV-23, ALUV-27 a ALUV-35, ALUV-59 a ALUV-72, ALUV-74, ALUV-75:
-// a vista Dia mostra a agenda completa do estudio ordenada, com acoes apenas
-// dentro dos cards elegiveis, estado vazio claro e sem lista de agendamento
+// ALUC-13, ALUC-18, ALUC-19, ALUC-23, ALUC-32, ALUC-40: a vista Dia mostra
+// a agenda completa do estudio ordenada, com cards que sao links brancos de
+// selecao sem controles de acao, estado vazio claro e sem lista de agendamento
 // separada.
 
 const baseOccurrence: StudentCalendarOccurrence = {
@@ -85,12 +85,16 @@ function render(value: StudentCalendarDay): string {
   );
 }
 
-function articles(html: string): string[] {
-  return html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
+function cards(html: string): string[] {
+  return (
+    html.match(
+      /<a\b[^>]*data-calendar-card="(?:day|week)"[^>]*>[\s\S]*?<\/a>/g,
+    ) ?? []
+  );
 }
 
 function cardFor(html: string, className: string): string {
-  const card = articles(html).find((article) => article.includes(className));
+  const card = cards(html).find((anchor) => anchor.includes(className));
   expect(card, `card ausente: ${className}`).not.toBeNull();
   return card!;
 }
@@ -142,9 +146,17 @@ describe("student calendar day view", () => {
     expect(html).toContain("Fixa · Quinta, 24 de dezembro");
     expect(html).toContain('aria-label="3 vagas livres de 8"');
     expect(html).toContain('aria-label="4 vagas livres de 8"');
+    expect(
+      html.match(/<a\b[^>]*data-calendar-card="day"/g) ?? [],
+    ).toHaveLength(3);
+    for (const key of ["a-key", "b-key", "z-key"]) {
+      expect(html).toContain(
+        `href="/aluno?view=dia&amp;data=2026-12-24&amp;ocorrencia=${key}"`,
+      );
+    }
   });
 
-  it("keeps day actions inside their eligible cards and never creates a separate booking list", () => {
+  it("renders day cards as selection links with no action controls or separate booking list", () => {
     const html = render(
       day([
         occurrence({
@@ -183,33 +195,39 @@ describe("student calendar day view", () => {
       ]),
     );
 
-    const noticeCard = cardFor(html, "Yoga Fixo");
-    const cancelCard = cardFor(html, "Yoga Extra");
-    const bookCard = cardFor(html, "Yoga Vaga");
-    const idleCard = cardFor(html, "Yoga Sem Ação");
-
-    expect(noticeCard).toContain("Avisar que não vou");
-    expect(noticeCard).toContain("<dialog");
-    expect(cancelCard).toContain("Cancelar reposição");
-    expect(cancelCard).toContain(
-      "Com 24 horas ou mais de antecedência, a reposição é cancelada e o crédito volta para Disponível com o vencimento original. Abaixo de 24 horas, a aula fica como falta e o crédito é cancelado.",
-    );
-    expect(cancelCard).toContain(">Cancelar reposição</button>");
-    expect(cancelCard).toContain("Manter aula");
-    expect(bookCard).toContain(">Agendar</button>");
-    expect(bookCard).toContain("Agendar aula");
-    expect(bookCard).toContain(
-      "Você usará 1 crédito para agendar esta aula. Deseja confirmar?",
-    );
-
-    expect(idleCard).not.toContain("Avisar que não vou");
-    expect(idleCard).not.toContain("Cancelar reposição");
-    expect(idleCard).not.toContain(">Agendar</button>");
+    const anchors = cards(html);
+    expect(anchors).toHaveLength(4);
+    for (const key of [
+      "fixed-notice",
+      "makeup-cancel",
+      "bookable",
+      "ineligible",
+    ]) {
+      expect(html).toContain(
+        `href="/aluno?view=dia&amp;data=2026-12-24&amp;ocorrencia=${key}"`,
+      );
+    }
+    for (const card of anchors) {
+      expect(card).not.toContain("<button");
+      expect(card).not.toContain("<form");
+      expect(card).not.toContain("<dialog");
+      expect(card).not.toContain("data-panel-actions");
+      expect(card).not.toContain("Avisar que não vou");
+      expect(card).not.toContain("Aviso registrado");
+      expect(card).not.toContain("Cancelar reposição");
+      expect(card).not.toContain(">Agendar</button>");
+      expect(card).not.toContain("Manter aula");
+      expect(card).not.toContain("Confirmar agendamento");
+    }
+    expect(cardFor(html, "Yoga Fixo")).toContain("Fixa · Quinta, 24 de dezembro");
+    expect(cardFor(html, "Yoga Extra")).toContain("Reposição");
 
     expect(html.match(/<section\b/g) ?? []).toHaveLength(1);
     expect(html).not.toContain("Aulas disponíveis para agendar");
     expect(html).not.toContain('data-testid="makeup-option"');
     expect(html).not.toMatch(/Próximas aulas|Histórico/);
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<dialog");
   });
 
   it("shows the clear empty day state with no card or action", () => {
@@ -229,7 +247,7 @@ describe("student calendar day view", () => {
 });
 
 describe("student calendar day source", () => {
-  it("delegates card actions and never pushes a different URL", () => {
+  it("delegates card links and never pushes a different URL", () => {
     const source = readFileSync(
       "src/app/(aluno)/aluno/calendario/student-calendar-day.tsx",
       "utf8",
@@ -237,10 +255,15 @@ describe("student calendar day source", () => {
 
     expect(source).toContain("StudentCalendarCard");
     expect(source).toContain('variant="day"');
+    expect(source).toContain('view="dia"');
+    expect(source).toContain("date={day.date}");
+    expect(source).toContain("selected={occurrence.key === selectedKey}");
     expect(source).toContain("StatePanel");
     expect(source).toContain("a.startTime.localeCompare(b.startTime)");
     expect(source).not.toContain("router.push");
     expect(source).not.toContain("window.location");
+    expect(source).not.toContain("NoticeAction");
+    expect(source).not.toContain("CancelMakeupAction");
     expect(source).not.toContain("MakeupBookingAction");
     expect(source).not.toContain("ConfirmDialog");
     expect(source).not.toContain("overflow-y");
@@ -403,13 +426,22 @@ describe("student calendar week view", () => {
     expect(grid).toContain("1 turma com vaga");
     expect(grid).toContain("2 turmas com vaga");
     expect(grid.match(/data-calendar-card="week"/g) ?? []).toHaveLength(4);
+    expect(grid.match(/<a\b[^>]*data-calendar-card="week"/g) ?? []).toHaveLength(
+      4,
+    );
+    expect(normalized).toContain(
+      'href="/aluno?view=semana&data=2026-12-24&ocorrencia=mon-own"',
+    );
+    expect(normalized).toContain(
+      'href="/aluno?view=semana&data=2026-12-24&ocorrencia=tue-b"',
+    );
     expect(grid).toContain("08h");
     expect(grid).toContain("Yoga Segunda");
     expect(grid).toContain("Fixa");
     expect(grid).toContain("Reposição");
     expect(grid).toContain("Agendada");
-    expect(grid).toContain("border-[var(--preto)] bg-[var(--pessego)]");
     expect(grid).toContain("border-[var(--linha)] bg-[var(--pena)]");
+    expect(grid).not.toContain("bg-[var(--pessego)]");
     expect(grid).toContain('aria-label="4 vagas livres de 8"');
     expect(grid).toContain('aria-label="3 vagas livres de 8"');
 
@@ -489,7 +521,7 @@ describe("student calendar week view", () => {
     expect(chooser).toContain("Abrir dia");
   });
 
-  it("keeps Week read-only even when Dia actions would be eligible", () => {
+  it("renders Week cards as selection links with no action controls even when actions would be eligible", () => {
     const days = WEEK_DATES.map((date, index) =>
       weekDay(
         date,
@@ -544,6 +576,16 @@ describe("student calendar week view", () => {
 
     const html = renderWeek(days);
 
+    expect(html.match(/<a\b[^>]*data-calendar-card="week"/g) ?? []).toHaveLength(
+      4,
+    );
+    for (const key of ["fixed", "registered", "cancel", "book"]) {
+      expect(html).toContain(
+        `href="/aluno?view=semana&amp;data=2026-12-24&amp;ocorrencia=${key}"`,
+      );
+    }
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("data-panel-actions");
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Aviso registrado");
     expect(html).not.toContain("Cancelar reposição");
@@ -563,6 +605,8 @@ describe("student calendar week source", () => {
 
     expect(source).toContain("StudentCalendarCard");
     expect(source).toContain('variant="week"');
+    expect(source).toContain('view="semana"');
+    expect(source).toContain("date={window.date}");
     expect(source).toContain("buildStudentCalendarHref");
     expect(source).toContain("formatAvailabilityIndicator");
     expect(source).toContain("formatOwnClassIndicator");

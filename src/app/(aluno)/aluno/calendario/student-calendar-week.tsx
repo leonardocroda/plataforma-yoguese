@@ -12,11 +12,12 @@ import {
 } from "../../../../modules/student-area/domain/calendar";
 import { StudentCalendarCard } from "./student-calendar-card";
 
-// Vista Semana do calendario do aluno (ALUV-18 a ALUV-21, ALUV-24, ALUV-25,
-// ALUV-66, ALUV-67, ALUV-73 a ALUV-75): grade de sete colunas no desktop e
-// seletor de sete dias no mobile, ambos abrindo o Dia da data. Indicadores sao
-// discretos e so aparecem quando ha aulas proprias ou turmas com vaga. Nunca
-// ha controles de aviso, cancelamento ou agendamento nesta vista.
+// Vista Semana do calendario do aluno (ALUC-13, ALUC-18, ALUC-19, ALUC-32,
+// ALUC-40): grade de sete colunas no desktop e seletor de sete dias no
+// mobile, ambos abrindo o Dia da data. Indicadores sao discretos e so
+// aparecem quando ha aulas proprias ou turmas com vaga. Os cards sao links
+// brancos para o painel; nenhum controle de aviso, cancelamento ou
+// agendamento aparece nesta vista.
 
 function weekdayLabel(date: string): string {
   const weekday = weekdayOf(date);
@@ -155,6 +156,8 @@ export function CalendarWeekView({
                     key={occurrence.key}
                     occurrence={occurrence}
                     variant="week"
+                    view="semana"
+                    date={window.date}
                     selected={occurrence.key === selectedKey}
                   />
                 ))}

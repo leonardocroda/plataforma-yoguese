@@ -389,9 +389,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Nenhum card renderiza botão de ação
-- [ ] Cards próprios sem fundo `--pessego`; seleção com estado próprio
-- [ ] Gate quick passa
+- [x] Nenhum card renderiza botão de ação
+- [x] Cards próprios sem fundo `--pessego`; seleção com estado próprio
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

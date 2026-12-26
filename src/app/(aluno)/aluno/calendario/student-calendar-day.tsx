@@ -3,11 +3,11 @@ import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
 import { StudentCalendarCard } from "./student-calendar-card";
 
 /**
- * Vista Dia do calendario do aluno (ALUV-18 a ALUV-23, ALUV-27 a ALUV-35,
- * ALUV-59 a ALUV-72, ALUV-74, ALUV-75): agenda vertical completa do estudio
- * ordenada por horario e chave, com as acoes elegiveis dentro de cada card.
- * Nao existe lista de agendamento separada; dia sem aulas mostra estado vazio
- * claro sem esconder a navegacao do frame.
+ * Vista Dia do calendario do aluno (ALUC-13, ALUC-18, ALUC-40): agenda
+ * vertical completa do estudio ordenada por horario e chave; cada card e um
+ * link para o painel de detalhe e nenhuma acao vive no card. Nao existe
+ * lista de agendamento separada; dia sem aulas mostra estado vazio claro sem
+ * esconder a navegacao do frame.
  */
 export function CalendarDayView({
   day,
@@ -41,6 +41,8 @@ export function CalendarDayView({
             key={occurrence.key}
             occurrence={occurrence}
             variant="day"
+            view="dia"
+            date={day.date}
             selected={occurrence.key === selectedKey}
           />
         ))}

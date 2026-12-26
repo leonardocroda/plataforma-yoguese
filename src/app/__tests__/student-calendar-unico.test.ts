@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -153,6 +154,14 @@ async function renderPage(
   return element === null ? null : renderToStaticMarkup(element);
 }
 
+function cardsFor(html: string, variant: "day" | "week"): string[] {
+  const pattern =
+    variant === "day"
+      ? /<a\b[^>]*data-calendar-card="day"[^>]*>[\s\S]*?<\/a>/g
+      : /<a\b[^>]*data-calendar-card="week"[^>]*>[\s\S]*?<\/a>/g;
+  return html.match(pattern) ?? [];
+}
+
 async function redirectDestination(
   params: Record<string, string | string[] | undefined>,
 ): Promise<string> {
@@ -220,6 +229,12 @@ describe("calendario unico do aluno", () => {
       ocorrencia: occurrenceFixture.key,
     }))!;
 
+    const card = cardsFor(html, "day")[0];
+
+    expect(card).toBeDefined();
+    expect(card).toContain(
+      'href="/aluno?view=dia&amp;data=2026-12-24&amp;ocorrencia=slot-1%3A2026-12-24"',
+    );
     expect(html).toContain('data-workflow-panel="true"');
     expect(html).toContain('data-student-occurrence-detail="true"');
     expect(html).toContain("Quinta, 19h");
@@ -237,13 +252,14 @@ describe("calendario unico do aluno", () => {
       ocorrencia: occurrenceFixture.key,
     }))!;
     const card = html.match(
-      /<article[^>]*data-calendar-card="day"[^>]*>/,
+      /<a[^>]*data-calendar-card="day"[^>]*>/,
     )?.[0];
 
     expect(card).toBeDefined();
     expect(card).toContain("is-selected");
     expect(card).toContain('aria-current="true"');
-    expect(card).toContain("border-[var(--preto)]");
+    expect(card).toContain("border-2 border-[var(--preto)]");
+    expect(card).toContain("bg-[var(--pessego-claro)]");
     expect(html.match(/aria-current="true"/g) ?? []).toHaveLength(1);
   });
 
@@ -520,7 +536,7 @@ describe("calendario unico do aluno", () => {
       ocorrencia: key,
     }))!;
     const card = html.match(
-      /<article[^>]*data-calendar-card="day"[^>]*>[\s\S]*?<\/article>/,
+      /<a[^>]*data-calendar-card="day"[^>]*>[\s\S]*?<\/a>/,
     )?.[0];
     const panel = html.match(
       /<article[^>]*data-student-occurrence-detail="true"[\s\S]*?<\/article>/,
@@ -607,6 +623,288 @@ describe("calendario unico do aluno", () => {
       expect(html).not.toContain(">Agendar</button>");
       expect(html).not.toContain("<dialog");
     }
+  });
+
+  it("cards da semana viram links do painel", async () => {
+    const overview = (await renderPage({
+      view: "semana",
+      data: BASE_TODAY,
+    }))!;
+    const card = cardsFor(overview, "week")[0];
+
+    expect(card).toBeDefined();
+    expect(card).toContain(
+      'href="/aluno?view=semana&amp;data=2026-12-25&amp;ocorrencia=slot-1%3A2026-12-24"',
+    );
+    expect(card).not.toContain("<button");
+    expect(overview).not.toContain('data-workflow-panel="true"');
+
+    const opened = (await renderPage({
+      view: "semana",
+      data: BASE_TODAY,
+      ocorrencia: occurrenceFixture.key,
+    }))!;
+    expect(opened).toContain('data-workflow-panel="true"');
+    expect(opened).toContain('data-student-occurrence-detail="true"');
+    expect(opened).toContain("Quinta, 19h");
+    const selectedCard = cardsFor(opened, "week")[0];
+    expect(selectedCard).toBeDefined();
+    expect(selectedCard).toContain("is-selected");
+    expect(selectedCard).toContain('aria-current="true"');
+  });
+
+  it("cards ficam brancos sem fundo laranja", async () => {
+    const own = occurrence({
+      key: "own-1:2026-12-24",
+      classSlotId: "own-1",
+      own: true,
+      ownTypeLabel: "Fixa",
+      statusLabel: "Agendada",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+    const other = occurrence({
+      key: "other-1:2026-12-24",
+      classSlotId: "other-1",
+      own: false,
+      ownTypeLabel: null,
+      occupancy: { ownType: null },
+    });
+    const agenda = async (
+      _db: unknown,
+      _studentId: string,
+      window: StudentCalendarWindow,
+    ) => ({
+      window,
+      days: renderAgendaDays(window, [own, other]),
+    });
+
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(agenda);
+    const dayHtml = (await renderPage({
+      view: "dia",
+      data: "2026-12-24",
+    }))!;
+    const dayCards = cardsFor(dayHtml, "day");
+    expect(dayCards).toHaveLength(2);
+    expect(dayCards.join("")).toContain('data-own="true"');
+    expect(dayCards.join("")).toContain('data-own="false"');
+
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(agenda);
+    const weekHtml = (await renderPage({
+      view: "semana",
+      data: BASE_TODAY,
+    }))!;
+    const weekCards = cardsFor(weekHtml, "week");
+    expect(weekCards).toHaveLength(2);
+    expect(weekCards.join("")).toContain('data-own="true"');
+
+    for (const card of [...dayCards, ...weekCards]) {
+      expect(card).toContain("border-[var(--linha)] bg-[var(--pena)]");
+      expect(card).not.toContain("bg-[var(--pessego)]");
+    }
+    const ownDay = dayCards.find((item) => item.includes('data-own="true"'));
+    expect(ownDay).toContain("Fixa · Quinta, 24 de dezembro");
+  });
+
+  it("mantem indicadores de aula propria em semana e mes", async () => {
+    const ownWeek = occurrence({
+      key: "own-week:2026-12-24",
+      classSlotId: "own-week",
+      date: "2026-12-24",
+      own: true,
+      ownTypeLabel: "Fixa",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+    const bookableWeek = occurrence({
+      key: "book-week:2026-12-24",
+      classSlotId: "book-week",
+      date: "2026-12-24",
+      makeupOption: {
+        creditId: "credit-1",
+        availableSpots: 4,
+        capacity: 8,
+      },
+    });
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(
+      async (
+        _db: unknown,
+        _studentId: string,
+        window: StudentCalendarWindow,
+      ) => ({
+        window,
+        days: renderAgendaDays(window, [ownWeek, bookableWeek]),
+      }),
+    );
+    const weekHtml = (await renderPage({
+      view: "semana",
+      data: BASE_TODAY,
+    }))!;
+    expect(weekHtml).toContain("1 sua aula");
+    expect(weekHtml).toContain("1 turma com vaga");
+    for (const card of cardsFor(weekHtml, "week")) {
+      expect(card).not.toContain("bg-[var(--pessego)]");
+    }
+
+    const ownMonth = occurrence({
+      key: "own-month:2026-12-01",
+      classSlotId: "own-month",
+      date: "2026-12-01",
+      own: true,
+      ownTypeLabel: "Fixa",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+    const bookableMonth = occurrence({
+      key: "book-month:2026-12-02",
+      classSlotId: "book-month",
+      date: "2026-12-02",
+      makeupOption: {
+        creditId: "credit-2",
+        availableSpots: 4,
+        capacity: 8,
+      },
+    });
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(
+      async (
+        _db: unknown,
+        _studentId: string,
+        window: StudentCalendarWindow,
+      ) => ({
+        window,
+        days: renderAgendaDays(window, [ownMonth, bookableMonth]),
+      }),
+    );
+    const monthHtml = (await renderPage({
+      view: "mes",
+      data: "2026-12-15",
+    }))!;
+    expect(monthHtml).toContain("1 sua aula");
+    expect(monthHtml).toContain("1 turma com vaga");
+  });
+
+  it("cards nao tem controles de acao", async () => {
+    const canNotice = occurrence({
+      key: "fixed:2026-12-26",
+      classSlotId: "fixed",
+      date: "2026-12-26",
+      own: true,
+      ownTypeLabel: "Fixa",
+      noticeState: "can-notice",
+      occupancy: { ownType: "FIXED", fixedCount: 5 },
+    });
+    const cancel = occurrence({
+      key: "cancel:2026-12-26",
+      classSlotId: "cancel",
+      date: "2026-12-26",
+      own: true,
+      ownTypeLabel: "Reposição",
+      status: "AGENDADA",
+      statusLabel: "Agendada",
+      cancelMakeupBookingId: "booking-1",
+      occupancy: { ownType: "MAKEUP", makeupCount: 1 },
+    });
+    const book = occurrence({
+      key: "book:2026-12-26",
+      classSlotId: "book",
+      date: "2026-12-26",
+      makeupOption: {
+        creditId: "credit-1",
+        availableSpots: 4,
+        capacity: 8,
+      },
+    });
+    const agenda = async (
+      _db: unknown,
+      _studentId: string,
+      window: StudentCalendarWindow,
+    ) => ({
+      window,
+      days: renderAgendaDays(window, [canNotice, cancel, book]),
+    });
+    const forbiddenInCard = [
+      "<button",
+      "<form",
+      "<dialog",
+      "data-panel-actions",
+      "Avisar que não vou",
+      "Aviso registrado",
+      "Cancelar reposição",
+      ">Agendar</button>",
+      "Confirmar agendamento",
+      "Manter aula",
+    ];
+
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(agenda);
+    const dayHtml = (await renderPage({
+      view: "dia",
+      data: "2026-12-26",
+    }))!;
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(agenda);
+    const weekHtml = (await renderPage({
+      view: "semana",
+      data: BASE_TODAY,
+    }))!;
+    const dayCards = cardsFor(dayHtml, "day");
+    const weekCards = cardsFor(weekHtml, "week");
+    expect(dayCards).toHaveLength(3);
+    expect(weekCards).toHaveLength(3);
+    for (const card of [...dayCards, ...weekCards]) {
+      for (const forbidden of forbiddenInCard) {
+        expect(card).not.toContain(forbidden);
+      }
+    }
+
+    calendarMock.getStudentCalendarAgenda.mockImplementationOnce(agenda);
+    const selectedHtml = (await renderPage({
+      view: "dia",
+      data: "2026-12-26",
+      ocorrencia: canNotice.key,
+    }))!;
+    const selectedCards = cardsFor(selectedHtml, "day");
+    expect(selectedCards).toHaveLength(3);
+    for (const card of selectedCards) {
+      for (const forbidden of forbiddenInCard) {
+        expect(card).not.toContain(forbidden);
+      }
+    }
+    const panel = selectedHtml.match(
+      /<article[^>]*data-student-occurrence-detail="true"[\s\S]*?<\/article>/,
+    )?.[0];
+    expect(panel).toBeDefined();
+    expect(panel).toContain('data-panel-actions="true"');
+    expect(panel).toContain("Avisar que não vou");
+  });
+
+  it("mantem nomes internos e rotas preservadas", () => {
+    const actions = readFileSync("src/modules/student-area/actions.ts", "utf8");
+    for (const name of [
+      "notifyFixedAbsenceAction",
+      "bookMakeupAction",
+      "cancelMakeupAction",
+    ]) {
+      expect(actions).toContain(`export async function ${name}(`);
+    }
+    const domain = readFileSync(
+      "src/modules/student-area/domain/calendar.ts",
+      "utf8",
+    );
+    expect(domain).toContain("export function buildStudentCalendarHref(");
+    expect(domain).toContain("export function resolveStudentCalendarSelection(");
+
+    const shell = readFileSync(
+      "src/app/(aluno)/aluno/student-shell.tsx",
+      "utf8",
+    );
+    expect(shell).toContain('href: "/aluno"');
+    expect(shell).toContain('href: "/aluno/perfil"');
+    expect(existsSync("src/app/(aluno)/aluno/page.tsx")).toBe(true);
+    expect(existsSync("src/app/(aluno)/aluno/perfil/page.tsx")).toBe(true);
+    expect(existsSync("src/app/(aluno)/aluno/calendario/page.tsx")).toBe(true);
+    expect(existsSync("src/app/(aluno)/aluno/notice-action.tsx")).toBe(true);
+    expect(existsSync("src/app/(aluno)/aluno/cancel-makeup-action.tsx")).toBe(
+      true,
+    );
+    expect(existsSync("src/app/(aluno)/aluno/makeup-booking-action.tsx")).toBe(
+      true,
+    );
   });
 
   it("exibe dois destinos na casca do aluno", () => {

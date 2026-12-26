@@ -225,6 +225,10 @@ describe("student area brand", () => {
     );
     expect(card).toContain("<Chip");
     expect(card).toContain("<VacancyDucks");
+    expect(card).toContain('from "next/link"');
+    expect(card).toContain("buildStudentCalendarHref");
+    expect(card).toContain("border-[var(--linha)] bg-[var(--pena)]");
+    expect(card).not.toContain("bg-[var(--pessego)]");
     const makeupPage = read("src/app/(aluno)/aluno/repor/page.tsx");
     expect(makeupPage).toContain('redirect("/aluno")');
     const creditsPage = read("src/app/(aluno)/aluno/creditos/page.tsx");
@@ -432,6 +436,27 @@ describe("student area copy", () => {
     expect(detail).toContain("<NoticeAction");
     expect(detail).toContain("<CancelMakeupAction");
     expect(detail).toContain("<MakeupBookingAction");
+
+    const card = read(
+      "src/app/(aluno)/aluno/calendario/student-calendar-card.tsx",
+    );
+    for (const forbidden of [
+      "NoticeAction",
+      "CancelMakeupAction",
+      "MakeupBookingAction",
+      "DayActions",
+      "<button",
+      "<form",
+      "<dialog",
+      "Avisar que não vou",
+      "Cancelar reposição",
+      "Agendar aula",
+      "bg-[var(--pessego)]",
+    ]) {
+      expect(card, `controle ou acao no card: ${forbidden}`).not.toContain(
+        forbidden,
+      );
+    }
   });
 
   it("keeps only calendar and profile destinations in the student shell", () => {

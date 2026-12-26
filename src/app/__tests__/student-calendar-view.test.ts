@@ -124,7 +124,7 @@ const monthWindow: StudentCalendarWindow = {
 };
 
 describe("student calendar frame", () => {
-  it("renders the loaded Dia view inside the shared page with nav, active tab and card-scoped actions", () => {
+  it("renders the loaded Dia view inside the shared page with nav, active tab and selection links", () => {
     const days = [
       day("2026-12-24", [
         occurrence({
@@ -174,8 +174,18 @@ describe("student calendar frame", () => {
 
     expect(html).toContain("Yoga Fixo");
     expect(html).toContain("Yoga Vaga");
-    expect(html).toContain("Avisar que não vou");
-    expect(html).toContain(">Agendar</button>");
+    expect(normalized).toContain(
+      'href="/aluno?view=dia&data=2026-12-24&ocorrencia=fixed"',
+    );
+    expect(normalized).toContain(
+      'href="/aluno?view=dia&data=2026-12-24&ocorrencia=bookable"',
+    );
+    expect(html).toContain('data-calendar-card="day"');
+    expect(html).not.toContain("Avisar que não vou");
+    expect(html).not.toContain("Cancelar reposição");
+    expect(html).not.toContain(">Agendar</button>");
+    expect(html).not.toContain("<dialog");
+    expect(html.match(/<form\b/g) ?? []).toHaveLength(1);
 
     expect(html).not.toContain('data-state="error"');
     expect(html).not.toContain('role="alert"');
@@ -225,6 +235,9 @@ describe("student calendar frame", () => {
     expect(html).toContain('data-week-picker="true"');
     expect(html).toContain("1 turma com vaga");
     expect(html).toContain('data-calendar-card="week"');
+    expect(normalizar(html)).toContain(
+      'href="/aluno?view=semana&data=2026-12-24&ocorrencia=fixed"',
+    );
     expect(html).toContain('aria-current="page"');
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Cancelar reposição");
