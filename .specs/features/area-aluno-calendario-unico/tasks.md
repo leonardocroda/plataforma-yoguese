@@ -202,8 +202,8 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 **Done when**:
 
 - [ ] `/aluno` renderiza créditos + calendário com o shell do aluno
-- [ ] Redirect preserva a query permitida (teste do digest de redirect)
-- [ ] Teste-guarda existente atualizado para as rotas novas; gate build passa
+- [x] Redirect preserva a query permitida (teste do digest de redirect)
+- [x] Teste-guarda existente atualizado para as rotas novas; gate build passa
 
 **Tests**: unit
 **Gate**: build

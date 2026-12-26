@@ -127,7 +127,7 @@ describe("student calendar nav", () => {
       to: "2026-12-31",
     });
 
-    expect(html).toContain('action="/aluno/calendario"');
+    expect(html).toContain('action="/aluno"');
     expect(html).toContain('name="view" value="mes"');
     expect(html).toContain('name="data" value="2026-12-24"');
     expect(html).toContain('aria-label="Data"');

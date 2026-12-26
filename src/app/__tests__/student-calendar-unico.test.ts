@@ -1,0 +1,230 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const redirectMock = vi.hoisted(() =>
+  vi.fn((destination: string) => {
+    throw new Error(`NEXT_REDIRECT;replace;${destination};307;`);
+  }),
+);
+
+const calendarMock = vi.hoisted(() => ({
+  getStudentCalendarAgenda: vi.fn(),
+}));
+
+const creditsMock = vi.hoisted(() => ({
+  getStudentCreditsView: vi.fn(),
+}));
+
+const sessionMock = vi.hoisted(() => ({
+  requireStudentPageActor: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  usePathname: () => "/aluno",
+  redirect: redirectMock,
+}));
+vi.mock("../../db", () => ({ db: {} }));
+vi.mock("../../modules/student-area/actions", () => ({
+  notifyFixedAbsenceAction: vi.fn(),
+  cancelMakeupAction: vi.fn(),
+  bookMakeupAction: vi.fn(),
+}));
+vi.mock("../../modules/student-area/services/session", () => sessionMock);
+vi.mock("../../modules/student-area/services/calendar", () => calendarMock);
+vi.mock("../../modules/student-area/services/credits", () => creditsMock);
+vi.mock("../../modules/classes/domain/occurrences", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../modules/classes/domain/occurrences")
+    >();
+  return { ...actual, todayInStudio: () => "2026-12-25" };
+});
+
+import LegacyStudentCalendarRedirect from "../(aluno)/aluno/calendario/page";
+import StudentCalendarPage from "../(aluno)/aluno/page";
+import type {
+  StudentCalendarDay,
+  StudentCalendarOccurrence,
+  StudentCalendarWindow,
+} from "../../modules/student-area/domain/calendar";
+
+// Agenda unica do aluno: /aluno passa a ser o calendario completo e a rota
+// antiga /aluno/calendario vira redirect fino preservando view, data e
+// ocorrencia.
+
+const actor = {
+  userId: "user-1",
+  studentId: "student-1",
+  name: "Aluno",
+  email: "aluno@example.com",
+};
+
+const BASE_TODAY = "2026-12-25";
+
+const weekWindow: StudentCalendarWindow = {
+  view: "semana",
+  date: BASE_TODAY,
+  from: "2026-12-21",
+  to: "2026-12-27",
+};
+
+const occurrenceFixture: StudentCalendarOccurrence = {
+  key: "slot-1:2026-12-24",
+  classSlotId: "slot-1",
+  date: "2026-12-24",
+  startTime: "19:00:00",
+  endTime: "20:00:00",
+  classTypeName: "Yoga clássico",
+  capacity: 8,
+  own: false,
+  ownTypeLabel: null,
+  status: "AGENDADA",
+  statusLabel: null,
+  occupancy: {
+    fixedCount: 4,
+    makeupCount: 0,
+    experimentalCount: 0,
+    singleCount: 0,
+    availableSpots: 4,
+    capacity: 8,
+    ownType: null,
+  },
+  noticeState: "none",
+  notice: null,
+  cancelMakeupBookingId: null,
+  makeupOption: null,
+};
+
+function occurrence(
+  overrides: Partial<StudentCalendarOccurrence> = {},
+): StudentCalendarOccurrence {
+  return {
+    ...occurrenceFixture,
+    ...overrides,
+    occupancy: {
+      ...occurrenceFixture.occupancy,
+      ...(overrides.occupancy ?? {}),
+    },
+  };
+}
+
+function renderAgendaDays(
+  window: StudentCalendarWindow,
+  occurrences: StudentCalendarOccurrence[] = [],
+): StudentCalendarDay[] {
+  const dates: string[] = [];
+  let current = new Date(`${window.from}T12:00:00Z`);
+  const end = new Date(`${window.to}T12:00:00Z`);
+  while (current <= end) {
+    dates.push(current.toISOString().slice(0, 10));
+    current = new Date(current.getTime() + 24 * 60 * 60 * 1000);
+  }
+  return dates.map((date) => {
+    const dayOccurrences = occurrences.filter((item) => item.date === date);
+    return {
+      date,
+      occurrences: dayOccurrences,
+      ownCount: dayOccurrences.filter((item) => item.own).length,
+      eligibleOptionCount: dayOccurrences.filter(
+        (item) => item.makeupOption !== null,
+      ).length,
+    };
+  });
+}
+
+async function renderPage(
+  params: Record<string, string | string[] | undefined> = {},
+): Promise<string | null> {
+  const element = await StudentCalendarPage({
+    searchParams: Promise.resolve(params),
+  });
+  return element === null ? null : renderToStaticMarkup(element);
+}
+
+async function redirectDestination(
+  params: Record<string, string | string[] | undefined>,
+): Promise<string> {
+  redirectMock.mockClear();
+  const error = await LegacyStudentCalendarRedirect({
+    searchParams: Promise.resolve(params),
+  }).then(
+    () => null,
+    (reason: unknown) => reason,
+  );
+  expect(error).toBeInstanceOf(Error);
+  expect(redirectMock).toHaveBeenCalledTimes(1);
+  return redirectMock.mock.calls[0][0] as string;
+}
+
+describe("calendario unico do aluno", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionMock.requireStudentPageActor.mockResolvedValue(actor);
+    calendarMock.getStudentCalendarAgenda.mockImplementation(
+      async (
+        _db: unknown,
+        _studentId: string,
+        window: StudentCalendarWindow,
+      ) => ({
+        window,
+        days: renderAgendaDays(
+          window,
+          window.view === "semana"
+            ? [occurrence({ date: "2026-12-24" })]
+            : [],
+        ),
+      }),
+    );
+    creditsMock.getStudentCreditsView.mockResolvedValue({
+      count: 1,
+      expiryHint: "Vence em 10 dias (04 jan)",
+      canBook: true,
+      credits: [],
+    });
+  });
+
+  it("serve o calendario completo em /aluno com os dados da sessao", async () => {
+    const html = await renderPage();
+
+    expect(html).not.toBeNull();
+    expect(sessionMock.requireStudentPageActor).toHaveBeenCalledWith({});
+    expect(calendarMock.getStudentCalendarAgenda).toHaveBeenCalledWith(
+      {},
+      actor.studentId,
+      weekWindow,
+    );
+    expect(html).toContain('data-student-page="true"');
+    expect(html).toContain('data-student-calendar-frame="true"');
+    expect(html).toContain('data-calendar-state="loaded"');
+    expect(html).toContain(">Meu calendário</h1>");
+    expect(html).toContain('data-calendar-view="semana"');
+    expect(html).toContain("Yoga clássico");
+    expect(html).toContain('action="/aluno"');
+    expect(html).not.toContain("Próximas aulas");
+    expect(html).not.toContain("Aulas extras agendadas");
+  });
+
+  it("redireciona /aluno/calendario preservando view data e ocorrencia", async () => {
+    const destination = await redirectDestination({
+      view: "dia",
+      data: "2026-12-24",
+      ocorrencia: "slot-1:2026-12-24",
+      outro: "descartado",
+    });
+
+    expect(destination).toBe(
+      "/aluno?view=dia&data=2026-12-24&ocorrencia=slot-1%3A2026-12-24",
+    );
+  });
+
+  it("descarta parametros vazios ou repetidos no redirect legado", async () => {
+    await expect(redirectDestination({})).resolves.toBe("/aluno");
+    await expect(
+      redirectDestination({ view: ["dia", "mes"], data: "", ocorrencia: [] }),
+    ).resolves.toBe("/aluno");
+    await expect(
+      redirectDestination({ data: "2026-12-24", view: "", ocorrencia: "k" }),
+    ).resolves.toBe("/aluno?data=2026-12-24&ocorrencia=k");
+  });
+});

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
-  usePathname: () => "/aluno/calendario",
+  usePathname: () => "/aluno",
 }));
 vi.mock("../../modules/student-area/actions", () => ({
   notifyFixedAbsenceAction: vi.fn(),
@@ -169,7 +169,7 @@ describe("student calendar frame", () => {
     expect(normalized).toContain(
       'href="/aluno?view=dia&data=2026-12-25"',
     );
-    expect(html).toContain('action="/aluno/calendario"');
+    expect(html).toContain('action="/aluno"');
     expect(html).toContain('aria-label="Data"');
 
     expect(html).toContain("Yoga Fixo");
@@ -347,7 +347,7 @@ describe("student calendar frame", () => {
       expect(html).toContain('aria-label="Período anterior"');
       expect(html).toContain('aria-label="Próximo período"');
       expect(html).toContain('aria-label="Data"');
-      expect(html).toContain('action="/aluno/calendario"');
+      expect(html).toContain('action="/aluno"');
 
       expect(html).not.toContain("data-calendar-view=");
       expect(html).not.toContain("data-calendar-card=");

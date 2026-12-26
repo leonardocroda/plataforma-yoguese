@@ -1,51 +1,56 @@
+import { todayInStudio } from "../../../modules/classes/domain/occurrences";
 import {
-  getStudentHome,
-  type StudentHome,
-} from "../../../modules/student-area/services/home";
+  resolveStudentCalendarParams,
+  type StudentCalendarAgenda,
+} from "../../../modules/student-area/domain/calendar";
+import { getStudentCalendarAgenda } from "../../../modules/student-area/services/calendar";
 import { requireStudentPageActor } from "../../../modules/student-area/services/session";
-import {
-  PageHeader,
-  StatePanel,
-} from "../../../modules/ui/components/admin-primitives";
-import { StudentHomeView } from "./student-home-view";
-import { StudentPage } from "./student-page";
+import { StudentCalendarFrame } from "./calendario/student-calendar-view";
 
-// Home do aluno (ALUV-29, ALUV-34, ALUV-35, ALUV-44, ALUV-45, ALUV-52): le os
-// dados do aluno da sessao e delega a composicao visual. Falha de leitura vira
-// estado de erro com tentativa, nunca uma tela quebrada ou vazia.
+// Pagina unica do aluno em /aluno: a URL escolhe a janela Dia/Semana/Mes com
+// fallback seguro para Semana de hoje; a leitura usa somente o aluno da sessao
+// e falhas viram erro com tentativa preservando view/data resolvidos.
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentHomePage() {
+type StudentCalendarSearchParams = {
+  view?: string | string[];
+  data?: string | string[];
+};
+
+function singleValue(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+export default async function StudentCalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<StudentCalendarSearchParams>;
+}) {
   const { db } = await import("../../../db");
+  const params = await searchParams;
+  const today = todayInStudio();
+  const window = resolveStudentCalendarParams({
+    view: singleValue(params.view),
+    data: singleValue(params.data),
+    today,
+  });
+
   const actor = await requireStudentPageActor(db);
   if (!actor) return null;
 
-  let home: StudentHome;
+  let agenda: StudentCalendarAgenda | null = null;
   try {
-    home = await getStudentHome(db, actor.studentId);
+    agenda = await getStudentCalendarAgenda(db, actor.studentId, window);
   } catch {
-    return (
-      <StudentPage>
-        <PageHeader
-          title="Home"
-          description="Suas aulas, créditos e aulas extras."
-        />
-        <StatePanel
-          kind="error"
-          title="Não foi possível carregar sua Home"
-          retryHref="/aluno"
-        />
-      </StudentPage>
-    );
+    agenda = null;
   }
 
   return (
-    <StudentHomeView
-      home={{
-        ...home,
-        studentName: home.studentName || actor.name,
-      }}
+    <StudentCalendarFrame
+      window={agenda?.window ?? window}
+      today={today}
+      days={agenda?.days}
     />
   );
 }

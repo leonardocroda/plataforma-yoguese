@@ -21,7 +21,7 @@ export function StudentCalendarDatePicker({
   return (
     <form
       method="get"
-      action="/aluno/calendario"
+      action="/aluno"
       data-student-calendar-date-picker="true"
     >
       <input type="hidden" name="view" value={view} />

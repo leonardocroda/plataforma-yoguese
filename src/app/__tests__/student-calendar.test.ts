@@ -12,7 +12,7 @@ const sessionMock = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
-  usePathname: () => "/aluno/calendario",
+  usePathname: () => "/aluno",
   redirect: vi.fn(),
 }));
 vi.mock("../../db", () => ({ db: {} }));
@@ -31,7 +31,7 @@ vi.mock("../../modules/classes/domain/occurrences", async (importOriginal) => {
   return { ...actual, todayInStudio: () => "2026-12-25" };
 });
 
-import StudentCalendarPage from "../(aluno)/aluno/calendario/page";
+import StudentCalendarPage from "../(aluno)/aluno/page";
 import type {
   StudentCalendarDay,
   StudentCalendarOccurrence,
@@ -188,7 +188,7 @@ describe("student calendar page", () => {
     );
   });
 
-  it("resolves bare /aluno/calendario to Semana of the studio week containing today", async () => {
+  it("resolves bare /aluno to Semana of the studio week containing today", async () => {
     const expectedWindow: StudentCalendarWindow = {
       view: "semana",
       date: BASE_TODAY,
@@ -232,7 +232,7 @@ describe("student calendar page", () => {
     );
 
     expect(pageHtml).toContain('method="get"');
-    expect(pageHtml).toContain('action="/aluno/calendario"');
+    expect(pageHtml).toContain('action="/aluno"');
     expect(pageHtml).toContain(
       '<input type="hidden" name="view" value="semana"/>',
     );
@@ -455,7 +455,7 @@ describe("student calendar page", () => {
       expect(pageHtml).toContain('aria-label="Próximo período"');
       expect(pageHtml).toContain('aria-label="Data"');
       expect(pageHtml).toContain('method="get"');
-      expect(pageHtml).toContain('action="/aluno/calendario"');
+      expect(pageHtml).toContain('action="/aluno"');
 
       expect(pageHtml).not.toContain("data-calendar-view=");
       expect(pageHtml).not.toContain("data-calendar-card=");
@@ -511,7 +511,7 @@ describe("student calendar page", () => {
 describe("student calendar page source", () => {
   it("awaits search params, resolves the window, guards the actor and discards internal errors", () => {
     const source = readFileSync(
-      "src/app/(aluno)/aluno/calendario/page.tsx",
+      "src/app/(aluno)/aluno/page.tsx",
       "utf8",
     );
 

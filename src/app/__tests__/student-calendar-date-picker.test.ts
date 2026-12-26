@@ -24,12 +24,12 @@ function render(
 }
 
 describe("student calendar date picker", () => {
-  it("submits view and data to /aluno/calendario with the shared admin pattern", () => {
+  it("submits view and data to /aluno with the shared admin pattern", () => {
     const html = render("semana", "2026-12-24");
 
     expect(html).toContain('data-student-calendar-date-picker="true"');
     expect(html).toContain('method="get"');
-    expect(html).toContain('action="/aluno/calendario"');
+    expect(html).toContain('action="/aluno"');
     expect(html).toContain('type="hidden"');
     expect(html).toContain('name="view"');
     expect(html).toContain('value="semana"');
