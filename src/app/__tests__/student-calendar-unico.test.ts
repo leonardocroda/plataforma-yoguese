@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const redirectMock = vi.hoisted(() =>
   vi.fn((destination: string) => {
-    throw new Error(`NEXT_REDIRECT;replace;${destination};307;`);
+    const error = new Error("NEXT_REDIRECT") as Error & { digest?: string };
+    error.digest = `NEXT_REDIRECT;replace;${destination};307;`;
+    throw error;
   }),
 );
 
@@ -42,6 +44,8 @@ vi.mock("../../modules/classes/domain/occurrences", async (importOriginal) => {
 });
 
 import LegacyStudentCalendarRedirect from "../(aluno)/aluno/calendario/page";
+import LegacyStudentCreditsRedirect from "../(aluno)/aluno/creditos/page";
+import LegacyStudentMakeupRedirect from "../(aluno)/aluno/repor/page";
 import StudentCalendarPage from "../(aluno)/aluno/page";
 import type {
   StudentCalendarDay,
@@ -154,7 +158,30 @@ async function redirectDestination(
   );
   expect(error).toBeInstanceOf(Error);
   expect(redirectMock).toHaveBeenCalledTimes(1);
-  return redirectMock.mock.calls[0][0] as string;
+  const destination = redirectMock.mock.calls[0][0] as string;
+  expect((error as Error & { digest?: string }).digest).toBe(
+    `NEXT_REDIRECT;replace;${destination};307;`,
+  );
+  return destination;
+}
+
+function captureRedirect(run: () => unknown): {
+  destination: string;
+  digest: string | undefined;
+} {
+  redirectMock.mockClear();
+  let thrown: unknown;
+  try {
+    run();
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBeInstanceOf(Error);
+  expect(redirectMock).toHaveBeenCalledTimes(1);
+  return {
+    destination: redirectMock.mock.calls[0][0] as string,
+    digest: (thrown as Error & { digest?: string }).digest,
+  };
 }
 
 describe("calendario unico do aluno", () => {
@@ -226,5 +253,23 @@ describe("calendario unico do aluno", () => {
     await expect(
       redirectDestination({ data: "2026-12-24", view: "", ocorrencia: "k" }),
     ).resolves.toBe("/aluno?data=2026-12-24&ocorrencia=k");
+  });
+
+  it("redireciona /aluno/creditos para /aluno", () => {
+    const { destination, digest } = captureRedirect(() =>
+      LegacyStudentCreditsRedirect(),
+    );
+
+    expect(destination).toBe("/aluno");
+    expect(digest).toBe("NEXT_REDIRECT;replace;/aluno;307;");
+  });
+
+  it("redireciona /aluno/repor para /aluno", () => {
+    const { destination, digest } = captureRedirect(() =>
+      LegacyStudentMakeupRedirect(),
+    );
+
+    expect(destination).toBe("/aluno");
+    expect(digest).toBe("NEXT_REDIRECT;replace;/aluno;307;");
   });
 });

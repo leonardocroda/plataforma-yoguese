@@ -229,7 +229,9 @@ describe("student area brand", () => {
     expect(card).toContain("<Chip");
     expect(card).toContain("<VacancyDucks");
     const makeupPage = read("src/app/(aluno)/aluno/repor/page.tsx");
-    expect(makeupPage).toContain("btn btn-txt peq");
+    expect(makeupPage).toContain('redirect("/aluno")');
+    const creditsPage = read("src/app/(aluno)/aluno/creditos/page.tsx");
+    expect(creditsPage).toContain('redirect("/aluno")');
     const nav = read(
       "src/app/(aluno)/aluno/calendario/student-calendar-nav.tsx",
     );

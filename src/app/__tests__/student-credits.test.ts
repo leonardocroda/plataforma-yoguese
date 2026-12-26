@@ -205,46 +205,10 @@ describe("student credits page", () => {
     expect(html).not.toContain("data-testid=\"credits-summary\"");
   });
 
-  it("C37 renders the reading error with retry instead of the empty state", async () => {
-    sessionMock.requireStudentPageActor.mockResolvedValue({
-      studentId: "student-1",
-      name: "Student",
-    });
-    creditsServiceMock.getStudentCreditsView.mockRejectedValue(
-      new Error("database secret"),
-    );
+  it("redirects the legacy credits page to the single student page", () => {
+    redirectMock.mockClear();
 
-    const html = renderToStaticMarkup(await StudentCreditsPage());
-
-    expect(html).toContain('data-student-page="true"');
-    expect(html).toContain(">Meus créditos</h1>");
-    expect(html).toContain("Créditos de reposição, origem e histórico de uso.");
-    expect(html).toContain("Não foi possível carregar os créditos");
-    expect(html).toContain('data-state="error"');
-    expect(html).toContain("Tentar de novo");
-    expect(html).toContain('href="/aluno/creditos"');
-    expect(html).not.toContain("database secret");
-    expect(html).not.toContain("Você não tem créditos agora");
-    expect(html).not.toContain('data-state="empty"');
-    expect(html).not.toContain('data-testid="credits-summary"');
-    expect(creditsServiceMock.getStudentCreditsView).toHaveBeenCalledWith({}, "student-1");
-  });
-
-  it("renders the successful credits page through the shared student page", async () => {
-    sessionMock.requireStudentPageActor.mockResolvedValue({
-      studentId: "student-1",
-      name: "Student",
-    });
-    creditsServiceMock.getStudentCreditsView.mockResolvedValue(fullView);
-
-    const html = renderToStaticMarkup(await StudentCreditsPage());
-
-    expect(html).toContain('data-student-page="true"');
-    expect(html).toContain(">Meus créditos</h1>");
-    expect(html).toContain('data-testid="credits-summary"');
-    expect(html).toContain(">2</span>");
-    expect(html).toContain("créditos disponíveis");
-    expect(html).toContain("Vence em 3 dias");
-    expect(html.match(/data-testid="credit-card"/g) ?? []).toHaveLength(2);
+    expect(() => StudentCreditsPage()).toThrow("NEXT_REDIRECT:/aluno");
+    expect(redirectMock).toHaveBeenCalledWith("/aluno");
   });
 });

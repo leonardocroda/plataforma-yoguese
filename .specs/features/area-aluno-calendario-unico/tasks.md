@@ -222,9 +222,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] Testes capturam os dois redirects
+- [x] Testes capturam os dois redirects
 - [ ] Guardas continuam rodando antes (anônimo → `/login` etc. no walk)
-- [ ] Gate build passa
+- [x] Gate build passa
 
 **Tests**: unit
 **Gate**: build
