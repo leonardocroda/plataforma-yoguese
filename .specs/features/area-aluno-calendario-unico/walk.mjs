@@ -277,7 +277,11 @@ try {
   await studentPage.waitForURL("**/aluno", { timeout: 30000 });
   await waitPage(studentPage);
   check("login aluno cai em /aluno", new URL(studentPage.url()).pathname === "/aluno");
+  await studentPage.setViewportSize(DESKTOP);
+  await goto(studentPage, "/aluno");
+  await waitCalendar(studentPage, "semana");
   await capture(studentPage, "pagina-unica-desktop.running.png");
+  await studentPage.setViewportSize(MOBILE);
 
   const shellHtml = await studentPage.content();
   check("casca tem dois destinos e avatar", shellHtml.includes("Meu calendário") && shellHtml.includes("Meu perfil") && shellHtml.includes("Sair"));
@@ -326,6 +330,7 @@ try {
   await cancelDialog.getByRole("button", { name: "Cancelar reposição" }).click();
   await studentPage.waitForTimeout(1500);
   check("cancelamentoremove reserva", sql(`SELECT count(*) FROM bookings WHERE id='${ids.bookingMakeup}' AND status <> 'ATIVA'`) === "1");
+  await studentPage.setViewportSize(DESKTOP);
   await goto(studentPage, `/aluno?view=dia&data=${date}`);
   await waitCalendar(studentPage, "dia");
 
@@ -350,21 +355,20 @@ try {
   await waitCalendar(studentPage, "dia");
   await openCard(studentPage, await card(studentPage, `${PREFIX} Livre`), `**/aluno?view=dia&data=${freeDate}&ocorrencia=*`);
   await studentPage.locator('[data-student-occurrence-detail="true"]').waitFor({ state: "visible" });
+  await capture(studentPage, "painel-agendar-desktop.running.png");
   await studentPage.getByRole("button", { name: "Agendar" }).click();
   const dialog = studentPage.locator("dialog[open]").last();
   await dialog.waitFor({ state: "visible" });
   const dialogText = await dialog.innerText();
   check("dialogo agendar exato", dialogText.includes("Você usará 1 crédito para agendar esta aula. Deseja confirmar?"));
-  await capture(studentPage, "painel-agendar-desktop.running.png");
+  await studentPage.setViewportSize(MOBILE);
+  await sleep(300);
+  await capture(studentPage, "dialogo-agendar-mobile.running.png");
+  await studentPage.setViewportSize(DESKTOP);
+  await sleep(300);
   await dialog.getByRole("button", { name: "Confirmar agendamento" }).click();
   await studentPage.getByText("Aula extra agendada para").waitFor({ state: "visible", timeout: 30000 });
   check("agendamento criado", sql(`SELECT count(*) FROM bookings b INNER JOIN class_sessions s ON s.id=b.class_session_id WHERE b.student_id='${ids.student}' AND s.class_slot_id='${ids.slotFree}' AND b.booking_type='MAKEUP' AND b.status='ATIVA'`) === "1");
-  await studentPage.setViewportSize(MOBILE);
-  await goto(studentPage, `/aluno?view=dia&data=${freeDate}`);
-  await waitCalendar(studentPage, "dia");
-  await openCard(studentPage, await card(studentPage, `${PREFIX} Livre`), `**/aluno?view=dia&data=${freeDate}&ocorrencia=*`);
-  await studentPage.locator('[data-student-occurrence-detail="true"]').waitFor({ state: "visible" });
-  await capture(studentPage, "dialogo-agendar-mobile.running.png");
 
   await goto(studentPage, `/aluno?view=semana&data=${date}`);
   await waitCalendar(studentPage, "semana");
@@ -372,6 +376,7 @@ try {
   await goto(studentPage, `/aluno?view=mes&data=${date}`);
   await waitCalendar(studentPage, "mes");
   await capture(studentPage, "calendario-mes-desktop.running.png");
+  await studentPage.setViewportSize(MOBILE);
   await goto(studentPage, `/aluno?view=dia&data=${date}&ocorrencia=inexistente`);
   await waitCalendar(studentPage, "dia");
   const invalidText = await text(studentPage);
