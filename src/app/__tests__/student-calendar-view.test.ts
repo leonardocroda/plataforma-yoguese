@@ -297,7 +297,8 @@ describe("student calendar frame", () => {
     expect(html).toContain('data-calendar-view="mes"');
     expect(html).toContain('data-month-grid="true"');
     expect(html).toContain('data-month-list="true"');
-    expect(html).toContain("1 sua aula");
+    expect(html).toContain("1 agendada");
+    expect(html).toContain('<span class="chip cl">1 agendada</span>');
     expect(html).toContain("2 turmas com vaga");
     expect(html).toContain("Grade do mês");
     expect(html).not.toContain("Avisar que não vou");

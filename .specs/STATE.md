@@ -737,6 +737,17 @@ Revisa a terminologia `Aula extra` de AD-058 e o destaque laranja das aulas
 próprias; o admin continua mostrando canceladas, participante com canal e seus
 chips.
 
+### AD-064 - ACTIVE - Indicador de aulas próprias em Semana/Mês: copy `1 agendada`/`N agendadas` e chip igual ao `Agendada` do Dia (2026-12-27)
+
+Ajuste pedido pelo usuário após a entrega de `area-aluno-calendario-unico`:
+"na visão de mês e na visão de semana mobile ... tem um label escrito 1 sua
+aula ... quando tem mais de 1 fica como N suas aulas ... seria melhor dizer:
+{count} agendada ou agendadas quando for mais de 1 ... além disso, a cor e o
+estilo do chip podem ser os mesmos da visão diária". O indicador próprio passa
+a usar `1 agendada` / `N agendadas` e o mesmo `Chip variant="cl"` (pêssego
+claro, sem borda) do status `Agendada` na visão Dia, em Semana mobile, Mês
+mobile e Mês desktop. Revisa a cópia/estilo do indicador em AD-063 e ALUC-32.
+
 ## Handoff
 
 
@@ -765,8 +776,12 @@ Snapshot - updated when work pauses.
   esbarrou no limite gratuito do gateway observado na sessão; a revisão de
   telas/verificação ficou self-verified (degradada), com a limitação registrada
   nos artefatos.
+- Ajuste pós-fechamento (2026-12-27): os indicadores próprios de Semana mobile
+  e Mês passam a `1 agendada`/`N agendadas` no mesmo chip `cl` do `Agendada` do
+  Dia (AD-064), com testes atualizados; a captura `calendario-mes-desktop` foi
+  regenerada.
 - Sem migrations, schema, novas actions, mudanças de auth ou alterações no
-  admin/site público/perfil; decisões AD-059..AD-063 registradas acima.
+  admin/site público/perfil; decisões AD-059..AD-064 registradas acima.
 
 ### Handoff snapshot (2026-12-25) - `area-aluno-repaginacao` EXECUTADA
 

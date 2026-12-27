@@ -470,7 +470,7 @@ describe("student calendar week view", () => {
         capacity: 8,
       },
     });
-    const tuesday = occurrence({
+    const tuesdayOwn = occurrence({
       key: "tue-1",
       classSlotId: "tue-1",
       date: "2026-12-22",
@@ -478,10 +478,18 @@ describe("student calendar week view", () => {
       ownTypeLabel: "Fixa",
       occupancy: { ownType: "FIXED", fixedCount: 5 },
     });
+    const tuesdayMakeup = occurrence({
+      key: "tue-2",
+      classSlotId: "tue-2",
+      date: "2026-12-22",
+      own: true,
+      ownTypeLabel: "Reposição",
+      occupancy: { ownType: "MAKEUP", makeupCount: 1 },
+    });
 
     const days = [
       weekDay("2026-12-21", [ownMonday, bookableMonday]),
-      weekDay("2026-12-22", [tuesday]),
+      weekDay("2026-12-22", [tuesdayOwn, tuesdayMakeup]),
       weekDay("2026-12-23", []),
       weekDay("2026-12-24", []),
       weekDay("2026-12-25", []),
@@ -500,20 +508,22 @@ describe("student calendar week view", () => {
     const monday = picker.get("2026-12-21") ?? "";
     expect(monday).toContain("Seg · 21/12");
     expect(monday).toContain("2 aulas");
-    expect(monday).toContain("1 sua aula");
+    expect(monday).toContain("1 agendada");
+    expect(monday).toContain('<span class="chip cl">1 agendada</span>');
     expect(monday).toContain("1 turma com vaga");
     expect(monday).toContain("Abrir dia");
 
     const tuesdayHtml = picker.get("2026-12-22") ?? "";
     expect(tuesdayHtml).toContain("Ter · 22/12");
-    expect(tuesdayHtml).toContain("1 aula");
-    expect(tuesdayHtml).toContain("1 sua aula");
+    expect(tuesdayHtml).toContain("2 aulas");
+    expect(tuesdayHtml).toContain("2 agendadas");
+    expect(tuesdayHtml).toContain('<span class="chip cl">2 agendadas</span>');
     expect(tuesdayHtml).not.toContain("turma com vaga");
 
     const wednesday = picker.get("2026-12-23") ?? "";
     expect(wednesday).toContain("Qua · 23/12");
     expect(wednesday).toContain("0 aulas");
-    expect(wednesday).not.toContain("sua aula");
+    expect(wednesday).not.toContain("agendada");
     expect(wednesday).not.toContain("turma com vaga");
 
     expect(chooser).not.toContain("data-calendar-card");
@@ -802,34 +812,35 @@ describe("student calendar month view", () => {
     const dec1 = monthCell(grid, "2026-12-01");
     expect(dec1.tag).toBe("a");
     expect(dec1.markup).toContain("1 aula");
-    expect(dec1.markup).toContain("1 sua aula");
+    expect(dec1.markup).toContain("1 agendada");
+    expect(dec1.markup).toContain('<span class="chip cl">1 agendada</span>');
     expect(dec1.markup).toContain("1 turma com vaga");
     expect(dec1.markup).toContain(
-      'aria-label="Terça, 1 de dezembro, 1 aula, 1 sua aula, 1 turma com vaga"',
+      'aria-label="Terça, 1 de dezembro, 1 aula, 1 agendada, 1 turma com vaga"',
     );
-    expect(dec1.markup).toContain("bg-[var(--pessego)]");
 
     const dec2 = monthCell(grid, "2026-12-02");
     expect(dec2.tag).toBe("a");
     expect(dec2.markup).toContain("2 aulas");
     expect(dec2.markup).toContain("2 turmas com vaga");
-    expect(dec2.markup).not.toContain("sua aula");
+    expect(dec2.markup).not.toContain("agendada");
 
     const dec3 = monthCell(grid, "2026-12-03");
     expect(dec3.tag).toBe("a");
     expect(dec3.markup).toContain("0 aulas");
-    expect(dec3.markup).not.toContain("sua aula");
+    expect(dec3.markup).not.toContain("agendada");
     expect(dec3.markup).not.toContain("turma com vaga");
 
     const dec4 = monthCell(grid, "2026-12-04");
     expect(dec4.markup).toContain("2 aulas");
-    expect(dec4.markup).toContain("2 suas aulas");
+    expect(dec4.markup).toContain("2 agendadas");
+    expect(dec4.markup).toContain('<span class="chip cl">2 agendadas</span>');
     expect(dec4.markup).not.toContain("turma com vaga");
 
     const dec5 = monthCell(grid, "2026-12-05");
     expect(dec5.markup).toContain("0 aulas");
     expect(dec5.markup).toContain("1 turma com vaga");
-    expect(dec5.markup).not.toContain("sua aula");
+    expect(dec5.markup).not.toContain("agendada");
   });
 
   it("lists only qualifying days below 1024px with date, counts, indicators and Dia links", () => {
@@ -861,7 +872,8 @@ describe("student calendar month view", () => {
     const dec1 = rows.get("2026-12-01") ?? "";
     expect(dec1).toContain("Terça · 01/12");
     expect(dec1).toContain("1 aula");
-    expect(dec1).toContain("1 sua aula");
+    expect(dec1).toContain("1 agendada");
+    expect(dec1).toContain('<span class="chip cl">1 agendada</span>');
     expect(dec1).toContain("1 turma com vaga");
     expect(dec1).toContain("Abrir dia");
 
@@ -869,19 +881,20 @@ describe("student calendar month view", () => {
     expect(dec2).toContain("Quarta · 02/12");
     expect(dec2).toContain("2 aulas");
     expect(dec2).toContain("2 turmas com vaga");
-    expect(dec2).not.toContain("sua aula");
+    expect(dec2).not.toContain("agendada");
 
     const dec4 = rows.get("2026-12-04") ?? "";
     expect(dec4).toContain("Sexta · 04/12");
     expect(dec4).toContain("2 aulas");
-    expect(dec4).toContain("2 suas aulas");
+    expect(dec4).toContain("2 agendadas");
+    expect(dec4).toContain('<span class="chip cl">2 agendadas</span>');
     expect(dec4).not.toContain("turma com vaga");
 
     const dec5 = rows.get("2026-12-05") ?? "";
     expect(dec5).toContain("Sábado · 05/12");
     expect(dec5).toContain("0 aulas");
     expect(dec5).toContain("1 turma com vaga");
-    expect(dec5).not.toContain("sua aula");
+    expect(dec5).not.toContain("agendada");
 
     expect(html).not.toContain("Avisar que não vou");
     expect(html).not.toContain("Aviso registrado");

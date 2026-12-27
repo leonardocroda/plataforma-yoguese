@@ -238,8 +238,8 @@ describe("student calendar domain", () => {
     expect(formatAvailabilityIndicator(1)).toBe("1 turma com vaga");
     expect(formatAvailabilityIndicator(3)).toBe("3 turmas com vaga");
     expect(formatOwnClassIndicator(0)).toBe("");
-    expect(formatOwnClassIndicator(1)).toBe("1 sua aula");
-    expect(formatOwnClassIndicator(2)).toBe("2 suas aulas");
+    expect(formatOwnClassIndicator(1)).toBe("1 agendada");
+    expect(formatOwnClassIndicator(2)).toBe("2 agendadas");
     expect(formatStudioClassCount(0)).toBe("0 aulas");
     expect(formatStudioClassCount(1)).toBe("1 aula");
     expect(formatStudioClassCount(4)).toBe("4 aulas");

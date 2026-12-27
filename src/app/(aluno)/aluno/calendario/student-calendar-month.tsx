@@ -15,6 +15,7 @@ import {
 } from "../../../../modules/student-area/domain/calendar";
 import { formatLongDate } from "../../../../modules/student-area/domain/presentation";
 import { StatePanel } from "../../../../modules/ui/components/admin-primitives";
+import { Chip } from "../../../../modules/ui/components/kit";
 
 // Vista Mes do calendario do aluno (ALUV-19, ALUV-21, ALUV-22, ALUV-26,
 // ALUV-27, ALUV-66, ALUV-73 a ALUV-75): grade de segunda a domingo no desktop
@@ -115,13 +116,7 @@ export function CalendarMonthView({
                     <span className="text-[13px] leading-tight text-[color:var(--cinza)]">
                       {countLabel}
                     </span>
-                    {own ? (
-                      <span
-                        className={`${TAG_BASE} border border-[var(--preto)] bg-[var(--pessego)] font-bold text-[color:var(--preto)]`}
-                      >
-                        {own}
-                      </span>
-                    ) : null}
+                    {own ? <Chip variant="cl">{own}</Chip> : null}
                     {availability ? (
                       <span
                         className={`${TAG_BASE} border border-[var(--linha)] bg-[var(--papel-2)] font-semibold text-[color:var(--grafite)]`}
@@ -198,13 +193,7 @@ export function CalendarMonthView({
                 <span className="text-[12px] leading-tight text-[color:var(--cinza)]">
                   {countLabel}
                 </span>
-                {own ? (
-                  <span
-                    className={`${TAG_BASE} border border-[var(--preto)] bg-[var(--pessego)] font-bold text-[color:var(--preto)]`}
-                  >
-                    {own}
-                  </span>
-                ) : null}
+                {own ? <Chip variant="cl">{own}</Chip> : null}
                 {availability ? (
                   <span className="break-words text-[11.5px] font-semibold leading-tight text-[color:var(--grafite)]">
                     {availability}

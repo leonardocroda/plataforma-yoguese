@@ -345,10 +345,10 @@ export function formatAvailabilityIndicator(count: number): string {
   return `${count} ${count === 1 ? "turma" : "turmas"} com vaga`;
 }
 
-/** "1 sua aula" / "N suas aulas"; vazio quando nao ha aulas proprias. */
+/** "1 agendada" / "N agendadas"; vazio quando nao ha aulas proprias. */
 export function formatOwnClassIndicator(count: number): string {
   if (count <= 0) return "";
-  return `${count} ${count === 1 ? "sua aula" : "suas aulas"}`;
+  return `${count} ${count === 1 ? "agendada" : "agendadas"}`;
 }
 
 /** "1 aula" / "N aulas" (contagem total do estudio no dia). */

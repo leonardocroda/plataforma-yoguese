@@ -738,7 +738,8 @@ describe("calendario unico do aluno", () => {
       view: "semana",
       data: BASE_TODAY,
     }))!;
-    expect(weekHtml).toContain("1 sua aula");
+    expect(weekHtml).toContain('1 agendada');
+    expect(weekHtml).toContain('<span class="chip cl">1 agendada</span>');
     expect(weekHtml).toContain("1 turma com vaga");
     for (const card of cardsFor(weekHtml, "week")) {
       expect(card).not.toContain("bg-[var(--pessego)]");
@@ -776,7 +777,8 @@ describe("calendario unico do aluno", () => {
       view: "mes",
       data: "2026-12-15",
     }))!;
-    expect(monthHtml).toContain("1 sua aula");
+    expect(monthHtml).toContain('1 agendada');
+    expect(monthHtml).toContain('<span class="chip cl">1 agendada</span>');
     expect(monthHtml).toContain("1 turma com vaga");
   });
 

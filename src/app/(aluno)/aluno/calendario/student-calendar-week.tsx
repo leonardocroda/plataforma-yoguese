@@ -10,6 +10,7 @@ import {
   type StudentCalendarDay,
   type StudentCalendarWindow,
 } from "../../../../modules/student-area/domain/calendar";
+import { Chip } from "../../../../modules/ui/components/kit";
 import { StudentCalendarCard } from "./student-calendar-card";
 
 // Vista Semana do calendario do aluno (ALUC-13, ALUC-18, ALUC-19, ALUC-32,
@@ -88,13 +89,7 @@ export function CalendarWeekView({
                   <span className="text-[13px] leading-tight text-[color:var(--cinza)]">
                     {formatStudioClassCount(day.occurrences.length)}
                   </span>
-                  {own ? (
-                    <span
-                      className={`${TAG_BASE} border border-[var(--preto)] bg-[var(--pessego)] font-bold text-[color:var(--preto)]`}
-                    >
-                      {own}
-                    </span>
-                  ) : null}
+                  {own ? <Chip variant="cl">{own}</Chip> : null}
                   {availability ? (
                     <span
                       className={`${TAG_BASE} border border-[var(--linha)] bg-[var(--papel-2)] font-semibold text-[color:var(--grafite)]`}

@@ -487,7 +487,7 @@ button { cursor: pointer; }
   background: var(--papel-2);
   color: var(--grafite);
 }
-.week-tag.own { border-color: var(--preto); background: var(--pessego); color: var(--preto); font-weight: 700; }
+.week-tag.own { padding: 3px 12px 3px 10px; font-size: 13.5px; line-height: normal; border: 1.5px solid transparent; background: var(--pessego-claro); color: var(--preto); font-weight: 600; white-space: nowrap; }
 
 .week-grid { display: none; }
 @media (min-width: 1024px) {
@@ -551,7 +551,7 @@ button { cursor: pointer; }
 .month-cell.outside { background: var(--papel-2); color: var(--cinza); }
 .month-day { font-weight: 700; }
 .month-count { margin-top: 6px; display: block; font-size: 12px; color: var(--cinza); }
-.month-own { margin-top: 4px; display: inline-flex; border-radius: var(--r-pill); padding: 2px 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--preto); background: var(--pessego); color: var(--preto); }
+.month-own { margin-top: 4px; display: inline-flex; align-items: center; border-radius: var(--r-pill); padding: 3px 12px 3px 10px; font-size: 13.5px; font-weight: 600; border: 1.5px solid transparent; background: var(--pessego-claro); color: var(--preto); white-space: nowrap; }
 .month-avail { margin-top: 4px; display: block; font-size: 11.5px; font-weight: 600; line-height: 1.2; color: var(--grafite); overflow-wrap: anywhere; }
 
 /* ============ PAINEL DE DETALHE (paridade com a grade do admin) ============ */
@@ -1422,7 +1422,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
     return `${count} ${count === 1 ? "aula" : "aulas"}`;
   }
   function ownCountLabel(count) {
-    return `${count} ${count === 1 ? "sua aula" : "suas aulas"}`;
+    return `${count} ${count === 1 ? "agendada" : "agendadas"}`;
   }
   function availLabel(count) {
     return `${count} ${count === 1 ? "turma com vaga" : "turmas com vaga"}`;
