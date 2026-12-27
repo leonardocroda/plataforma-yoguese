@@ -742,6 +742,32 @@ chips.
 
 Snapshot - updated when work pauses.
 
+### Handoff snapshot (2026-12-27) - `area-aluno-calendario-unico` EXECUTADA
+
+- Feature `area-aluno-calendario-unico` EXECUTADA: 21 tasks (T1-T21) em 5 fases, uma
+  commit atômica por task; T19 entregou o walk completo (`playwright-core`/Edge
+  headless) e T20 gerou/inspecionou as 13 capturas `*.running.png` (390px mobile /
+  1280px desktop, full-page). T21 fechou `verification.md` (C1-C46), `screens.md`
+  (13 capturas `matches`) e este snapshot.
+- `/aluno` é a única página do aluno (resumo compacto de créditos + calendário
+  completo Dia/Semana/Mês com painel de ocorrência estilo admin e ações do aluno);
+  Home, Meus créditos e Agendar aula foram removidas e `/aluno/calendario`,
+  `/aluno/creditos` e `/aluno/repor` redirecionam preservando a query quando cabe.
+- Suite: build, lint (0 erros, 4 warnings pré-existentes) e `npm test` verdes
+  (129 arquivos / 924 testes). O walk imprime
+  `walk: every student route, view, panel action and 13 captures passed`, sem
+  pageerror nem resposta HTTP >=400; fixtures temporárias `WALK Unica` são
+  restauradas/apagadas no `finally`.
+- Gate final: `check_proofs.py area-aluno-calendario-unico` verde em HEAD final
+  (`proofs.md`); `screens.md` marca as 13 capturas como `matches`;
+  `verification.md` marca C1-C46 como `Holds: yes` e findings `None`.
+- Limitação registrada: a tentativa de dispatch de Verifier/telas independente
+  esbarrou no limite gratuito do gateway observado na sessão; a revisão de
+  telas/verificação ficou self-verified (degradada), com a limitação registrada
+  nos artefatos.
+- Sem migrations, schema, novas actions, mudanças de auth ou alterações no
+  admin/site público/perfil; decisões AD-059..AD-063 registradas acima.
+
 ### Handoff snapshot (2026-12-25) - `area-aluno-repaginacao` EXECUTADA
 
 - Feature `area-aluno-repaginacao` EXECUTADA: 34 tasks (T1-T34) em 5 fases, uma

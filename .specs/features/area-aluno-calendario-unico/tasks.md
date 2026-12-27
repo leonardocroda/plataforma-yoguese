@@ -510,9 +510,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] `check_proofs.py` sem falhas no HEAD final
-- [ ] `screens.md` com as 13 capturas julgadas
-- [ ] `STATE.md` com snapshot final
+- [x] `check_proofs.py` sem falhas no HEAD final
+- [x] `screens.md` com as 13 capturas julgadas
+- [x] `STATE.md` com snapshot final
 
 **Tests**: e2e
 **Gate**: build
@@ -672,7 +672,7 @@ Proof: run ui | ✓ student area brand > keeps exact Yogue-se tokens Outfit pill
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** 2026-12-27 - independent Verifier/screens dispatch attempted; the sub-agent hit the gateway free-usage limit observed in this session, so the author recorded the degraded self-review in `screens.md` and `verification.md`
 **Walked:** 2026-12-27 - `node .specs/features/area-aluno-calendario-unico/walk.mjs` against the local production server on `http://localhost:3001` with seeded temporary fixtures: every check PASS and exact final line `walk: every student route, view, panel action and 13 captures passed`; the 13 required `captures/*.running.png` were regenerated and inspected at their widths (390px mobile / 1280px desktop, full-page), with no console/page errors or HTTP >=400 and all temporary fixture rows and table renames restored in `finally`.
 
 ---
