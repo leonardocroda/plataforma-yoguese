@@ -470,9 +470,9 @@ Order: T16, T17, T18, T19, T20, T21 (dependencies: T16←T10, T17←T14, T18←T
 
 **Done when**:
 
-- [ ] `node --check` e eslint do walk passam
-- [ ] Walk imprime a linha final `walk: every student route, view, panel action and 13 captures passed`
-- [ ] Fixtures temporárias restauradas no `finally`
+- [x] `node --check` e eslint do walk passam
+- [x] Walk imprime a linha final `walk: every student route, view, panel action and 13 captures passed`
+- [x] Fixtures temporárias restauradas no `finally`
 
 **Tests**: e2e
 **Gate**: full
